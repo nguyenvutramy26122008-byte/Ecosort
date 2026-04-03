@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   },
   applicationName: "EcoSort",
   keywords: ["garbage", "waste", "classification", "AI", "Vietnam", "Haiphong", "environment"],
+  icons: {
+    icon: "https://doantruong.chuyennguyentrai.edu.vn/wp-content/uploads/2026/04/EcoSort-logo.jpg",
+    apple: "https://doantruong.chuyennguyentrai.edu.vn/wp-content/uploads/2026/04/EcoSort-logo.jpg",
+  },
 };
 
 export const viewport: Viewport = {
@@ -32,6 +36,8 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <head>
+        <link rel="icon" href="https://doantruong.chuyennguyentrai.edu.vn/wp-content/uploads/2026/04/EcoSort-logo.jpg" type="image/jpeg" />
+        <link rel="apple-touch-icon" href="https://doantruong.chuyennguyentrai.edu.vn/wp-content/uploads/2026/04/EcoSort-logo.jpg" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="mobile-web-app-capable" content="yes" />
