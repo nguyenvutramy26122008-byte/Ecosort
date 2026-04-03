@@ -22,9 +22,11 @@
 5. **Rác điện tử** (cam) - Điện thoại, laptop, TV
 6. **Rác cồng kềnh** (tím) - Bàn ghế, tủ, sofa
 
-### 📚 Tab Kiến thức - Bài viết chuyển đổi xanh
+### 📚 Tab Kiến thức - Tin tức môi trường thực
+- Widget AQI Hải Phòng (cập nhật theo thời gian thực)
+- Tin tức môi trường từ RSS VnExpress, Tuổi Trẻ, Nông nghiệp & Môi trường
 - Hướng dẫn phân loại rác (liên kết đến 6 loại rác)
-- 4 bài viết về chuyển đổi xanh và bảo vệ môi trường
+- Fallback dữ liệu tĩnh khi không có mạng
 
 ### 🎁 Tab Phần thưởng (Đang phát triển)
 ### 🏆 Tab Bảng xếp hạng (Đang phát triển)
@@ -34,7 +36,8 @@
 
 - Node.js 18+
 - npm hoặc yarn
-- Tài khoản Google AI Studio để lấy Gemini API Key
+- Gemini API Key (Google AI Studio) - nhận diện rác bằng AI
+- AQICN API Token (miễn phí) - xem chất lượng không khí Hải Phòng
 
 ## Cài đặt
 
@@ -65,10 +68,11 @@ Tạo file `.env.local` trong thư mục gốc của project:
 cp .env.local.example .env.local
 ```
 
-Sau đó chỉnh sửa file `.env.local`:
+Sạo đó chỉnh sửa file `.env.local`:
 
 ```env
-NEXT_PUBLIC_GEMINI_API_KEY=your_actual_api_key_here
+NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
+NEXT_PUBLIC_AQICN_API_KEY=your_aqicn_token_here
 ```
 
 ### 5. Chạy ứng dụng
