@@ -85,53 +85,69 @@ export const NEWS_CATEGORIES: {
   },
 ];
 
-// 7 nguồn RSS
+// 7 nguồn RSS - Hybrid approach: có filter và không filter
 const RSS_SOURCES = [
-  // Môi trường
+  // === KHÔNG CẦN FILTER (chuyên về môi trường) ===
   {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/khoa-hoc.rss',
     color: '#E03A3A',
     category: 'moi-truong' as NewsCategory,
+    filterKeywords: [] as string[], // Không filter - lấy tất cả
   },
   {
     name: 'Tuổi Trẻ',
     url: 'https://tuoitre.vn/rss/moi-truong.rss',
     color: '#E87722',
     category: 'moi-truong' as NewsCategory,
+    filterKeywords: [], // Không filter - chuyên môi trường
   },
   {
     name: 'NN&MT',
     url: 'https://nongnghiepmoitruong.vn/feed',
     color: '#22C55E',
     category: 'moi-truong' as NewsCategory,
+    filterKeywords: [], // Không filter - chuyên môi trường
   },
-  // Chuyển đổi xanh
+
+  // === CẦN FILTER (chủ đề chung) ===
   {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/thoi-su.rss',
     color: '#E03A3A',
     category: 'chuyen-doi-xanh' as NewsCategory,
+    filterKeywords: [
+      'môi trường', 'khí hậu', 'năng lượng', 'xanh', 'tái chế', 'rác',
+      'carbon', 'phát thải', 'bền vững', 'tuần hoàn', 'sinh thái',
+      ' COP', 'net zero', ' hydro', 'điện gió', 'điện mặt trời',
+    ],
   },
-  // Công nghệ
+  // Công nghệ - AI/tech gần gũi với green tech
   {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/so-hoa.rss',
     color: '#E03A3A',
     category: 'cong-nghe' as NewsCategory,
+    filterKeywords: [], // Không filter - công nghệ đều liên quan
   },
   {
     name: 'Tuổi Trẻ',
     url: 'https://tuoitre.vn/rss/cong-nghe.rss',
     color: '#E87722',
     category: 'cong-nghe' as NewsCategory,
+    filterKeywords: [], // Không filter - công nghệ đều liên quan
   },
-  // Chính sách
+  // Chính sách - lọc bài về môi trường/chính sách xanh
   {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/chinh-tri.rss',
     color: '#E03A3A',
     category: 'chinh-sach' as NewsCategory,
+    filterKeywords: [
+      'môi trường', 'khí hậu', 'năng lượng', 'xanh', 'tái chế',
+      'chính sách', 'COP', 'luật', 'nghị định', 'quy định',
+      'bộ tài nguyên', 'UBND', 'thành phố',
+    ],
   },
 ];
 
@@ -264,8 +280,8 @@ async function fetchRSSFromSource(source: typeof RSS_SOURCES[0]): Promise<RSSArt
     const feed = await parser.parseString(xmlContent);
     const articles: RSSArticle[] = [];
 
-    const categoryInfo = NEWS_CATEGORIES.find(c => c.id === source.category);
-    const keywords = categoryInfo?.keywords || [];
+    // Sử dụng filterKeywords của từng nguồn, không dùng category keywords
+    const keywords = source.filterKeywords || [];
 
     for (const item of feed.items || []) {
       const title = item.title || '';
@@ -275,6 +291,7 @@ async function fetchRSSFromSource(source: typeof RSS_SOURCES[0]): Promise<RSSArt
 
       if (!title || !link) continue;
       if (!isRecentArticle(pubDate)) continue;
+      // Chỉ filter nếu có keywords, không filter nếu mảng rỗng
       if (keywords.length > 0 && !isContentMatch(`${title} ${description}`, keywords)) continue;
 
       articles.push({
