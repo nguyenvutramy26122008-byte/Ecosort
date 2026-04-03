@@ -332,21 +332,32 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
   }
 
   try {
-    // Fetch song song
-    const results = await Promise.all(
+    // Fetch song song - dùng allSettled để không fail nếu 1 source lỗi
+    const results = await Promise.allSettled(
       RSS_SOURCES.map(source => fetchRSSFromSource(source))
     );
 
     const allArticles: RSSArticle[] = [];
 
+    // Chỉ lấy kết quả fulfilled
     for (const result of results) {
-      if (result.length > 0) {
-        allArticles.push(...result);
+      if (result.status === 'fulfilled' && result.value.length > 0) {
+        allArticles.push(...result.value);
+      } else if (result.status === 'rejected') {
+        console.warn('Source failed:', result.reason);
       }
     }
 
+    // Deduplicate by link
+    const seenLinks = new Set<string>();
+    const uniqueArticles = allArticles.filter(article => {
+      if (seenLinks.has(article.link)) return false;
+      seenLinks.add(article.link);
+      return true;
+    });
+
     // Nếu không có bài nào -> thử dùng cache cũ (không coi là offline)
-    if (allArticles.length === 0) {
+    if (uniqueArticles.length === 0) {
       const cached = getCachedData();
       if (cached) {
         return { articles: cached.articles, isOffline: false };
@@ -356,11 +367,11 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
     }
 
     // Sort theo ngày mới nhất
-    allArticles.sort(
+    uniqueArticles.sort(
       (a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime()
     );
 
-    const finalArticles = allArticles.slice(0, 50);
+    const finalArticles = uniqueArticles.slice(0, 50);
     setCachedData(finalArticles);
 
     return { articles: finalArticles, isOffline: false };
