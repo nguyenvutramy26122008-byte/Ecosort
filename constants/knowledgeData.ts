@@ -6,6 +6,7 @@ export interface Article {
   icon: string;
   content: string;
   readTime: string;
+  category: 'moi-truong' | 'chuyen-doi-xanh' | 'cong-nghe' | 'chinh-sach';
 }
 
 export interface QuickTip {
@@ -62,6 +63,7 @@ export const articles: Article[] = [
     gradientColors: ['#22C55E', '#16A34A'],
     icon: '🌿',
     readTime: '3 phút',
+    category: 'chuyen-doi-xanh',
     content: `Chuyển đổi xanh (Green Transition) là quá trình thay đổi từ lối sống tiêu dùng không bền vững sang lối sống thân thiện với môi trường. Đây không chỉ là xu hướng mà là yêu cầu cấp thiết để bảo vệ hành tinh của chúng ta.
 
 **Tại sao cần chuyển đổi xanh?**
@@ -88,6 +90,7 @@ Hải Phòng đang trên con đường chuyển đổi xanh với nhiều chính
     gradientColors: ['#3B82F6', '#1D4ED8'],
     icon: '🏙️',
     readTime: '4 phút',
+    category: 'chinh-sach',
     content: `Thành phố Hải Phòng đang đẩy mạnh chương trình xây dựng thành phố xanh với tầm nhìn đến năm 2030. Đây là cam kết mạnh mẽ của lãnh đạo thành phố và người dân trong việc bảo vệ môi trường.
 
 **Mục tiêu đến năm 2030**
@@ -121,6 +124,7 @@ Với sự chung tay của chính quyền và 2 triệu người dân Hải Phò
     gradientColors: ['#F97316', '#EA580C'],
     icon: '✨',
     readTime: '3 phút',
+    category: 'chuyen-doi-xanh',
     content: `Bạn không cần trở thành nhà hoạt động môi trường để có lối sống xanh. Chỉ cần 5 thói quen đơn giản sau đây, bạn đã đang góp phần bảo vệ trái đất mỗi ngày.
 
 **1. Mang theo túi vải và bình nước**
@@ -154,6 +158,7 @@ Không cần thay đổi tất cả cùng lúc. Hãy chọn 1-2 thói quen phù 
     gradientColors: ['#8B5CF6', '#7C3AED'],
     icon: '🔍',
     readTime: '4 phút',
+    category: 'moi-truong',
     content: `Phân loại rác không chỉ là việc của riêng ai - đây là hành động tập thể có sức ảnh hưởng to lớn đến môi trường sống của chúng ta. Hãy cùng tìm hiểu tại sao.
 
 **Rác thải Việt Nam đang ở mức báo động**

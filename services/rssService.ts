@@ -86,8 +86,9 @@ export const NEWS_CATEGORIES: {
   },
 ];
 
-// Chỉ 4 nguồn chính - đủ tin hot nhất
+// 7 nguồn RSS
 const RSS_SOURCES = [
+  // Môi trường
   {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/khoa-hoc.rss',
@@ -101,16 +102,37 @@ const RSS_SOURCES = [
     category: 'moi-truong' as NewsCategory,
   },
   {
+    name: 'NN&MT',
+    url: 'https://nongnghiepmoitruong.vn/feed',
+    color: '#22C55E',
+    category: 'moi-truong' as NewsCategory,
+  },
+  // Chuyển đổi xanh
+  {
     name: 'VnExpress',
     url: 'https://vnexpress.net/rss/thoi-su.rss',
     color: '#E03A3A',
     category: 'chuyen-doi-xanh' as NewsCategory,
   },
+  // Công nghệ
   {
-    name: 'NN&MT',
-    url: 'https://nongnghiepmoitruong.vn/feed',
-    color: '#22C55E',
-    category: 'moi-truong' as NewsCategory,
+    name: 'VnExpress',
+    url: 'https://vnexpress.net/rss/so-hoa.rss',
+    color: '#E03A3A',
+    category: 'cong-nghe' as NewsCategory,
+  },
+  {
+    name: 'Tuổi Trẻ',
+    url: 'https://tuoitre.vn/rss/cong-nghe.rss',
+    color: '#E87722',
+    category: 'cong-nghe' as NewsCategory,
+  },
+  // Chính sách
+  {
+    name: 'VnExpress',
+    url: 'https://vnexpress.net/rss/chinh-tri.rss',
+    color: '#E03A3A',
+    category: 'chinh-sach' as NewsCategory,
   },
 ];
 

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/layout/TopBar';
-import { quickTips } from '@/constants/knowledgeData';
+import { quickTips, articles as knowledgeArticles, type Article } from '@/constants/knowledgeData';
 import { useKnowledge } from '@/hooks/useKnowledge';
 import { getRelativeTime, type RSSArticle, NEWS_CATEGORIES, type NewsCategory } from '@/services/rssService';
 
@@ -50,7 +50,54 @@ function AQIWidgetSkeleton() {
   );
 }
 
-function ArticleModal({
+// Modal for knowledge articles (full content)
+function KnowledgeArticleModal({
+  article,
+  onClose,
+}: {
+  article: Article;
+  onClose: () => void;
+}) {
+  const category = NEWS_CATEGORIES.find(c => c.id === article.category);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
+        <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
+        <div className="p-4">
+          <div className="flex items-center gap-2 mb-2">
+            {category && (
+              <span
+                className="text-xs font-semibold px-2 py-1 rounded"
+                style={{ backgroundColor: category.color + '20', color: category.color }}
+              >
+                {category.icon} {category.label}
+              </span>
+            )}
+            <span className="text-xs text-gray-400 ml-auto">{article.readTime}</span>
+          </div>
+          <h2 className="text-lg font-bold text-gray-800 mb-2">{article.title}</h2>
+          <p className="text-sm text-gray-500 mb-4">{article.subtitle}</p>
+          <div className="bg-gray-50 rounded-xl p-4 mb-4">
+            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+              {article.content}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="w-full py-3 rounded-full bg-gray-100 text-gray-700 font-semibold"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Modal for RSS articles (preview + open original)
+function RSSArticleModal({
   article,
   onClose,
 }: {
@@ -61,29 +108,14 @@ function ArticleModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50"
-        onClick={onClose}
-      />
-
-      {/* Modal */}
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
-        {/* Header with category color */}
-        <div
-          className="h-2"
-          style={{ backgroundColor: category?.color || '#6B7280' }}
-        />
-
+        <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
         <div className="p-4">
-          {/* Source badge */}
           <div className="flex items-center justify-between mb-3">
             <span
               className="text-xs font-semibold px-2 py-1 rounded"
-              style={{
-                backgroundColor: article.sourceColor + '20',
-                color: article.sourceColor,
-              }}
+              style={{ backgroundColor: article.sourceColor + '20', color: article.sourceColor }}
             >
               {article.source}
             </span>
@@ -91,24 +123,16 @@ function ArticleModal({
               {new Date(article.pubDate).toLocaleString('vi-VN')}
             </span>
           </div>
-
-          {/* Title */}
-          <h2 className="text-lg font-bold text-gray-800 mb-3">
-            {article.title}
-          </h2>
-
-          {/* Description */}
+          <h2 className="text-lg font-bold text-gray-800 mb-3">{article.title}</h2>
           <div className="bg-gray-50 rounded-xl p-4 mb-4">
             <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
               {article.description}
             </p>
           </div>
-
-          {/* Action buttons */}
           <div className="flex gap-3">
             <button
               onClick={onClose}
-              className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold active:scale-95 transition-transform"
+              className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold"
             >
               Đóng
             </button>
@@ -116,7 +140,7 @@ function ArticleModal({
               href={article.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center active:scale-95 transition-transform"
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center"
             >
               Xem bài gốc
             </a>
@@ -135,7 +159,7 @@ function CategoryTabs({
 }: {
   categories: typeof NEWS_CATEGORIES;
   selectedCategory: string;
-  onSelect: (id: NewsCategory) => void;
+  onSelect: (id: string) => void;
   counts: Record<string, number>;
 }) {
   return (
@@ -145,20 +169,16 @@ function CategoryTabs({
           key={cat.id}
           onClick={() => onSelect(cat.id)}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all active:scale-95 ${
-            selectedCategory === cat.id
-              ? 'text-white shadow-md'
-              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            selectedCategory === cat.id ? 'text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
           style={selectedCategory === cat.id ? { backgroundColor: cat.color } : {}}
         >
           <span>{cat.icon}</span>
           <span>{cat.label}</span>
           {counts[cat.id] > 0 && (
-            <span
-              className={`text-xs px-1.5 py-0.5 rounded-full ${
-                selectedCategory === cat.id ? 'bg-white/20' : 'bg-gray-200'
-              }`}
-            >
+            <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+              selectedCategory === cat.id ? 'bg-white/20' : 'bg-gray-200'
+            }`}>
               {counts[cat.id]}
             </span>
           )}
@@ -168,8 +188,7 @@ function CategoryTabs({
   );
 }
 
-function getPlaceholderImage(category: string): string {
-  // Category-based placeholder gradients
+function getPlaceholderGradient(category: string): string {
   const gradients: Record<string, string> = {
     'moi-truong': 'from-green-400 to-emerald-600',
     'chuyen-doi-xanh': 'from-blue-400 to-blue-600',
@@ -180,7 +199,62 @@ function getPlaceholderImage(category: string): string {
   return gradients[category] || gradients['all'];
 }
 
-function ArticleListCard({ article, onClick }: { article: RSSArticle; onClick: () => void }) {
+function KnowledgeListCard({ article, onClick }: { article: Article; onClick: () => void }) {
+  const category = NEWS_CATEGORIES.find(c => c.id === article.category);
+
+  return (
+    <button
+      onClick={onClick}
+      className="w-full text-left bg-white rounded-xl p-4 mb-3 shadow-sm active:scale-[0.98] transition-transform"
+    >
+      <div className="flex items-center gap-2 mb-2">
+        {category && (
+          <span
+            className="text-xs font-semibold px-2 py-1 rounded"
+            style={{ backgroundColor: category.color + '20', color: category.color }}
+          >
+            {category.icon} {category.label}
+          </span>
+        )}
+        <span className="text-xs text-gray-400 ml-auto">{article.readTime}</span>
+      </div>
+      <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2">{article.title}</h4>
+      <p className="text-sm text-gray-500 line-clamp-2">{article.subtitle}</p>
+    </button>
+  );
+}
+
+function KnowledgeGridCard({ article, onClick }: { article: Article; onClick: () => void }) {
+  const category = NEWS_CATEGORIES.find(c => c.id === article.category);
+  const gradient = getPlaceholderGradient(article.category);
+
+  return (
+    <button
+      onClick={onClick}
+      className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
+    >
+      <div className={`h-32 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
+        <span className="text-4xl opacity-50">{article.icon}</span>
+        {category && (
+          <div className="absolute top-2 left-2">
+            <span
+              className="text-xs font-semibold px-2 py-1 rounded"
+              style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: category.color }}
+            >
+              {category.icon}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="p-3">
+        <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2 text-sm">{article.title}</h4>
+        <span className="text-xs text-gray-400">{article.readTime}</span>
+      </div>
+    </button>
+  );
+}
+
+function RSSListCard({ article, onClick }: { article: RSSArticle; onClick: () => void }) {
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
 
   return (
@@ -192,36 +266,25 @@ function ArticleListCard({ article, onClick }: { article: RSSArticle; onClick: (
         <div className="flex items-center gap-2">
           <span
             className="text-xs font-semibold px-2 py-1 rounded"
-            style={{
-              backgroundColor: article.sourceColor + '20',
-              color: article.sourceColor,
-            }}
+            style={{ backgroundColor: article.sourceColor + '20', color: article.sourceColor }}
           >
             {article.source}
           </span>
           {category && (
-            <span className="text-xs text-gray-400">
-              {category.icon} {category.label}
-            </span>
+            <span className="text-xs text-gray-400">{category.icon}</span>
           )}
         </div>
-        <span className="text-xs text-gray-400">
-          {getRelativeTime(article.pubDate)}
-        </span>
+        <span className="text-xs text-gray-400">{getRelativeTime(article.pubDate)}</span>
       </div>
-      <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2">
-        {article.title}
-      </h4>
-      <p className="text-sm text-gray-500 line-clamp-2">
-        {article.description}
-      </p>
+      <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2">{article.title}</h4>
+      <p className="text-sm text-gray-500 line-clamp-2">{article.description}</p>
     </button>
   );
 }
 
-function ArticleGridCard({ article, onClick }: { article: RSSArticle; onClick: () => void }) {
+function RSSGridCard({ article, onClick }: { article: RSSArticle; onClick: () => void }) {
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
-  const gradient = getPlaceholderImage(article.category);
+  const gradient = getPlaceholderGradient(article.category);
   const hasImage = article.imageUrl && article.imageUrl.startsWith('http');
 
   return (
@@ -229,7 +292,6 @@ function ArticleGridCard({ article, onClick }: { article: RSSArticle; onClick: (
       onClick={onClick}
       className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
     >
-      {/* Image or Placeholder */}
       <div className="h-32 relative">
         {hasImage ? (
           <img
@@ -237,7 +299,6 @@ function ArticleGridCard({ article, onClick }: { article: RSSArticle; onClick: (
             alt={article.title}
             className="w-full h-full object-cover"
             onError={(e) => {
-              // Fallback to gradient on image load error
               (e.target as HTMLImageElement).parentElement!.className = `h-32 bg-gradient-to-br ${gradient} flex items-center justify-center`;
               (e.target as HTMLImageElement).style.display = 'none';
             }}
@@ -250,29 +311,17 @@ function ArticleGridCard({ article, onClick }: { article: RSSArticle; onClick: (
         <div className="absolute top-2 left-2">
           <span
             className="text-xs font-semibold px-2 py-1 rounded"
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.9)',
-              color: article.sourceColor,
-            }}
+            style={{ backgroundColor: 'rgba(255,255,255,0.9)', color: article.sourceColor }}
           >
             {article.source}
           </span>
         </div>
       </div>
-
       <div className="p-3">
-        <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2 text-sm">
-          {article.title}
-        </h4>
+        <h4 className="font-semibold text-gray-800 mb-1 line-clamp-2 text-sm">{article.title}</h4>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-400">
-            {getRelativeTime(article.pubDate)}
-          </span>
-          {category && (
-            <span className="text-xs text-gray-400">
-              {category.icon}
-            </span>
-          )}
+          <span className="text-xs text-gray-400">{getRelativeTime(article.pubDate)}</span>
+          {category && <span className="text-xs text-gray-400">{category.icon}</span>}
         </div>
       </div>
     </button>
@@ -283,11 +332,10 @@ type ViewMode = 'list' | 'grid';
 
 export default function KnowledgePage() {
   const {
-    articles,
+    articles: rssArticles,
     aqi,
     isLoadingRSS,
     isLoadingAQI,
-    isOffline,
     refresh,
     loadMore,
     selectedCategory,
@@ -298,29 +346,20 @@ export default function KnowledgePage() {
     categories,
   } = useKnowledge();
 
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
-  const [selectedArticle, setSelectedArticle] = useState<RSSArticle | null>(null);
+  const [knowledgeViewMode, setKnowledgeViewMode] = useState<ViewMode>('list');
+  const [rssViewMode, setRssViewMode] = useState<ViewMode>('list');
+  const [selectedKnowledgeArticle, setSelectedKnowledgeArticle] = useState<Article | null>(null);
+  const [selectedRSSArticle, setSelectedRSSArticle] = useState<RSSArticle | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const handleRefresh = () => {
-    refresh();
-  };
+  const visibleRSSArticles = rssArticles;
+  const hasMoreRSS = hasMore;
 
   return (
     <>
       <TopBar title="Kiến thức" />
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
-          {/* Offline Banner */}
-          {isOffline && (
-            <div className="bg-amber-100 border border-amber-300 text-amber-700 text-xs px-3 py-2 rounded-lg mb-4 flex items-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Đang dùng dữ liệu offline
-            </div>
-          )}
-
           {/* AQI Widget */}
           {isLoadingAQI ? (
             <AQIWidgetSkeleton />
@@ -338,22 +377,12 @@ export default function KnowledgePage() {
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div
-                  className="text-3xl font-bold"
-                  style={{ color: aqi.color }}
-                >
-                  {aqi.aqi}
-                </div>
+                <div className="text-3xl font-bold" style={{ color: aqi.color }}>{aqi.aqi}</div>
                 <div>
-                  <span
-                    className="px-3 py-1 rounded-full text-sm font-semibold text-white"
-                    style={{ backgroundColor: aqi.color }}
-                  >
+                  <span className="px-3 py-1 rounded-full text-sm font-semibold text-white" style={{ backgroundColor: aqi.color }}>
                     {aqi.emoji} {aqi.level}
                   </span>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Chất: {aqi.dominantPollutant}
-                  </p>
+                  <p className="text-xs text-gray-400 mt-1">Chất: {aqi.dominantPollutant}</p>
                 </div>
               </div>
             </div>
@@ -361,9 +390,7 @@ export default function KnowledgePage() {
 
           {/* Quick Tips Section */}
           <div className="mb-6">
-            <h3 className="text-base font-bold text-gray-800 mb-3">
-              Hướng dẫn phân loại rác
-            </h3>
+            <h3 className="text-base font-bold text-gray-800 mb-3">Hướng dẫn phân loại rác</h3>
             <div className="flex flex-wrap justify-between">
               {quickTips.map((tip) => (
                 <Link
@@ -382,42 +409,76 @@ export default function KnowledgePage() {
             </div>
           </div>
 
-          {/* RSS News Section */}
-          <div>
-            {/* Section Header */}
+          {/* ========== SECTION 1: KIẾN THỨC (Static) ========== */}
+          <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-gray-800">
-                Tin tức
-              </h3>
+              <h3 className="text-base font-bold text-gray-800">Kiến thức</h3>
+              <div className="flex bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setKnowledgeViewMode('list')}
+                  className={`p-1.5 rounded-md transition-colors ${knowledgeViewMode === 'list' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setKnowledgeViewMode('grid')}
+                  className={`p-1.5 rounded-md transition-colors ${knowledgeViewMode === 'grid' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {knowledgeViewMode === 'list' ? (
+              knowledgeArticles.map((article) => (
+                <KnowledgeListCard
+                  key={article.id}
+                  article={article}
+                  onClick={() => setSelectedKnowledgeArticle(article)}
+                />
+              ))
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {knowledgeArticles.map((article) => (
+                  <KnowledgeGridCard
+                    key={article.id}
+                    article={article}
+                    onClick={() => setSelectedKnowledgeArticle(article)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ========== SECTION 2: TIN TỨC (RSS Online) ========== */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-bold text-gray-800">Tin tức môi trường</h3>
               <div className="flex items-center gap-2">
-                {/* View toggle */}
                 <div className="flex bg-gray-100 rounded-lg p-1">
                   <button
-                    onClick={() => setViewMode('list')}
-                    className={`p-1.5 rounded-md transition-colors ${
-                      viewMode === 'list' ? 'bg-white shadow text-gray-800' : 'text-gray-500'
-                    }`}
-                    title="Dạng danh sách"
+                    onClick={() => setRssViewMode('list')}
+                    className={`p-1.5 rounded-md transition-colors ${rssViewMode === 'list' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                     </svg>
                   </button>
                   <button
-                    onClick={() => setViewMode('grid')}
-                    className={`p-1.5 rounded-md transition-colors ${
-                      viewMode === 'grid' ? 'bg-white shadow text-gray-800' : 'text-gray-500'
-                    }`}
-                    title="Dạng lưới"
+                    onClick={() => setRssViewMode('grid')}
+                    className={`p-1.5 rounded-md transition-colors ${rssViewMode === 'grid' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
                   </button>
                 </div>
-
                 <button
-                  onClick={handleRefresh}
+                  onClick={refresh}
                   className="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition-transform"
                   title="Làm mới"
                 >
@@ -432,13 +493,13 @@ export default function KnowledgePage() {
             <CategoryTabs
               categories={categories}
               selectedCategory={selectedCategory}
-              onSelect={changeCategory}
+              onSelect={(id) => changeCategory(id as NewsCategory)}
               counts={categoryCounts}
             />
 
             {/* Articles */}
             {isLoadingRSS ? (
-              viewMode === 'list' ? (
+              rssViewMode === 'list' ? (
                 <>
                   <SkeletonCard />
                   <SkeletonCard />
@@ -455,42 +516,36 @@ export default function KnowledgePage() {
             ) : filteredArticles.length === 0 ? (
               <div className="text-center py-8 text-gray-500">
                 <p className="text-lg mb-2">📭</p>
-                <p>Không có bài viết nào trong danh mục này</p>
-                <button
-                  onClick={() => changeCategory('all')}
-                  className="mt-2 text-green-600 font-medium"
-                >
-                  Xem tất cả bài viết
-                </button>
+                <p>Không có bài viết nào</p>
               </div>
             ) : (
               <>
-                {viewMode === 'list' ? (
-                  articles.map((article) => (
-                    <ArticleListCard
+                {rssViewMode === 'list' ? (
+                  visibleRSSArticles.map((article) => (
+                    <RSSListCard
                       key={article.id}
                       article={article}
-                      onClick={() => setSelectedArticle(article)}
+                      onClick={() => setSelectedRSSArticle(article)}
                     />
                   ))
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
-                    {articles.map((article) => (
-                      <ArticleGridCard
+                    {visibleRSSArticles.map((article) => (
+                      <RSSGridCard
                         key={article.id}
                         article={article}
-                        onClick={() => setSelectedArticle(article)}
+                        onClick={() => setSelectedRSSArticle(article)}
                       />
                     ))}
                   </div>
                 )}
 
-                {hasMore && (
+                {hasMoreRSS && (
                   <button
                     onClick={loadMore}
                     className="w-full py-3 mt-3 text-center text-green-600 font-semibold bg-green-50 rounded-xl active:bg-green-100 transition-colors"
                   >
-                    Xem thêm ({filteredArticles.length - articles.length} bài)
+                    Xem thêm ({filteredArticles.length - visibleRSSArticles.length} bài)
                   </button>
                 )}
               </>
@@ -499,11 +554,17 @@ export default function KnowledgePage() {
         </div>
       </div>
 
-      {/* Article Modal */}
-      {selectedArticle && (
-        <ArticleModal
-          article={selectedArticle}
-          onClose={() => setSelectedArticle(null)}
+      {/* Modals */}
+      {selectedKnowledgeArticle && (
+        <KnowledgeArticleModal
+          article={selectedKnowledgeArticle}
+          onClose={() => setSelectedKnowledgeArticle(null)}
+        />
+      )}
+      {selectedRSSArticle && (
+        <RSSArticleModal
+          article={selectedRSSArticle}
+          onClose={() => setSelectedRSSArticle(null)}
         />
       )}
     </>
