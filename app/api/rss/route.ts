@@ -24,11 +24,11 @@ const RSS_SOURCES = [
   { name: 'Tuổi Trẻ', url: 'https://tuoitre.vn/rss/cong-nghe.rss', color: '#E87722', category: 'cong-nghe' as NewsCategory, filterKeywords: [] },
   {
     name: 'VnExpress', url: 'https://vnexpress.net/rss/chinh-tri.rss', color: '#E03A3A', category: 'chinh-sach' as NewsCategory,
-    filterKeywords: ['môi trường', 'khí hậu', 'năng lượng', 'xanh', 'tái chế', 'chính sách', 'COP', 'luật', 'nghị định', 'quy định', 'bộ tài nguyên', 'UBND', 'thành phố'],
+    filterKeywords: ['môi trường', 'khí hậu', 'năng lượng', 'xanh', 'tái chế', 'chính sách', 'COP', 'luật', 'nghị định', 'quy định', 'bộ tài nguyên', 'UBND', 'thành phố', 'chuyển đổi số', 'chuyển đổi xanh', 'biến đổi khí hậu', 'net zero', 'carbon', 'bền vững'],
   },
 ];
 
-const MAX_ARTICLE_AGE_DAYS = 365;
+const MAX_ARTICLE_AGE_DAYS = 180; // 6 months
 
 function isRecentArticle(pubDate: string): boolean {
   try {

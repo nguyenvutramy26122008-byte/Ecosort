@@ -7,8 +7,8 @@ const navItems = [
   { href: '/scan', label: 'Scan', icon: '📷' },
   { href: '/waste-types', label: 'Loại rác', icon: '♻️' },
   { href: '/knowledge', label: 'Kiến thức', icon: '📚' },
+  { href: '/tin-tuc', label: 'Tin tức', icon: '📰' },
   { href: '/rewards', label: 'Phần thưởng', icon: '🎁' },
-  { href: '/leaderboard', label: 'BXH', icon: '🏆' },
   { href: '/profile', label: 'Hồ sơ', icon: '👤' },
 ];
 
