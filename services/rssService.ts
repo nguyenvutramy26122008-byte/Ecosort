@@ -1,5 +1,4 @@
 import Parser from 'rss-parser';
-import { articles, type Article } from '@/constants/knowledgeData';
 
 const CACHE_KEY = 'eco_rss_cache';
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
@@ -138,8 +137,8 @@ const RSS_SOURCES = [
 
 const parser = new Parser();
 
-// Chỉ lấy bài trong 180 ngày (6 tháng)
-const MAX_ARTICLE_AGE_DAYS = 180;
+// Chỉ lấy bài trong 365 ngày (1 năm)
+const MAX_ARTICLE_AGE_DAYS = 365;
 
 function isRecentArticle(pubDate: string): boolean {
   try {
@@ -236,20 +235,6 @@ function isCacheValid(timestamp: number): boolean {
   return Date.now() - timestamp < CACHE_TTL;
 }
 
-function getFallbackArticles(): { articles: RSSArticle[]; isOffline: true } {
-  const fallback: RSSArticle[] = articles.map((article: Article) => ({
-    id: hashString(article.id),
-    title: article.title,
-    description: trimDescription(article.content, 120),
-    link: '#',
-    pubDate: new Date().toISOString(),
-    source: 'Offline',
-    sourceColor: '#6B7280',
-    category: 'moi-truong' as NewsCategory,
-  }));
-  return { articles: fallback, isOffline: true };
-}
-
 // Fetch với timeout ngắn hơn
 async function fetchWithTimeout(url: string, timeoutMs: number = 15000): Promise<string> {
   const controller = new AbortController();
@@ -343,14 +328,14 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
       }
     }
 
-    // Nếu không có bài nào -> thử dùng cache cũ
+    // Nếu không có bài nào -> thử dùng cache cũ (không coi là offline)
     if (allArticles.length === 0) {
       const cached = getCachedData();
       if (cached) {
-        return { articles: cached.articles, isOffline: true };
+        return { articles: cached.articles, isOffline: false };
       }
-      const fallback = getFallbackArticles();
-      return fallback;
+      // Không có fallback - trả về mảng rỗng
+      return { articles: [], isOffline: false };
     }
 
     // Sort theo ngày mới nhất
@@ -364,12 +349,13 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
     return { articles: finalArticles, isOffline: false };
   } catch (error) {
     console.error('RSS fetch error:', error);
+    // Không có fallback offline - chỉ dùng cache nếu có
     const cached = getCachedData();
     if (cached) {
-      return { articles: cached.articles, isOffline: true };
+      return { articles: cached.articles, isOffline: false };
     }
-    const fallback = getFallbackArticles();
-    return fallback;
+    // Trả về mảng rỗng thay vì fallback
+    return { articles: [], isOffline: false };
   }
 }
 

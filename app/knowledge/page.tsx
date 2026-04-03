@@ -1,11 +1,49 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useMemo } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/layout/TopBar';
 import { quickTips, articles as knowledgeArticles, type Article } from '@/constants/knowledgeData';
 import { useKnowledge } from '@/hooks/useKnowledge';
 import { getRelativeTime, type RSSArticle, NEWS_CATEGORIES, type NewsCategory } from '@/services/rssService';
+
+function renderFormattedContent(content: string): { title?: string; sections: { heading?: string; content: string; isList: boolean }[] } {
+  const lines = content.split('\n');
+  const sections: { heading?: string; content: string; isList: boolean }[] = [];
+  let currentSection: { heading?: string; content: string; isList: boolean } = { content: '', isList: false };
+
+  for (const line of lines) {
+    if (line.startsWith('## ')) {
+      if (currentSection.content || currentSection.heading) {
+        sections.push(currentSection);
+      }
+      currentSection = { heading: line.replace('## ', ''), content: '', isList: false };
+    } else if (line.startsWith('- ')) {
+      if (!currentSection.isList && currentSection.content) {
+        sections.push(currentSection);
+        currentSection = { content: '', isList: false };
+      }
+      currentSection.isList = true;
+      currentSection.content += `<li class="ml-4 mb-2 text-gray-700">${line.replace('- ', '')}</li>`;
+    } else if (line.trim()) {
+      if (currentSection.isList) {
+        sections.push(currentSection);
+        currentSection = { content: '', isList: false };
+      }
+      // Format inline markdown
+      let formattedLine = line
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
+      currentSection.content += (currentSection.content ? '<br/>' : '') + formattedLine;
+    }
+  }
+
+  if (currentSection.content || currentSection.heading) {
+    sections.push(currentSection);
+  }
+
+  return { sections };
+}
 
 function SkeletonCard() {
   return (
@@ -50,7 +88,7 @@ function AQIWidgetSkeleton() {
   );
 }
 
-// Modal for knowledge articles (full content)
+// Modal for knowledge articles (full content - beautifully formatted)
 function KnowledgeArticleModal({
   article,
   onClose,
@@ -59,6 +97,7 @@ function KnowledgeArticleModal({
   onClose: () => void;
 }) {
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
+  const { sections } = useMemo(() => renderFormattedContent(article.content), [article.content]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -77,16 +116,36 @@ function KnowledgeArticleModal({
             )}
             <span className="text-xs text-gray-400 ml-auto">{article.readTime}</span>
           </div>
-          <h2 className="text-lg font-bold text-gray-800 mb-2">{article.title}</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-1">{article.title}</h2>
           <p className="text-sm text-gray-500 mb-4">{article.subtitle}</p>
-          <div className="bg-gray-50 rounded-xl p-4 mb-4">
-            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-              {article.content}
-            </p>
+
+          <div className="space-y-4">
+            {sections.map((section, idx) => (
+              <div key={idx}>
+                {section.heading && (
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-1 h-5 rounded-full" style={{ backgroundColor: category?.color || '#6B7280' }} />
+                    <h3 className="text-sm font-bold text-gray-800">{section.heading}</h3>
+                  </div>
+                )}
+                {section.isList ? (
+                  <ul
+                    className="ml-4 space-y-1.5"
+                    dangerouslySetInnerHTML={{ __html: `<ul class="list-disc list-inside space-y-1.5 text-gray-700">${section.content}</ul>` }}
+                  />
+                ) : (
+                  <p
+                    className="text-sm text-gray-700 leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: section.content }}
+                  />
+                )}
+              </div>
+            ))}
           </div>
+
           <button
             onClick={onClose}
-            className="w-full py-3 rounded-full bg-gray-100 text-gray-700 font-semibold"
+            className="w-full py-3 rounded-full bg-gray-100 text-gray-700 font-semibold mt-6"
           >
             Đóng
           </button>
