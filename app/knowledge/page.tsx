@@ -23,13 +23,19 @@ function renderFormattedContent(content: string): { title?: string; sections: { 
         currentSection = { content: '', isList: false };
       }
       currentSection.isList = true;
-      currentSection.content += `<li class="ml-4 mb-2 text-gray-700">${line.replace('- ', '')}</li>`;
+      const listLine = line.replace('- ', '')
+        .replace(/<<RED:(.*?)>>/g, '<span class="font-semibold text-red-600">$1</span>')
+        .replace(/<<GREEN:(.*?)>>/g, '<span class="font-semibold text-green-600">$1</span>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>');
+      currentSection.content += `<li class="ml-4 mb-2 text-gray-700">${listLine}</li>`;
     } else if (line.trim()) {
       if (currentSection.isList) {
         sections.push(currentSection);
         currentSection = { content: '', isList: false };
       }
       let formattedLine = line
+        .replace(/<<RED:(.*?)>>/g, '<span class="font-semibold text-red-600">$1</span>')
+        .replace(/<<GREEN:(.*?)>>/g, '<span class="font-semibold text-green-600">$1</span>')
         .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>')
         .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
       currentSection.content += (currentSection.content ? '<br/>' : '') + formattedLine;

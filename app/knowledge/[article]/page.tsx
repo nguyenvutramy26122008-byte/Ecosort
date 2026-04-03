@@ -24,6 +24,39 @@ export default function ArticleDetailPage() {
     );
   }
 
+  // Parse inline markers: <<GREEN:text>>, <<RED:text>>
+  const parseInlineContent = (text: string): React.ReactNode => {
+    // Pattern to match <<GREEN:...>>, <<RED:...>>, and **bold**
+    const parts = text.split(/(\<\<GREEN:[^>]+\>\>|\<\<RED:[^>]+\>\>|\*\*[^*]+\*\*)/g);
+
+    return parts.map((part, i) => {
+      if (part.startsWith('<<GREEN:')) {
+        const content = part.replace(/\<\<GREEN:|\>\>/g, '');
+        return (
+          <span key={i} className="font-bold text-green-600">
+            {content}
+          </span>
+        );
+      }
+      if (part.startsWith('<<RED:')) {
+        const content = part.replace(/\<\<RED:|\>\>/g, '');
+        return (
+          <span key={i} className="font-bold text-red-500">
+            {content}
+          </span>
+        );
+      }
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return (
+          <span key={i} className="font-bold">
+            {part.replace(/\*\*/g, '')}
+          </span>
+        );
+      }
+      return part;
+    });
+  };
+
   // Simple markdown-like rendering
   const renderContent = (content: string) => {
     const paragraphs = content.split('\n\n');
@@ -31,7 +64,7 @@ export default function ArticleDetailPage() {
       const trimmed = paragraph.trim();
       if (!trimmed) return null;
 
-      // Bold header (**text**)
+      // Bold header (**text**) at paragraph level
       if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
         return (
           <h4 key={index} className="text-base font-bold text-gray-800 mt-4 mb-2">
@@ -48,7 +81,7 @@ export default function ArticleDetailPage() {
             {items.map((item, itemIndex) => (
               <li key={itemIndex} className="flex items-start gap-2">
                 <span className="text-green-500">•</span>
-                <span className="text-sm text-gray-600">{item.replace(/^- /, '')}</span>
+                <span className="text-sm text-gray-600">{parseInlineContent(item.replace(/^- /, ''))}</span>
               </li>
             ))}
           </ul>
@@ -58,7 +91,7 @@ export default function ArticleDetailPage() {
       // Regular paragraph
       return (
         <p key={index} className="text-sm text-gray-600 leading-relaxed mb-3">
-          {trimmed.replace(/\*\*/g, '')}
+          {parseInlineContent(trimmed)}
         </p>
       );
     });
