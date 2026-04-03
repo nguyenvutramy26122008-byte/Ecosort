@@ -4,6 +4,16 @@ import { useParams, useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import { getArticleById } from '@/constants/knowledgeData';
 
+export function generateStaticParams() {
+  return [
+    { article: 'chuyen-doi-xanh-la-gi' },
+    { article: 'hai-phong-thanh-pho-xanh-2030' },
+    { article: '5-thoi-quen-xanh' },
+    { article: 'tai-sao-phan-loai-rac' },
+  ];
+}
+
+
 export default function ArticleDetailPage() {
   const params = useParams();
   const router = useRouter();

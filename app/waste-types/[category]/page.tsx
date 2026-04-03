@@ -6,6 +6,18 @@ import TopBar from '@/components/layout/TopBar';
 import WasteDetailSection from '@/components/waste/WasteDetailSection';
 import { getWasteById } from '@/constants/wasteCategories';
 
+export function generateStaticParams() {
+  return [
+    { category: 'recyclable' },
+    { category: 'organic' },
+    { category: 'general' },
+    { category: 'hazardous' },
+    { category: 'electronic' },
+    { category: 'bulky' },
+  ];
+}
+
+
 export default function WasteDetailPage() {
   const params = useParams();
   const router = useRouter();
