@@ -294,7 +294,12 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
   articles: RSSArticle[];
   isOffline: boolean;
 }> {
-  // Ưu tiên cache
+  // Luôn xóa cache khi force refresh
+  if (forceRefresh) {
+    clearRSSCache();
+  }
+
+  // Kiểm tra cache CHỈ khi không phải force refresh
   if (!forceRefresh) {
     const cached = getCachedData();
     if (cached && isCacheValid(cached.timestamp)) {
@@ -303,22 +308,20 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
   }
 
   try {
-    // Fetch song song với timeout ngắn
+    // Fetch song song
     const results = await Promise.all(
       RSS_SOURCES.map(source => fetchRSSFromSource(source))
     );
 
     const allArticles: RSSArticle[] = [];
-    let hasAnySuccess = false;
 
     for (const result of results) {
       if (result.length > 0) {
-        hasAnySuccess = true;
         allArticles.push(...result);
       }
     }
 
-    // Nếu không có bài nào -> fallback
+    // Nếu không có bài nào -> thử dùng cache cũ
     if (allArticles.length === 0) {
       const cached = getCachedData();
       if (cached) {
@@ -336,7 +339,7 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
     const finalArticles = allArticles.slice(0, 50);
     setCachedData(finalArticles);
 
-    return { articles: finalArticles, isOffline: !hasAnySuccess };
+    return { articles: finalArticles, isOffline: false };
   } catch (error) {
     console.error('RSS fetch error:', error);
     const cached = getCachedData();
