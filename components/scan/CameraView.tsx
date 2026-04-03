@@ -11,10 +11,16 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const onErrorRef = useRef(onError);
   const [isStreaming, setIsStreaming] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  // Keep onError ref updated without triggering camera restart
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   const startCamera = useCallback(async () => {
     try {
@@ -41,9 +47,9 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       }
     } catch (err) {
       console.error('Camera error:', err);
-      onError?.('Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.');
+      onErrorRef.current?.('Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.');
     }
-  }, [facingMode, onError]);
+  }, [facingMode]);
 
   useEffect(() => {
     startCamera();
