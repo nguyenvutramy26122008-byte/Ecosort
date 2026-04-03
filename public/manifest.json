@@ -1,0 +1,22 @@
+{
+  "name": "EcoSort - Phân loại rác thải",
+  "short_name": "EcoSort",
+  "description": "Phân loại rác thải thông minh bằng AI. Hướng dẫn xử lý đúng cách và lan tỏa ý thức bảo vệ môi trường.",
+  "start_url": "/scan",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#22C55E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

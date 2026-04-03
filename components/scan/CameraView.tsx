@@ -1,0 +1,196 @@
+'use client';
+
+import { useRef, useState, useEffect, useCallback } from 'react';
+
+interface CameraViewProps {
+  onCapture: (base64: string, imageUri: string) => void;
+  onError?: (error: string) => void;
+}
+
+export default function CameraView({ onCapture, onError }: CameraViewProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [showPreview, setShowPreview] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  const startCamera = useCallback(async () => {
+    try {
+      // Stop existing stream
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: facingMode,
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      });
+
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play();
+          setIsStreaming(true);
+        };
+      }
+    } catch (err) {
+      console.error('Camera error:', err);
+      onError?.('Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.');
+    }
+  }, [facingMode, onError]);
+
+  useEffect(() => {
+    startCamera();
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [startCamera]);
+
+  const capturePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0);
+
+    // Compress to quality 0.7
+    const imageData = canvas.toDataURL('image/jpeg', 0.7);
+    setPreviewImage(imageData);
+    setShowPreview(true);
+  };
+
+  const confirmCapture = () => {
+    if (previewImage) {
+      // Extract base64 part from data URL
+      const base64 = previewImage.split(',')[1];
+      onCapture(base64, previewImage);
+    }
+  };
+
+  const cancelCapture = () => {
+    setPreviewImage(null);
+    setShowPreview(false);
+  };
+
+  const toggleCamera = () => {
+    setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
+  };
+
+  if (showPreview && previewImage) {
+    return (
+      <div className="relative w-full h-full bg-black flex flex-col">
+        <img src={previewImage} alt="Preview" className="flex-1 object-contain" />
+        <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-6 rounded-t-3xl">
+          <p className="text-white text-center mb-4">Ảnh đã chụp</p>
+          <div className="flex gap-4">
+            <button
+              onClick={cancelCapture}
+              className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform"
+            >
+              Hủy
+            </button>
+            <button
+              onClick={confirmCapture}
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform"
+            >
+              Phân tích
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full h-full bg-black">
+      <video
+        ref={videoRef}
+        className="w-full h-full object-cover"
+        playsInline
+        muted
+      />
+      <canvas ref={canvasRef} className="hidden" />
+
+      {/* Scan overlay */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="w-[70%] aspect-square relative">
+          {/* Corner brackets */}
+          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-green-500 rounded-tl-lg" />
+          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-green-500 rounded-tr-lg" />
+          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-green-500 rounded-bl-lg" />
+          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-green-500 rounded-br-lg" />
+          {/* Crosshair */}
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-6 h-0.5 bg-green-400/50" />
+            <div className="w-0.5 h-6 bg-green-400/50 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+          </div>
+        </div>
+      </div>
+
+      {/* Instructions */}
+      <div className="absolute top-8 left-0 right-0 flex justify-center">
+        <span className="bg-black/50 text-white text-sm px-4 py-2 rounded-full">
+          Đưa vật cần phân loại vào khung
+        </span>
+      </div>
+
+      {/* Controls */}
+      <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center gap-8">
+        <button
+          onClick={toggleCamera}
+          className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+
+        <button
+          onClick={capturePhoto}
+          className="w-20 h-20 rounded-full bg-white flex items-center justify-center active:scale-95 transition-transform shadow-lg"
+          disabled={!isStreaming}
+        >
+          <div className="w-16 h-16 rounded-full border-4 border-green-500" />
+        </button>
+
+        <label className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform cursor-pointer">
+          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                  const dataUrl = event.target?.result as string;
+                  setPreviewImage(dataUrl);
+                  setShowPreview(true);
+                };
+                reader.readAsDataURL(file);
+              }
+            }}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
