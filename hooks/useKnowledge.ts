@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { fetchRSSNews, clearRSSCache, type RSSArticle } from '@/services/rssService';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { fetchRSSNews, clearRSSCache, type RSSArticle, type NewsCategory, NEWS_CATEGORIES } from '@/services/rssService';
 import { fetchAQIData, clearAQICache, type AQIData } from '@/services/aqiService';
 
 const INITIAL_VISIBLE_COUNT = 6;
@@ -15,17 +15,23 @@ export function useKnowledge() {
   const [errorRSS, setErrorRSS] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
+  const [selectedCategory, setSelectedCategory] = useState<NewsCategory>('all');
+
+  const hasLoadedRef = useRef(false);
+  const isFetchingRef = useRef(false);
 
   const loadRSS = useCallback(async (forceRefresh = false) => {
-    setIsLoadingRSS(true);
-    setErrorRSS(null);
-
+    if (isFetchingRef.current && !forceRefresh) return;
     if (forceRefresh) {
       clearRSSCache();
     }
 
+    isFetchingRef.current = true;
+    setIsLoadingRSS(true);
+    setErrorRSS(null);
+
     try {
-      const result = await fetchRSSNews();
+      const result = await fetchRSSNews(forceRefresh);
       setArticles(result.articles);
       setIsOffline(result.isOffline);
     } catch (error) {
@@ -33,6 +39,7 @@ export function useKnowledge() {
       setErrorRSS('Không thể tải tin tức');
     } finally {
       setIsLoadingRSS(false);
+      isFetchingRef.current = false;
     }
   }, []);
 
@@ -41,7 +48,9 @@ export function useKnowledge() {
 
     try {
       const result = await fetchAQIData();
-      setAqi(result);
+      if (result) {
+        setAqi(result);
+      }
     } catch (error) {
       console.error('Failed to load AQI:', error);
     } finally {
@@ -51,6 +60,7 @@ export function useKnowledge() {
 
   const refresh = useCallback(() => {
     clearRSSCache();
+    clearAQICache();
     loadRSS(true);
     loadAQI();
   }, [loadRSS, loadAQI]);
@@ -59,13 +69,54 @@ export function useKnowledge() {
     setVisibleCount((prev) => prev + LOAD_MORE_COUNT);
   }, []);
 
+  const changeCategory = useCallback((category: NewsCategory) => {
+    setSelectedCategory(category);
+    setVisibleCount(INITIAL_VISIBLE_COUNT);
+  }, []);
+
+  // Filter articles by selected category
+  const filteredArticles = useMemo(() => {
+    if (selectedCategory === 'all') {
+      return articles;
+    }
+    return articles.filter((article) => article.category === selectedCategory);
+  }, [articles, selectedCategory]);
+
+  const visibleArticles = useMemo(() => {
+    return filteredArticles.slice(0, visibleCount);
+  }, [filteredArticles, visibleCount]);
+
+  const hasMore = visibleCount < filteredArticles.length;
+
+  // Get article counts per category
+  const categoryCounts = useMemo(() => {
+    const counts: Record<NewsCategory, number> = {
+      'all': articles.length,
+      'moi-truong': 0,
+      'chuyen-doi-xanh': 0,
+      'cong-nghe': 0,
+      'chinh-sach': 0,
+    };
+
+    articles.forEach((article) => {
+      if (counts[article.category] !== undefined) {
+        counts[article.category]++;
+      }
+    });
+
+    return counts;
+  }, [articles]);
+
   useEffect(() => {
+    if (hasLoadedRef.current) return;
+    hasLoadedRef.current = true;
     loadRSS();
     loadAQI();
   }, [loadRSS, loadAQI]);
 
   return {
-    articles,
+    articles: visibleArticles,
+    allArticles: articles,
     aqi,
     isLoadingRSS,
     isLoadingAQI,
@@ -74,5 +125,11 @@ export function useKnowledge() {
     refresh,
     visibleCount,
     loadMore,
+    selectedCategory,
+    changeCategory,
+    filteredArticles,
+    hasMore,
+    categoryCounts,
+    categories: NEWS_CATEGORIES,
   };
 }

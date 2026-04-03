@@ -14,12 +14,14 @@ export interface AQIData {
 
 interface AQIResponse {
   status: string;
-  data: {
-    aqi: number;
-    dominentpol: string;
-    updated: string;
-    idx: number;
+  data?: {
+    aqi: number | string;
+    dominentpol?: string;
+    updated?: string;
+    idx?: number;
+    attributions?: Array<{ name: string; url: string }>;
   };
+  error?: string;
 }
 
 function getAQILevel(aqi: number): {
@@ -77,12 +79,14 @@ export async function fetchAQIData(): Promise<AQIData | null> {
   const apiKey = process.env.NEXT_PUBLIC_AQICN_API_KEY;
 
   if (!apiKey) {
-    console.warn('AQICN API key not configured');
+    console.warn('AQICN API key not configured. Add NEXT_PUBLIC_AQICN_API_KEY to .env.local');
     return null;
   }
 
   try {
     const url = `${AQICN_API_URL}?token=${apiKey}`;
+    console.log('Fetching AQI from:', url.replace(apiKey, '***')); // Debug log
+
     const response = await fetch(url, {
       signal: AbortSignal.timeout(10000),
     });
@@ -92,12 +96,27 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     }
 
     const result: AQIResponse = await response.json();
+    console.log('AQI Response status:', result.status);
 
     if (result.status !== 'ok') {
-      throw new Error('API returned error status');
+      console.error('AQI API error:', result.error || 'Unknown error');
+      throw new Error(result.error || 'API returned error status');
     }
 
-    const aqiValue = result.data.aqi;
+    if (!result.data) {
+      throw new Error('No data in API response');
+    }
+
+    // Handle AQI value that might be string or number
+    let aqiValue = typeof result.data.aqi === 'string'
+      ? parseInt(result.data.aqi, 10)
+      : result.data.aqi;
+
+    // Check if valid number
+    if (isNaN(aqiValue)) {
+      throw new Error('Invalid AQI value');
+    }
+
     const { level, color, emoji } = getAQILevel(aqiValue);
 
     const aqiData: AQIData = {
@@ -109,6 +128,8 @@ export async function fetchAQIData(): Promise<AQIData | null> {
       updatedAt: result.data.updated || new Date().toISOString(),
     };
 
+    console.log('AQI Data:', aqiData); // Debug log
+
     // Cache the result
     setCachedData(aqiData);
 
@@ -117,6 +138,7 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     console.error('AQI fetch error:', error);
     // Return cached data even if expired, as fallback
     if (cached) {
+      console.log('Returning expired cached AQI data');
       return cached.data;
     }
     return null;
