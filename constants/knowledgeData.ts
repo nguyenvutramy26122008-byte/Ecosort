@@ -68,7 +68,7 @@ export const articles: Article[] = [
 
 **Tại sao cần chuyển đổi xanh?**
 
-Mỗi năm, nhân loại sản xuất khoảng 2 tỷ tấn rác thải, trong đó Việt Nam đóng góp khoảng 70 triệu tấn. Khai thác tài nguyên quá mức, ô nhiễm nhựa và khí thải đang đe dọa nghiêm trọng hệ sinh thái.
+Mỗi năm, nhân loại sản xuất khoảng **2 tỷ tấn rác thải**, trong đó **Việt Nam phát sinh khoảng 25,3 triệu tấn rác thải sinh hoạt mỗi năm**. Khai thác tài nguyên quá mức, ô nhiễm **nhựa** và **khí thải** đang đe dọa nghiêm trọng hệ sinh thái.
 
 **Chuyển đổi xanh bắt đầu từ đâu?**
 
@@ -76,10 +76,10 @@ Không cần thay đổi cuộc sống hoàn toàn. Bạn có thể bắt đầu
 
 **Lợi ích của lối sống xanh**
 
-- Giảm chi phí sinh hoạt hàng tháng
-- Cải thiện sức khỏe với không khí và thực phẩm sạch hơn
+- **Giảm chi phí** sinh hoạt hàng tháng
+- **Cải thiện sức khỏe** với không khí và thực phẩm sạch hơn
 - Truyền lại môi trường trong lành cho thế hệ sau
-- Thúc đẩy kinh tế tuần hoàn và tạo việc làm xanh
+- Thúc đẩy **kinh tế tuần hoàn** và tạo việc làm xanh
 
 Hải Phòng đang trên con đường chuyển đổi xanh với nhiều chính sách hỗ trợ. Mỗi người dân đóng góp một phần sẽ tạo nên sự thay đổi lớn cho thành phố cảng.`,
   },
@@ -91,31 +91,35 @@ Hải Phòng đang trên con đường chuyển đổi xanh với nhiều chính
     icon: '🏙️',
     readTime: '4 phút',
     category: 'chinh-sach',
-    content: `Thành phố Hải Phòng đang đẩy mạnh chương trình xây dựng thành phố xanh với tầm nhìn đến năm 2030. Đây là cam kết mạnh mẽ của lãnh đạo thành phố và người dân trong việc bảo vệ môi trường.
+    content: `**Hải Phòng sau sáp nhập — một thành phố lớn hơn**
+
+Từ ngày **1/7/2025**, Hải Phòng chính thức hợp nhất với tỉnh Hải Dương, tạo thành thành phố trực thuộc Trung ương với diện tích **3.194,72 km²** và **gần 4,7 triệu dân** — một trong những thành phố lớn nhất miền Bắc. Điều này đồng nghĩa với thách thức quản lý rác thải và chuyển đổi xanh cũng tăng lên tương ứng, đòi hỏi sự chung tay của toàn bộ người dân trên địa bàn mở rộng.
+
+Thành phố Hải Phòng đang đẩy mạnh chương trình xây dựng thành phố xanh với tầm nhìn đến năm 2030. Đây là cam kết mạnh mẽ của lãnh đạo thành phố và người dân trong việc bảo vệ môi trường.
 
 **Mục tiêu đến năm 2030**
 
-- Tỷ lệ phân loại rác tại nguồn đạt 80%
-- 100% khu công nghiệp có hệ thống xử lý nước thải
-- Diện tích cây xanh tăng 20% so với hiện tại
-- Giảm 30% rác thải nhựa trong sinh hoạt
+- Tỷ lệ phân loại rác tại nguồn đạt **80%**
+- **100%** khu công nghiệp có hệ thống xử lý nước thải
+- Diện tích cây xanh tăng **20%** so với hiện tại
+- Giảm **30%** rác thải nhựa trong sinh hoạt
 - Hoàn thiện hệ thống thu gom và xử lý rác thải
 
 **Những dự án đang triển khai**
 
-Thành phố đã đầu tư hàng nghìn tỷ đồng cho hạ tầng môi trường: nhà máy xử lý rác thải Tân Thắng công suất 500 tấn/ngày, hệ thống thu gom rác phân loại tại các quận trung tâm, và chương trình trồng cây xanh ven đường.
+Thành phố đã đầu tư hàng nghìn tỷ đồng cho hạ tầng môi trường: **Khu xử lý chất thải Tràng Cát**, hệ thống thu gom rác phân loại tại các quận trung tâm, và chương trình trồng cây xanh ven đường.
 
 **Vai trò của người dân**
 
 Không thể có thành phố xanh nếu chỉ có chính quyền hành động. Người dân cần:
-- Phân loại rác tại gia đình từ nay
+- **Phân loại rác** tại gia đình từ nay
 - Sử dụng sản phẩm thân thiện môi trường
 - Tham gia các hoạt động tình nguyện xanh
 - Giám sát và phản ánh vi phạm môi trường
 
 **Thành phố xanh không phải là giấc mơ xa vời**
 
-Với sự chung tay của chính quyền và 2 triệu người dân Hải Phòng, mục tiêu thành phố xanh 2030 hoàn toàn có thể đạt được. Hãy bắt đầu từ hành động nhỏ nhất - phân loại rác ngay hôm nay.`,
+Với sự chung tay của chính quyền và **gần 4,7 triệu người dân Hải Phòng**, mục tiêu thành phố xanh 2030 hoàn toàn có thể đạt được. Hãy bắt đầu từ hành động nhỏ nhất - phân loại rác ngay hôm nay.`,
   },
   {
     id: '5-thoi-quen-xanh',
@@ -129,7 +133,7 @@ Với sự chung tay của chính quyền và 2 triệu người dân Hải Phò
 
 **1. Mang theo túi vải và bình nước**
 
-Mỗi năm, Việt Nam sử dụng khoảng 30 tỷ túi nilon. Chỉ cần mang 1-2 túi vải trong balo và 1 bình nước reusable, bạn đã giảm hàng trăm sản phẩm nhựa mỗi năm.
+Mỗi năm, Việt Nam sử dụng khoảng **30 tỷ túi nilon**. Chỉ cần mang 1-2 túi vải trong balo và 1 bình nước reusable, bạn đã giảm hàng trăm sản phẩm nhựa mỗi năm.
 
 **2. Phân loại rác tại nhà**
 
@@ -137,11 +141,11 @@ Chuẩn bị 2-3 thùng rác nhỏ tại góc bếp: một cho rác hữu cơ, m
 
 **3. Mua thực phẩm theo nhu cầu**
 
-Mỗi năm, Việt Nam lãng phí 12 triệu tấn thực phẩm. Trước khi đi chợ, hãy liệt kê thực đơn tuần và mua đủ dùng. Để thực phẩm gần hạn sử dụng ở vị trí dễ thấy trong tủ lạnh.
+Việt Nam lãng phí hàng triệu tấn thực phẩm mỗi năm. Trước khi đi chợ, hãy liệt kê thực đơn tuần và mua đủ dùng. Để thực phẩm gần hạn sử dụng ở vị trí dễ thấy trong tủ lạnh.
 
 **4. Tắt đèn và rút phích cắm khi không sử dụng**
 
-Thiết bị ở chế độ chờ tiêu thụ 10-15% điện năng. Rút phích cắm TV, quạt, sạc điện thoại khi không dùng có thể tiết kiệm đến 500.000đ/tháng.
+Thiết bị ở chế độ chờ tiêu thụ **10-15% điện năng**. Rút phích cắm TV, quạt, sạc điện thoại khi không dùng có thể tiết kiệm đáng kể hóa đơn tiền điện hàng tháng.
 
 **5. Chọn sản phẩm có bao bì thân thiện**
 
@@ -163,27 +167,29 @@ Không cần thay đổi tất cả cùng lúc. Hãy chọn 1-2 thói quen phù 
 
 **Rác thải Việt Nam đang ở mức báo động**
 
-Mỗi ngày, Hải Phòng thải ra khoảng 2.500 tấn rác sinh hoạt. Nếu không phân loại, tất cả được chôn lấp hoặc đốt, gây ô nhiễm đất, nước và không khí. Bãi rác Tân Thắng đã đầy 80% công suất dù thiết kế cho 20 năm.
+Mỗi ngày chỉ riêng khu vực nội thành Hải Phòng đã phát sinh **hơn 2.000 tấn rác sinh hoạt**. Nếu không phân loại, tất cả được chôn lấp hoặc đốt, gây ô nhiễm đất, nước và không khí. Bãi rác Tràng Cát đang chịu áp lực lớn từ lượng rác ngày càng tăng.
+
+Việt Nam phát sinh khoảng **1,8 triệu tấn rác thải nhựa/năm**, nhưng chỉ **27%** được tái chế. Đây là con số đáng lo ngại đòi hỏi sự thay đổi từ cả hệ thống lẫn người dân.
 
 **Phân loại rác giải quyết được gì?**
 
 Khi rác được phân loại đúng cách ngay tại nguồn:
-- Rác hữu cơ ủ thành phân, giảm 40% khối lượng chôn lấp
-- Rác tái chế quay lại nhà máy, giảm khai thác tài nguyên
-- Rác nguy hại được xử lý đặc biệt, ngăn ngừa ô nhiễm
-- Rác điện tử thu hồi kim loại quý hiếm
+- **Rác hữu cơ** ủ thành phân compost, giúp giảm đáng kể khối lượng rác cần chôn lấp
+- **Rác tái chế** quay lại nhà máy, giảm khai thác tài nguyên
+- **Rác nguy hại** được xử lý đặc biệt, ngăn ngừa ô nhiễm
+- **Rác điện tử** thu hồi kim loại quý hiếm
 
 **Chi phí xử lý rác thấp hơn nhiều**
 
-Theo nghiên cứu, xử lý rác đã phân loại rẻ hơn 50% so với rác hỗn hợp. Khi tách được nhựa, giấy, kim loại ra, nhà máy tiết kiệm được năng lượng phân loại và vận chuyển.
+Theo nghiên cứu, xử lý rác đã phân loại tiết kiệm chi phí đáng kể so với rác hỗn hợp. Khi tách được nhựa, giấy, kim loại ra, nhà máy tiết kiệm được năng lượng phân loại và vận chuyển.
 
 **Thực hành phân loại đúng cách**
 
 Nhiều người muốn phân loại nhưng không biết cách. Đây là hướng dẫn cơ bản:
 - Đọc kỹ nhãn trên bao bì sản phẩm
-- Rửa sạch lon, chai nhựa trước khi bỏ vào thùng tái chế
+- **Rửa sạch** lon, chai nhựa trước khi bỏ vào thùng tái chế
 - Không bỏ túi nilon vào thùng tái chế (chúng không tái chế được)
-- Pin, thuốc, hóa chất tuyệt đối không bỏ vào thùng thường
+- **Pin, thuốc, hóa chất** tuyệt đối không bỏ vào thùng thường
 
 **Trách nhiệm thế hệ sau**
 
