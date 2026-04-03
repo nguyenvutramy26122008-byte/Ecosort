@@ -20,7 +20,7 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
             </button>
           )}
           <div className="flex items-center gap-2">
-            <span className="text-2xl">🌿</span>
+            <img src="/icon.png" alt="EcoSort" className="w-7 h-7 rounded-full object-cover" />
             <span className="text-lg font-bold text-gray-800">EcoSort</span>
           </div>
         </div>
