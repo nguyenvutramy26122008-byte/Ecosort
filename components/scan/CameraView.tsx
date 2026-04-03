@@ -131,18 +131,56 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       />
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* Scan overlay */}
+      {/* Scan overlay - Real camera viewfinder style */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[70%] aspect-square relative">
-          {/* Corner brackets */}
-          <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-green-500 rounded-tl-lg" />
-          <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-green-500 rounded-tr-lg" />
-          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-green-500 rounded-bl-lg" />
-          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-green-500 rounded-br-lg" />
-          {/* Crosshair */}
+        <div className="w-[85%] aspect-[3/4] relative">
+          {/* Semi-transparent dark overlay outside frame */}
+          <div className="absolute inset-0 bg-black/40" />
+          {/* Clear viewfinder area */}
+          <div className="absolute inset-[15%] bg-transparent" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)' }} />
+
+          {/* Viewfinder frame - camera style corners */}
+          <div className="absolute inset-0">
+            {/* Top-left corner */}
+            <div className="absolute top-0 left-0 w-12 h-12">
+              <div className="absolute top-0 left-0 w-full h-1 bg-white" />
+              <div className="absolute top-0 left-0 w-1 h-full bg-white" />
+            </div>
+            {/* Top-right corner */}
+            <div className="absolute top-0 right-0 w-12 h-12">
+              <div className="absolute top-0 right-0 w-full h-1 bg-white" />
+              <div className="absolute top-0 right-0 w-1 h-full bg-white" />
+            </div>
+            {/* Bottom-left corner */}
+            <div className="absolute bottom-0 left-0 w-12 h-12">
+              <div className="absolute bottom-0 left-0 w-full h-1 bg-white" />
+              <div className="absolute bottom-0 left-0 w-1 h-full bg-white" />
+            </div>
+            {/* Bottom-right corner */}
+            <div className="absolute bottom-0 right-0 w-12 h-12">
+              <div className="absolute bottom-0 right-0 w-full h-1 bg-white" />
+              <div className="absolute bottom-0 right-0 w-1 h-full bg-white" />
+            </div>
+          </div>
+
+          {/* Center alignment crosshair */}
           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-            <div className="w-6 h-0.5 bg-green-400/50" />
-            <div className="w-0.5 h-6 bg-green-400/50 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+            <div className="w-8 h-0.5 bg-white/60" />
+            <div className="w-0.5 h-8 bg-white/60 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+          </div>
+
+          {/* Object alignment guides - small dots at center edges */}
+          <div className="absolute top-1/2 left-[15%] transform -translate-y-1/2 -translate-x-1/2">
+            <div className="w-2 h-2 rounded-full bg-green-400" />
+          </div>
+          <div className="absolute top-1/2 right-[15%] transform -translate-y-1/2 translate-x-1/2">
+            <div className="w-2 h-2 rounded-full bg-green-400" />
+          </div>
+          <div className="absolute left-1/2 top-[15%] transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-2 h-2 rounded-full bg-green-400" />
+          </div>
+          <div className="absolute left-1/2 bottom-[15%] transform -translate-x-1/2 translate-y-1/2">
+            <div className="w-2 h-2 rounded-full bg-green-400" />
           </div>
         </div>
       </div>
