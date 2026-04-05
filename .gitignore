@@ -6,3 +6,9 @@ tests
 others
 .claude/
 .env*
+
+# AI Agent & internal docs (không cần cho web app)
+.agent/
+project_rules.md
+project_description.md
+CHANGELOG.md
