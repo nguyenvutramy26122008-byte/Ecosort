@@ -48,13 +48,16 @@ export default function ScanPage() {
         <CameraView onCapture={handleCapture} onError={handleError} />
         {error && (
           <div
-            className="absolute bottom-24 left-4 right-4 bg-red-50 border-2 border-red-300 p-4 rounded-xl"
+            className="absolute bottom-24 left-4 right-4 bg-red-50 border-2 border-red-400 p-4 rounded-xl shadow-lg"
             role="alert"
           >
-            <p className="text-base text-red-700 text-center mb-3 font-medium">{error}</p>
+            <div className="flex items-center gap-3 mb-3">
+              <span className="text-2xl" aria-hidden="true">⚠️</span>
+              <p className="text-base text-red-700 font-medium">{error}</p>
+            </div>
             <button
               onClick={() => window.location.reload()}
-              className="w-full min-h-[48px] bg-red-500 text-white rounded-xl font-semibold text-base"
+              className="w-full min-h-[48px] bg-red-500 text-white rounded-xl font-semibold text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
             >
               Thử lại
             </button>

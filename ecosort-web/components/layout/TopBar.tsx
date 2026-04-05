@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 interface TopBarProps {
   title: string;
   showBack?: boolean;
@@ -12,7 +14,8 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
           {showBack && onBack && (
             <button
               onClick={onBack}
-              className="w-10 h-10 flex items-center justify-center rounded-full active:scale-95 transition-transform"
+              aria-label="Quay lại trang trước"
+              className="w-10 h-10 flex items-center justify-center rounded-full active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
             >
               <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -20,8 +23,8 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
             </button>
           )}
           <div className="flex items-center gap-2">
-            <img src="/icon.png" alt="EcoSort" className="w-7 h-7 rounded-full object-cover" />
-            <span className="text-lg font-bold text-gray-800">EcoSort</span>
+            <Image src="/icon.png" alt="Logo EcoSort - Ứng dụng phân loại rác thải thông minh" width={28} height={28} className="rounded-full object-cover" />
+            <span className="text-lg font-bold text-[#166534]">EcoSort</span>
           </div>
         </div>
         <h1 className="text-base font-semibold text-gray-700">{title}</h1>

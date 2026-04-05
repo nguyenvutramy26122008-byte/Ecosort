@@ -11,7 +11,7 @@ export interface WasteAnalysisResult {
   examples?: string[];
 }
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent';
 
 const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phân tích ảnh và trả về JSON theo đúng cấu trúc sau, KHÔNG thêm bất kỳ text nào khác ngoài JSON:
 

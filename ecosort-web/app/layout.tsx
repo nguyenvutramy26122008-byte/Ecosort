@@ -43,9 +43,16 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className="min-h-full bg-gray-100">
+        {/* Skip to main content link for keyboard users */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-green-500 focus:text-white focus:rounded-lg focus:font-semibold"
+        >
+          Chuyển đến nội dung chính
+        </a>
         <MobileContainer>
           <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto pb-20">
+            <div id="main-content" className="flex-1 overflow-y-auto pb-20">
               {children}
             </div>
           </div>

@@ -70,14 +70,14 @@ export default function BottomNav() {
     >
       <div className="max-w-[430px] mx-auto flex justify-around items-center h-[72px] px-1">
         {navItems.map((item) => {
-          const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
+          const isActive = pathname ? (pathname === item.href || pathname.startsWith(item.href + '/')) : false;
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-w-[56px] h-[56px] rounded-full transition-all ${
+              className={`flex flex-col items-center justify-center min-w-[72px] h-[72px] rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 ${
                 isActive
                   ? 'bg-[#dcfce7] text-[#16a34a]'
                   : 'text-[#9ca3af]'

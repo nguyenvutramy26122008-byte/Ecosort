@@ -85,7 +85,6 @@ export async function fetchAQIData(): Promise<AQIData | null> {
 
   try {
     const url = `${AQICN_API_URL}?token=${apiKey}`;
-    console.log('Fetching AQI from:', url.replace(apiKey, '***')); // Debug log
 
     const response = await fetch(url, {
       signal: AbortSignal.timeout(10000),
@@ -96,7 +95,6 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     }
 
     const result: AQIResponse = await response.json();
-    console.log('AQI Response status:', result.status);
 
     if (result.status !== 'ok') {
       console.error('AQI API error:', result.error || 'Unknown error');
@@ -127,8 +125,6 @@ export async function fetchAQIData(): Promise<AQIData | null> {
       dominantPollutant: result.data.dominentpol || 'PM2.5',
       updatedAt: result.data.updated || new Date().toISOString(),
     };
-
-    console.log('AQI Data:', aqiData); // Debug log
 
     // Cache the result
     setCachedData(aqiData);

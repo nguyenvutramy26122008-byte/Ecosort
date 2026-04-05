@@ -4,16 +4,14 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import TopBar from '@/components/layout/TopBar';
 import WasteDetailSection from '@/components/waste/WasteDetailSection';
-import { getWasteById } from '@/constants/wasteCategories';
-
-
+import { getWasteById, type WasteCategory } from '@/constants/wasteCategories';
 
 
 export default function WasteDetailPage() {
   const params = useParams();
   const router = useRouter();
   const category = params.category as string;
-  const waste = getWasteById(category as any);
+  const waste = getWasteById(category as WasteCategory);
 
   if (!waste) {
     return (
@@ -118,10 +116,10 @@ export default function WasteDetailPage() {
       </div>
 
       {/* Scan Button */}
-      <div className="fixed bottom-20 left-4 right-4 max-w-[402px] mx-auto">
+      <div className="fixed bottom-24 left-4 right-4 max-w-[402px] mx-auto">
         <Link
           href="/scan"
-          className="block w-full py-4 text-white rounded-full font-bold text-center active:scale-95 transition-transform flex items-center justify-center gap-2"
+          className="block w-full py-4 text-white rounded-full font-bold text-center active:scale-95 transition-transform flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           style={{ backgroundColor: waste.color }}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
