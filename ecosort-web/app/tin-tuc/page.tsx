@@ -7,12 +7,20 @@ import { getRelativeTime, type RSSArticle, NEWS_CATEGORIES, type NewsCategory } 
 
 function SkeletonGridCard() {
   return (
-    <div className="bg-white rounded-xl overflow-hidden animate-pulse">
-      <div className="h-32 bg-gray-200" />
+    <div className="bg-white rounded-xl overflow-hidden">
+      <div className="h-32 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#f0fdf4] via-[#dcfce7] to-[#f0fdf4] bg-[length:200%_100%] animate-shimmer" />
+      </div>
       <div className="p-3">
-        <div className="h-5 bg-gray-200 rounded mb-2 w-3/4" />
-        <div className="h-4 bg-gray-200 rounded mb-1" />
-        <div className="h-4 bg-gray-200 rounded w-4/6" />
+        <div className="h-5 rounded mb-2 w-3/4 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f0fdf4] via-[#dcfce7] to-[#f0fdf4] bg-[length:200%_100%] animate-shimmer" />
+        </div>
+        <div className="h-4 rounded mb-1 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f0fdf4] via-[#dcfce7] to-[#f0fdf4] bg-[length:200%_100%] animate-shimmer" />
+        </div>
+        <div className="h-4 rounded w-4/6 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f0fdf4] via-[#dcfce7] to-[#f0fdf4] bg-[length:200%_100%] animate-shimmer" />
+        </div>
       </div>
     </div>
   );
@@ -255,7 +263,8 @@ export default function TinTucPage() {
               <h3 className="text-base font-bold text-gray-800">Tin tức xanh</h3>
               <button
                 onClick={refresh}
-                className="p-2 rounded-full hover:bg-gray-100 active:scale-95 transition-transform"
+                aria-label="Làm mới tin tức"
+                className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-gray-100 active:scale-95 transition-transform"
                 title="Làm mới"
               >
                 <svg className={`w-4 h-4 text-gray-500 ${isLoadingRSS ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">

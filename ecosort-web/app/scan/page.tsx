@@ -11,8 +11,8 @@ import { useGeminiScan } from '@/hooks/useGeminiScan';
 const CameraView = dynamic(() => import('@/components/scan/CameraView'), {
   ssr: false,
   loading: () => (
-    <div className="flex-1 flex items-center justify-center bg-black">
-      <div className="text-white">Đang tải camera...</div>
+    <div className="flex-1 flex items-center justify-center bg-black" role="status" aria-live="polite">
+      <p className="text-base text-white">Đang tải camera...</p>
     </div>
   ),
 });
@@ -47,11 +47,14 @@ export default function ScanPage() {
       <div className="flex-1 flex flex-col relative">
         <CameraView onCapture={handleCapture} onError={handleError} />
         {error && (
-          <div className="absolute bottom-24 left-4 right-4 bg-red-100 border border-red-300 text-red-700 p-4 rounded-xl">
-            <p className="text-sm text-center mb-2">{error}</p>
+          <div
+            className="absolute bottom-24 left-4 right-4 bg-red-50 border-2 border-red-300 p-4 rounded-xl"
+            role="alert"
+          >
+            <p className="text-base text-red-700 text-center mb-3 font-medium">{error}</p>
             <button
               onClick={() => window.location.reload()}
-              className="w-full py-2 bg-red-500 text-white rounded-lg font-semibold"
+              className="w-full min-h-[48px] bg-red-500 text-white rounded-xl font-semibold text-base"
             >
               Thử lại
             </button>

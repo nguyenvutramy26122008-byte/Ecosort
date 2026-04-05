@@ -48,7 +48,9 @@ export default function ScanResultPage() {
     <>
       <TopBar title="Kết quả" showBack onBack={() => router.back()} />
       {lastImageUri && lastResult && (
-        <WasteResultCard result={lastResult} imageUri={lastImageUri} />
+        <div className="animate-bounce-in">
+          <WasteResultCard result={lastResult} imageUri={lastImageUri} />
+        </div>
       )}
       <div className="fixed bottom-20 left-4 right-4 max-w-[402px] mx-auto">
         <Link

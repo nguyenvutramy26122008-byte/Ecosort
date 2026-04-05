@@ -4,13 +4,60 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const navItems = [
-  { href: '/scan', label: 'Scan', icon: '📷' },
-  { href: '/waste-types', label: 'Loại rác', icon: '♻️' },
-  { href: '/knowledge', label: 'Kiến thức', icon: '📚' },
-  { href: '/tin-tuc', label: 'Tin tức', icon: '📰' },
-  { href: '/rewards', label: 'Phần thưởng', icon: '🎁' },
-  { href: '/profile', label: 'Hồ sơ', icon: '👤' },
+  { href: '/scan', label: 'Scan', icon: 'camera' },
+  { href: '/waste-types', label: 'Loại rác', icon: 'layers' },
+  { href: '/knowledge', label: 'Kiến thức', icon: 'book-open' },
+  { href: '/tin-tuc', label: 'Tin tức', icon: 'newspaper' },
+  { href: '/rewards', label: 'Phần thưởng', icon: 'trophy' },
+  { href: '/profile', label: 'Hồ sơ', icon: 'user' },
 ];
+
+// SVG Icons as components
+const icons: Record<string, React.ReactNode> = {
+  camera: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+  ),
+  layers: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+      <polyline points="2 17 12 22 22 17"/>
+      <polyline points="2 12 12 17 22 12"/>
+    </svg>
+  ),
+  'book-open': (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+    </svg>
+  ),
+  newspaper: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+      <path d="M18 14h-8"/>
+      <path d="M15 18h-5"/>
+      <path d="M10 6h8v4h-8V6z"/>
+    </svg>
+  ),
+  trophy: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+      <path d="M4 22h16"/>
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+    </svg>
+  ),
+  user: (
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+      <circle cx="12" cy="7" r="4"/>
+    </svg>
+  ),
+};
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -19,20 +66,27 @@ export default function BottomNav() {
     <nav
       className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      aria-label="Thanh điều hướng chính"
     >
-      <div className="max-w-[430px] mx-auto flex justify-around items-center h-16">
+      <div className="max-w-[430px] mx-auto flex justify-around items-center h-[72px] px-1">
         {navItems.map((item) => {
           const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center w-16 h-14 rounded-lg transition-all active:scale-95 ${
-                isActive ? 'text-green-500' : 'text-gray-500'
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center min-w-[56px] h-[56px] rounded-full transition-all ${
+                isActive
+                  ? 'bg-[#dcfce7] text-[#16a34a]'
+                  : 'text-[#9ca3af]'
               }`}
             >
-              <span className="text-2xl">{item.icon}</span>
-              <span className="text-[10px] font-medium mt-1">{item.label}</span>
+              <span className="mb-1">{icons[item.icon]}</span>
+              <span className={`text-[11px] ${isActive ? 'font-semibold' : 'font-normal'}`}>
+                {item.label}
+              </span>
             </Link>
           );
         })}
