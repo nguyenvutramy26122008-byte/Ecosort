@@ -1,9 +1,10 @@
 [build]
-  command = "npm install --legacy-peer-deps && npm run build"
+  command = "npm run build"
   publish = ".next"
+  base = "ecosort-web"
 
 [build.environment]
-  NODE_VERSION = "20"
+  NEXT_PUBLIC_GEMINI_API_KEY = "AIzaSyBYcVOB1wlUrwfhkG6CcEHnDoDG0cWCKJo"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

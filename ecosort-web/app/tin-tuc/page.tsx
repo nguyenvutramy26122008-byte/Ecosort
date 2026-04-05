@@ -66,6 +66,17 @@ function RSSArticleModal({
               {article.description}
             </p>
           </div>
+
+          {/* Nút Đọc thêm nổi bật */}
+          <a
+            href={article.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block w-full py-3.5 rounded-full bg-green-500 text-white font-bold text-center mb-3 active:scale-[0.98] transition-transform shadow-md hover:bg-green-600"
+          >
+            📖 Đọc thêm bài viết
+          </a>
+
           <div className="flex gap-3">
             <button
               onClick={onClose}
@@ -198,7 +209,7 @@ export default function TinTucPage() {
     categories,
   } = useKnowledge();
 
-  const [rssViewMode] = useState<'list' | 'grid'>('grid');
+  // View mode fixed as grid
   const [selectedRSSArticle, setSelectedRSSArticle] = useState<RSSArticle | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
