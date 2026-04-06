@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useScanStore } from '@/store/scanStore';
 
 const navItems = [
   { href: '/scan', label: 'Scan', icon: 'camera' },
@@ -61,6 +62,9 @@ const icons: Record<string, React.ReactNode> = {
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const cameraActive = useScanStore((s) => s.cameraActive);
+
+  if (cameraActive) return null;
 
   return (
     <nav

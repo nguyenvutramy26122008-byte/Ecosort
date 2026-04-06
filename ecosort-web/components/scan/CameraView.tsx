@@ -18,6 +18,8 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [flashMode, setFlashMode] = useState<'off' | 'on'>('off');
+  const [flashSupported, setFlashSupported] = useState(false);
 
   useEffect(() => {
     onErrorRef.current = onError;
@@ -40,6 +42,14 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
       });
 
       streamRef.current = stream;
+
+      // Check if torch/flash is supported (torch is not in standard TS types)
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack) {
+        const capabilities = videoTrack.getCapabilities?.() as Record<string, unknown> | undefined;
+        setFlashSupported(!!capabilities?.torch);
+      }
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
@@ -53,7 +63,7 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
       if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
         setPermissionDenied(true);
       } else {
-        onErrorRef.current?.('Khong the truy cap camera. Vui long kiem tra thiet bi.');
+        onErrorRef.current?.('Không thể truy cập camera. Vui lòng kiểm tra thiết bị.');
       }
     }
   }, [facingMode]);
@@ -99,7 +109,21 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
   };
 
   const toggleCamera = () => {
+    setFlashMode('off');
     setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
+  };
+
+  const toggleFlash = async () => {
+    if (!streamRef.current) return;
+    const videoTrack = streamRef.current.getVideoTracks()[0];
+    if (!videoTrack) return;
+    const newMode = flashMode === 'off' ? 'on' : 'off';
+    try {
+      await videoTrack.applyConstraints({ advanced: [{ torch: newMode === 'on' } as MediaTrackConstraintSet] });
+      setFlashMode(newMode);
+    } catch {
+      // torch not supported on this device/browser
+    }
   };
 
   // Permission denied UI
@@ -125,11 +149,11 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
           </svg>
         </div>
-        <h2 className="text-white text-lg font-bold mb-2 text-center">Camera bi tu choi quyen</h2>
+        <h2 className="text-white text-lg font-bold mb-2 text-center">Camera bị từ chối quyền</h2>
         <p className="text-gray-400 text-sm text-center mb-6 leading-relaxed">
           {isIOS
-            ? 'Vao Cai dat > Safari > Camera > Cho phep truy cap. Sau do quay lai va thu lai.'
-            : 'Vao Cai dat > Ung dung > Trinh duyet > Quyen > Camera > Cho phep. Sau do quay lai va thu lai.'
+            ? 'Vào Cài đặt > Safari > Camera > Cho phép truy cập. Sau đó quay lại và thử lại.'
+            : 'Vào Cài đặt > Ứng dụng > Trình duyệt > Quyền > Camera > Cho phép. Sau đó quay lại và thử lại.'
           }
         </p>
         <div className="flex gap-3 w-full max-w-[280px]">
@@ -157,22 +181,22 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
     return (
       <div className="relative w-full h-full bg-black flex flex-col">
         <img src={previewImage} alt="Preview" className="flex-1 object-contain" />
-        <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-6 rounded-t-3xl">
-          <p className="text-white text-center mb-4">Anh da chup</p>
+        <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl">
+          <p className="text-white text-center mb-4">Ảnh đã chụp</p>
           <div className="flex gap-4">
             <button
               onClick={cancelCapture}
               aria-label="Huy anh da chup"
               className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Huy
+              Hủy
             </button>
             <button
               onClick={confirmCapture}
               aria-label="Phan tich anh da chup"
               className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Phan tich
+              Phân tích
             </button>
           </div>
         </div>
@@ -192,18 +216,34 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
       />
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* Close button */}
-      {onClose && (
-        <button
-          onClick={onClose}
-          aria-label="Dong camera"
-          className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      )}
+      {/* Top controls: Close + Flash */}
+      <div className="absolute top-4 left-4 right-4 z-10 flex justify-between items-center">
+        {onClose ? (
+          <button
+            onClick={onClose}
+            aria-label="Đóng camera"
+            className="w-10 h-10 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        ) : <div />}
+
+        {flashSupported && (
+          <button
+            onClick={toggleFlash}
+            aria-label={flashMode === 'on' ? 'Tắt flash' : 'Bật flash'}
+            className={`w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              flashMode === 'on' ? 'bg-yellow-400' : 'bg-black/50'
+            }`}
+          >
+            <svg className={`w-5 h-5 ${flashMode === 'on' ? 'text-black' : 'text-white'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </button>
+        )}
+      </div>
 
       {/* Scan overlay - viewfinder */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -255,12 +295,12 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
       {/* Instructions */}
       <div className="absolute top-8 left-0 right-0 flex justify-center">
         <span className="bg-black/50 text-white text-sm px-4 py-2 rounded-full" role="status" aria-live="polite">
-          Dua vat can phan loai vao khung
+          Đưa vật cần phân loại vào khung
         </span>
       </div>
 
       {/* Controls */}
-      <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center gap-8">
+      <div className="absolute bottom-0 left-0 right-0 flex justify-center items-center gap-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <button
           onClick={toggleCamera}
           aria-label="Chuyen camera"
