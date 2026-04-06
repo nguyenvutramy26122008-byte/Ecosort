@@ -24,6 +24,15 @@ export const WASTE_COLORS: Record<WasteCategory, string> = {
   bulky: '#8B5CF6',
 };
 
+export const CATEGORY_ICONS: Record<WasteCategory, string> = {
+  recyclable: '\u267B\uFE0F',
+  organic: '\uD83D\uDFE2',
+  general: '\u26AB',
+  hazardous: '\u2622\uFE0F',
+  electronic: '\uD83D\uDCF1',
+  bulky: '\uD83D\uDD35',
+};
+
 export const BIN_COLORS: Record<WasteCategory, string> = {
   recyclable: 'Xanh dương',
   organic: 'Xanh lá',

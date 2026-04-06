@@ -31,6 +31,21 @@ export const useGeminiScan = (): UseGeminiScanReturn => {
       const analysisResult = await geminiService.analyzeWaste(base64);
       useScanStore.getState().setLastResult(analysisResult);
       useScanStore.getState().setIsScanning(false);
+
+      // Add to scan history if waste was detected
+      if (analysisResult.detected) {
+        try {
+          const { addScanItem } = await import('../services/scanHistoryService');
+          const savedItem = await addScanItem(analysisResult, uri);
+          if (savedItem) {
+            useScanStore.getState().addToHistory(savedItem);
+          }
+        } catch (historyError) {
+          // Don't fail the scan if history save fails
+          console.error('Failed to save to history:', historyError);
+        }
+      }
+
       return analysisResult;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';

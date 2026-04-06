@@ -1,6 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useScanStore } from '@/store/scanStore';
+import { getRecentScans, ScanHistoryItem } from '@/services/scanHistoryService';
+import { WASTE_COLORS, CATEGORY_ICONS } from '@/constants/wasteCategories';
 
 interface ScanLandingProps {
   onStartCamera: () => void;
@@ -8,13 +12,38 @@ interface ScanLandingProps {
 }
 
 export default function ScanLanding({ onStartCamera, onUploadFromGallery }: ScanLandingProps) {
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const setLastResult = useScanStore((s) => s.setLastResult);
+  const setLastImageUri = useScanStore((s) => s.setLastImageUri);
+  const setRevisitItem = useScanStore((s) => s.setRevisitItem);
+  const [recentScans, setRecentScans] = useState<ScanHistoryItem[]>([]);
+
+  useEffect(() => {
+    const recent = getRecentScans(3);
+    setRecentScans(recent);
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       onUploadFromGallery(file);
     }
+  };
+
+  const handleRecentScanClick = (item: ScanHistoryItem) => {
+    // Restore result to store and navigate to result page (no API call)
+    setRevisitItem(item);
+    setLastImageUri(item.imageDataUrl);
+    setLastResult({
+      detected: true,
+      waste_type: item.wasteType,
+      category: item.category,
+      confidence: item.confidence,
+      bin_color: item.binColor,
+      bin_instruction: item.binInstruction,
+    });
+    router.push('/scan/result');
   };
 
   return (
@@ -82,6 +111,33 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
           </div>
         </div>
       </div>
+
+      {/* Recent scans */}
+      {recentScans.length > 0 && (
+        <div className="mx-4 mb-6">
+          <h2 className="text-sm font-semibold text-gray-700 mb-3">Quét gần đây</h2>
+          <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+            {recentScans.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => handleRecentScanClick(item)}
+                className="flex items-center gap-2 px-3 py-2 bg-white rounded-full shadow-sm border border-gray-100 shrink-0 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                aria-label={`Quét lại ${item.wasteType}`}
+              >
+                <span
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm"
+                  style={{ backgroundColor: (WASTE_COLORS[item.category] || '#6B7280') + '20' }}
+                >
+                  {CATEGORY_ICONS[item.category] || '\uD83D\uDCF7'}
+                </span>
+                <span className="text-sm font-medium text-gray-700 whitespace-nowrap">
+                  {item.wasteType.length > 15 ? item.wasteType.substring(0, 15) + '...' : item.wasteType}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Waste types tip */}
       <div className="mx-4 mb-6">

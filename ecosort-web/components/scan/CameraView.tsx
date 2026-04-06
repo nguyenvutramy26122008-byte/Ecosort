@@ -75,8 +75,9 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
       }
+      setIsStreaming(false);
     };
-  }, [startCamera]);
+  }, [facingMode]);
 
   const capturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -109,7 +110,6 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
   };
 
   const toggleCamera = () => {
-    setFlashMode('off');
     setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
   };
 
@@ -119,10 +119,10 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
     if (!videoTrack) return;
     const newMode = flashMode === 'off' ? 'on' : 'off';
     try {
-      await videoTrack.applyConstraints({ advanced: [{ torch: newMode === 'on' } as MediaTrackConstraintSet] });
+      await videoTrack.applyConstraints({ advanced: [{ torch: newMode === 'on' } as unknown as MediaTrackConstraintSet] });
       setFlashMode(newMode);
     } catch {
-      // torch not supported on this device/browser
+      // torch not supported on this device/browser - expected, fail silently
     }
   };
 
@@ -271,9 +271,9 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
           </div>
 
           {/* Center crosshair */}
-          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <div className="w-8 h-0.5 bg-white/60" />
-            <div className="w-0.5 h-8 bg-white/60 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+            <div className="w-0.5 h-8 bg-white/60 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           </div>
 
           {/* Edge guide dots */}

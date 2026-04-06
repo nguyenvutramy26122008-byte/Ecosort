@@ -8,6 +8,7 @@ import ScanLanding from '@/components/scan/ScanLanding';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { useGeminiScan } from '@/hooks/useGeminiScan';
 import { useScanStore } from '@/store/scanStore';
+import { getScanHistory } from '@/services/scanHistoryService';
 
 const CameraView = dynamic(() => import('@/components/scan/CameraView'), {
   ssr: false,
@@ -34,6 +35,10 @@ export default function ScanPage() {
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
 
   useEffect(() => {
+    // Load scan history from localStorage on mount
+    const history = getScanHistory();
+    useScanStore.getState().setScanHistory(history);
+
     return () => {
       const store = useScanStore.getState();
       store.clearBase64();

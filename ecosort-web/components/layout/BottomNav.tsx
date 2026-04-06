@@ -13,7 +13,7 @@ const navItems = [
   { href: '/profile', label: 'Hồ sơ', icon: 'user' },
 ];
 
-// SVG Icons as components
+// SVG Icons as components — defined outside component to avoid recreation on every render
 const icons: Record<string, React.ReactNode> = {
   camera: (
     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

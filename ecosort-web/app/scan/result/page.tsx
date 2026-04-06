@@ -3,12 +3,20 @@
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import WasteResultCard from '@/components/scan/WasteResultCard';
+import MiniImpactCard from '@/components/scan/MiniImpactCard';
 import { useScanStore } from '@/store/scanStore';
 import Link from 'next/link';
 
 export default function ScanResultPage() {
   const router = useRouter();
   const { lastImageUri, lastResult, error } = useScanStore();
+  const revisitItem = useScanStore((s) => s.revisitItem);
+  const scanHistory = useScanStore((s) => s.scanHistory);
+
+  // Check if this category was previously scanned (using Zustand store)
+  const wasPreviouslyScanned = lastResult?.category
+    ? scanHistory.some((item) => item.category === lastResult.category)
+    : false;
 
   const handleScanAgain = () => {
     router.push('/scan');
@@ -47,11 +55,40 @@ export default function ScanResultPage() {
   return (
     <>
       <TopBar title="Kết quả" showBack onBack={() => router.back()} />
-      {lastImageUri && lastResult && (
-        <div className="animate-bounce-in">
+      <div className="animate-bounce-in">
+        {/* Previously scanned badge */}
+        {wasPreviouslyScanned && !revisitItem && (
+          <div className="mx-4 mt-4">
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+              Đã quét
+            </span>
+          </div>
+        )}
+
+        {/* Revisited from history label */}
+        {revisitItem && (
+          <div className="mx-4 mt-4">
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full">
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+              </svg>
+              Kết quả từ lịch sử
+            </span>
+            <p className="text-xs text-gray-400 mt-1">Ảnh thu nhỏ 100x100 từ lần quét trước</p>
+          </div>
+        )}
+
+        {lastImageUri && lastResult && (
           <WasteResultCard result={lastResult} imageUri={lastImageUri} />
-        </div>
-      )}
+        )}
+      </div>
+
+      {/* Mini impact card */}
+      <MiniImpactCard />
+
       <div className="fixed bottom-20 left-4 right-4 max-w-[402px] mx-auto">
         <Link
           href="/scan"

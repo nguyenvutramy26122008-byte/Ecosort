@@ -1,0 +1,230 @@
+import { WasteAnalysisResult } from './geminiService';
+import { WasteCategory } from '../constants/wasteCategories';
+
+const STORAGE_KEY = 'ecosort_scan_history';
+const MAX_ITEMS = 200;
+const THUMBNAIL_SIZE = 100;
+
+/**
+ * CO2 factors by category (kg CO2 saved per kg of waste)
+ * Based on EPA emission factors for recycling vs landfilling
+ */
+export const CO2_FACTORS: Record<WasteCategory, number> = {
+  recyclable: 0.75,
+  organic: 0.15,
+  general: 0.03,
+  hazardous: 0.30,
+  electronic: 6.00,
+  bulky: 0.24,
+};
+
+/**
+ * Estimated weights by category (kg per scan item)
+ * More realistic per-category weights based on typical waste items
+ */
+export const ESTIMATED_WEIGHTS: Record<WasteCategory, number> = {
+  recyclable: 0.3,  // e.g., plastic bottle, can
+  organic: 0.4,     // e.g., food waste, fruit peel
+  general: 0.5,     // e.g., mixed waste bag
+  hazardous: 0.2,   // e.g., battery, small item
+  electronic: 2.0,   // e.g., phone, small device
+  bulky: 15.0,      // e.g., furniture, large item
+};
+
+export interface ScanHistoryItem {
+  id: string;
+  imageDataUrl: string; // 100x100 thumbnail base64
+  wasteType: string;
+  category: WasteCategory;
+  confidence: number;
+  binColor: string;
+  binInstruction: string;
+  timestamp: number; // Unix timestamp ms
+  estimatedWeightKg: number;
+  co2SavedKg: number;
+}
+
+/**
+ * Generate unique ID
+ */
+function generateId(): string {
+  return `scan_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+/**
+ * Resize image to thumbnail using canvas
+ * @param dataUrl original image data URL
+ * @returns base64 thumbnail
+ */
+async function createThumbnail(dataUrl: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = THUMBNAIL_SIZE;
+      canvas.height = THUMBNAIL_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Failed to get canvas context'));
+        return;
+      }
+
+      // Calculate crop to center square
+      const size = Math.min(img.width, img.height);
+      const x = (img.width - size) / 2;
+      const y = (img.height - size) / 2;
+
+      // Draw cropped and scaled
+      ctx.drawImage(img, x, y, size, size, 0, 0, THUMBNAIL_SIZE, THUMBNAIL_SIZE);
+      resolve(canvas.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => reject(new Error('Failed to load image'));
+    img.src = dataUrl;
+  });
+}
+
+/**
+ * Type guard to validate ScanHistoryItem has required fields
+ */
+function isValidScanHistoryItem(item: unknown): item is ScanHistoryItem {
+  if (!item || typeof item !== 'object') return false;
+  const obj = item as Record<string, unknown>;
+  return (
+    typeof obj.id === 'string' &&
+    typeof obj.imageDataUrl === 'string' &&
+    typeof obj.wasteType === 'string' &&
+    typeof obj.category === 'string' &&
+    typeof obj.confidence === 'number' &&
+    typeof obj.binColor === 'string' &&
+    typeof obj.binInstruction === 'string' &&
+    typeof obj.timestamp === 'number' &&
+    typeof obj.estimatedWeightKg === 'number' &&
+    typeof obj.co2SavedKg === 'number'
+  );
+}
+
+/**
+ * Get all scan history items from localStorage with runtime validation
+ */
+export function getScanHistory(): ScanHistoryItem[] {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    if (!data) return [];
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) {
+      console.error('Invalid scan history: expected array');
+      return [];
+    }
+    return parsed.filter(isValidScanHistoryItem);
+  } catch (error) {
+    console.error('Failed to read scan history from localStorage:', error);
+    return [];
+  }
+}
+
+/**
+ * Get scan history item by waste type/category
+ */
+export function getItemByWasteType(category: WasteCategory): ScanHistoryItem | undefined {
+  const history = getScanHistory();
+  return history.find((item) => item.category === category);
+}
+
+/**
+ * Add a new scan item to history
+ */
+export async function addScanItem(
+  result: WasteAnalysisResult,
+  imageDataUrl: string
+): Promise<ScanHistoryItem | null> {
+  if (!result.detected || !result.category || !result.bin_color) {
+    return null;
+  }
+
+  try {
+    // Create thumbnail
+    const thumbnailDataUrl = await createThumbnail(imageDataUrl);
+
+    // Estimate weight based on category
+    const estimatedWeightKg = ESTIMATED_WEIGHTS[result.category] ?? 0.5;
+
+    // Calculate CO2 saved
+    const co2SavedKg = estimatedWeightKg * CO2_FACTORS[result.category];
+
+    const newItem: ScanHistoryItem = {
+      id: generateId(),
+      imageDataUrl: thumbnailDataUrl,
+      wasteType: result.waste_type || 'Unknown',
+      category: result.category,
+      confidence: result.confidence || 0,
+      binColor: result.bin_color,
+      binInstruction: result.bin_instruction || '',
+      timestamp: Date.now(),
+      estimatedWeightKg,
+      co2SavedKg,
+    };
+
+    // Add to history with quota handling
+    return addItemWithQuotaManagement(newItem);
+  } catch (error) {
+    console.error('Failed to add scan item:', error);
+    return null;
+  }
+}
+
+/**
+ * Add item with quota management - delete old items if storage is full
+ * Returns null if both the initial save and quota retry fail, so caller knows
+ * the item was not persisted.
+ */
+function addItemWithQuotaManagement(newItem: ScanHistoryItem): ScanHistoryItem | null {
+  try {
+    const history = getScanHistory();
+    history.unshift(newItem); // Add to beginning
+
+    // Keep only MAX_ITEMS
+    const trimmed = history.slice(0, MAX_ITEMS);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    return newItem;
+  } catch (error) {
+    // Quota exceeded - try to free space
+    if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+      try {
+        const history = getScanHistory();
+        // Delete 50 oldest items
+        const trimmed = history.slice(50);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+
+        // Retry: add newItem and save again
+        trimmed.unshift(newItem);
+        const finalTrimmed = trimmed.slice(0, MAX_ITEMS);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(finalTrimmed));
+        return newItem;
+      } catch {
+        console.error('Failed to add scan item after quota management');
+        return null;
+      }
+    }
+    console.error('Failed to add scan item:', error);
+    return null;
+  }
+}
+
+/**
+ * Clear all scan history
+ */
+export function clearScanHistory(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    console.error('Failed to clear scan history');
+  }
+}
+
+/**
+ * Get recent scan items
+ */
+export function getRecentScans(count: number = 5): ScanHistoryItem[] {
+  const history = getScanHistory();
+  return history.slice(0, count);
+}
