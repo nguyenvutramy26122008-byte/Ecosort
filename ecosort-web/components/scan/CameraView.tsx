@@ -5,9 +5,10 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 interface CameraViewProps {
   onCapture: (base64: string, imageUri: string) => void;
   onError?: (error: string) => void;
+  onClose?: () => void;
 }
 
-export default function CameraView({ onCapture, onError }: CameraViewProps) {
+export default function CameraView({ onCapture, onError, onClose }: CameraViewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -16,15 +17,16 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
-  // Keep onError ref updated without triggering camera restart
   useEffect(() => {
     onErrorRef.current = onError;
   }, [onError]);
 
   const startCamera = useCallback(async () => {
     try {
-      // Stop existing stream
+      setPermissionDenied(false);
+
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
       }
@@ -47,7 +49,12 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       }
     } catch (err) {
       console.error('Camera error:', err);
-      onErrorRef.current?.('Không thể truy cập camera. Vui lòng kiểm tra quyền truy cập.');
+      const error = err as DOMException;
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        setPermissionDenied(true);
+      } else {
+        onErrorRef.current?.('Khong the truy cap camera. Vui long kiem tra thiet bi.');
+      }
     }
   }, [facingMode]);
 
@@ -56,6 +63,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
       }
     };
   }, [startCamera]);
@@ -73,7 +81,6 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
 
     ctx.drawImage(video, 0, 0);
 
-    // Compress to quality 0.7
     const imageData = canvas.toDataURL('image/jpeg', 0.7);
     setPreviewImage(imageData);
     setShowPreview(true);
@@ -81,7 +88,6 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
 
   const confirmCapture = () => {
     if (previewImage) {
-      // Extract base64 part from data URL
       const base64 = previewImage.split(',')[1];
       onCapture(base64, previewImage);
     }
@@ -96,26 +102,77 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
     setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
   };
 
+  // Permission denied UI
+  if (permissionDenied) {
+    const isIOS = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
+    return (
+      <div className="relative w-full h-full bg-gray-900 flex flex-col items-center justify-center px-6">
+        {/* Close button */}
+        {onClose && (
+          <button
+            onClick={onClose}
+            aria-label="Dong camera"
+            className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+
+        <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mb-4">
+          <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+          </svg>
+        </div>
+        <h2 className="text-white text-lg font-bold mb-2 text-center">Camera bi tu choi quyen</h2>
+        <p className="text-gray-400 text-sm text-center mb-6 leading-relaxed">
+          {isIOS
+            ? 'Vao Cai dat > Safari > Camera > Cho phep truy cap. Sau do quay lai va thu lai.'
+            : 'Vao Cai dat > Ung dung > Trinh duyet > Quyen > Camera > Cho phep. Sau do quay lai va thu lai.'
+          }
+        </p>
+        <div className="flex gap-3 w-full max-w-[280px]">
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="flex-1 py-3 rounded-full bg-white/10 text-white font-semibold active:scale-95 transition-transform"
+            >
+              Quay lai
+            </button>
+          )}
+          <button
+            onClick={startCamera}
+            className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform"
+          >
+            Thu lai
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Preview UI
   if (showPreview && previewImage) {
     return (
       <div className="relative w-full h-full bg-black flex flex-col">
         <img src={previewImage} alt="Preview" className="flex-1 object-contain" />
         <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-6 rounded-t-3xl">
-          <p className="text-white text-center mb-4">Ảnh đã chụp</p>
+          <p className="text-white text-center mb-4">Anh da chup</p>
           <div className="flex gap-4">
             <button
               onClick={cancelCapture}
-              aria-label="Hủy ảnh đã chụp"
+              aria-label="Huy anh da chup"
               className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Hủy
+              Huy
             </button>
             <button
               onClick={confirmCapture}
-              aria-label="Phân tích ảnh đã chụp"
+              aria-label="Phan tich anh da chup"
               className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Phân tích
+              Phan tich
             </button>
           </div>
         </div>
@@ -123,6 +180,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
     );
   }
 
+  // Camera UI
   return (
     <div className="relative w-full h-full bg-black overflow-hidden">
       <video
@@ -134,43 +192,51 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       />
       <canvas ref={canvasRef} className="hidden" />
 
-      {/* Scan overlay - Real camera viewfinder style */}
+      {/* Close button */}
+      {onClose && (
+        <button
+          onClick={onClose}
+          aria-label="Dong camera"
+          className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      )}
+
+      {/* Scan overlay - viewfinder */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[75%] aspect-[3/4] relative">
-          {/* Clear viewfinder area with surrounding dark overlay */}
+        <div className="w-[75%] aspect-[3/4] max-h-[60vh] relative">
           <div className="absolute inset-0 bg-transparent" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)' }} />
 
-          {/* Viewfinder frame - camera style corners */}
+          {/* Corner brackets */}
           <div className="absolute inset-0">
-            {/* Top-left corner */}
             <div className="absolute top-0 left-0 w-12 h-12">
               <div className="absolute top-0 left-0 w-full h-1 bg-white" />
               <div className="absolute top-0 left-0 w-1 h-full bg-white" />
             </div>
-            {/* Top-right corner */}
             <div className="absolute top-0 right-0 w-12 h-12">
               <div className="absolute top-0 right-0 w-full h-1 bg-white" />
               <div className="absolute top-0 right-0 w-1 h-full bg-white" />
             </div>
-            {/* Bottom-left corner */}
             <div className="absolute bottom-0 left-0 w-12 h-12">
               <div className="absolute bottom-0 left-0 w-full h-1 bg-white" />
               <div className="absolute bottom-0 left-0 w-1 h-full bg-white" />
             </div>
-            {/* Bottom-right corner */}
             <div className="absolute bottom-0 right-0 w-12 h-12">
               <div className="absolute bottom-0 right-0 w-full h-1 bg-white" />
               <div className="absolute bottom-0 right-0 w-1 h-full bg-white" />
             </div>
           </div>
 
-          {/* Center alignment crosshair */}
+          {/* Center crosshair */}
           <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
             <div className="w-8 h-0.5 bg-white/60" />
             <div className="w-0.5 h-8 bg-white/60 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
           </div>
 
-          {/* Object alignment guides - small dots at center edges */}
+          {/* Edge guide dots */}
           <div className="absolute top-1/2 left-0 transform -translate-y-1/2 -translate-x-1/2">
             <div className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
           </div>
@@ -189,7 +255,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       {/* Instructions */}
       <div className="absolute top-8 left-0 right-0 flex justify-center">
         <span className="bg-black/50 text-white text-sm px-4 py-2 rounded-full" role="status" aria-live="polite">
-          Đưa vật cần phân loại vào khung
+          Dua vat can phan loai vao khung
         </span>
       </div>
 
@@ -197,7 +263,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
       <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center gap-8">
         <button
           onClick={toggleCamera}
-          aria-label="Chuyển camera"
+          aria-label="Chuyen camera"
           className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -208,7 +274,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
         <button
           onClick={capturePhoto}
           disabled={!isStreaming}
-          aria-label="Chụp ảnh"
+          aria-label="Chup anh"
           className="w-20 h-20 rounded-full bg-white flex items-center justify-center active:scale-95 transition-transform shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <div className="w-16 h-16 rounded-full border-4 border-green-500" />
@@ -216,7 +282,7 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
 
         <label
           className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          aria-label="Tải ảnh từ thư viện"
+          aria-label="Tai anh tu thu vien"
           tabIndex={0}
           role="button"
           onKeyDown={(e) => {
