@@ -89,7 +89,7 @@ export default function ScanPage() {
   // Camera view (full-screen fixed overlay, bypasses layout scroll container)
   if (cameraActive) {
     return (
-      <div className="fixed inset-0 z-50 bg-black">
+      <div className="fixed inset-0 z-[100] bg-black">
         <CameraView
           onCapture={handleCapture}
           onClose={handleCloseCamera}
@@ -98,32 +98,29 @@ export default function ScanPage() {
     );
   }
 
-  // Gallery image preview
+  // Gallery image preview (full-screen overlay)
   if (pendingImage) {
     return (
-      <>
-        <TopBar title="Scan" />
-        <div className="flex-1 flex flex-col bg-black relative">
-          <img src={pendingImage.dataUrl} alt="Preview" className="flex-1 object-contain" />
-          <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-6 rounded-t-3xl">
-            <p className="text-white text-center mb-4">Xác nhận ảnh</p>
-            <div className="flex gap-4">
-              <button
-                onClick={handleCancelUpload}
-                className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleConfirmUpload}
-                className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              >
-                Phân tích
-              </button>
-            </div>
+      <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+        <img src={pendingImage.dataUrl} alt="Preview" className="flex-1 object-contain" />
+        <div className="bg-black/70 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl">
+          <p className="text-white text-center mb-4">Xác nhận ảnh</p>
+          <div className="flex gap-4">
+            <button
+              onClick={handleCancelUpload}
+              className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            >
+              Hủy
+            </button>
+            <button
+              onClick={handleConfirmUpload}
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            >
+              Phân tích
+            </button>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
