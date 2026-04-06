@@ -1,6 +1,7 @@
 import { WasteAnalysisResult } from '@/services/geminiService';
 import { WASTE_COLORS, BIN_COLORS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
+import MiniImpactCard from '@/components/scan/MiniImpactCard';
 
 interface WasteResultCardProps {
   result: WasteAnalysisResult;
@@ -67,6 +68,9 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
         </div>
         <p className="text-sm text-gray-600">{result.bin_instruction || ''}</p>
       </div>
+
+      {/* Green Impact */}
+      <MiniImpactCard />
 
       {/* Handling Steps */}
       <div className="mx-4 bg-white border border-gray-200 rounded-xl p-4 mb-4">

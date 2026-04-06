@@ -6,38 +6,86 @@ import TopBar from '@/components/layout/TopBar';
 import GreenImpactCard from '@/components/scan/GreenImpactCard';
 import { clearScanHistory } from '@/services/scanHistoryService';
 import { useScanStore } from '@/store/scanStore';
-import { WASTE_COLORS, CATEGORY_ICONS } from '@/constants/wasteCategories';
+import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
+import Badge from '@/components/ui/Badge';
 
 type Tab = 'history' | 'points' | 'competitions';
 
-interface PointsHistoryItem {
-  id: string;
-  type: 'earned' | 'redeemed';
-  amount: number;
-  description: string;
-  timestamp: string;
+interface MonthlyPoints {
+  month: string;
+  year: number;
+  points: number;
+  scans: number;
 }
 
-interface CompetitionItem {
-  id: string;
+interface Contestant {
+  rank: number;
   name: string;
-  status: 'upcoming' | 'ongoing' | 'completed';
-  rank?: number;
-  date: string;
+  points: number;
+  avatar: string;
 }
 
-// Mock data for points and competitions (not yet implemented)
-const mockPointsHistory: PointsHistoryItem[] = [
-  { id: '1', type: 'earned', amount: 10, description: 'Quét chai nhựa', timestamp: '2024-01-15 10:30' },
-  { id: '2', type: 'earned', amount: 15, description: 'Quét rác thực phẩm', timestamp: '2024-01-14 15:45' },
-  { id: '3', type: 'earned', amount: 5, description: 'Quét rác thông thường', timestamp: '2024-01-13 09:00' },
-  { id: '4', type: 'redeemed', amount: -100, description: 'Đổi voucher 10%', timestamp: '2024-01-10 12:00' },
+interface ContestMonth {
+  month: string;
+  year: number;
+  status: 'upcoming' | 'ongoing' | 'completed';
+  contestants: Contestant[];
+}
+
+const categoryLabels: Record<WasteCategory, string> = {
+  recyclable: 'Tái chế',
+  organic: 'Hữu cơ',
+  general: 'Thông thường',
+  hazardous: 'Nguy hại',
+  electronic: 'Điện tử',
+  bulky: 'Cồng kềnh',
+};
+
+// Monthly points data for Jan/Feb/Mar 2026
+const monthlyPointsData: MonthlyPoints[] = [
+  { month: 'Tháng 1', year: 2026, points: 120, scans: 12 },
+  { month: 'Tháng 2', year: 2026, points: 85, scans: 8 },
+  { month: 'Tháng 3', year: 2026, points: 200, scans: 20 },
 ];
 
-const mockCompetitions: CompetitionItem[] = [
-  { id: '1', name: 'Phân loại rác tháng 1', status: 'completed', rank: 5, date: '2024-01-01 - 2024-01-31' },
-  { id: '2', name: 'Phân loại rác tháng 2', status: 'ongoing', date: '2024-02-01 - 2024-02-29' },
-  { id: '3', name: 'Chiến dịch Xanh Hải Phòng', status: 'upcoming', date: '2024-03-01 - 2024-03-31' },
+// Contest data for Jan/Feb/Mar 2026 with realistic Vietnamese names
+const contestData: ContestMonth[] = [
+  {
+    month: 'Tháng 1',
+    year: 2026,
+    status: 'completed',
+    contestants: [
+      { rank: 1, name: 'Nguyễn Minh Anh', points: 380, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
+      { rank: 2, name: 'Trần Đức Khôi', points: 320, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
+      { rank: 3, name: 'Lê Hoàng Sơn', points: 290, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
+      { rank: 4, name: 'Phạm Thị Lan', points: 250, avatar: '\uD83D\uDC69\u200D\uD83C\uDF3E' },
+      { rank: 5, name: 'Bạch Quốc Việt', points: 220, avatar: '\uD83D\uDC68\u200D\uD83D\uDE80' },
+    ],
+  },
+  {
+    month: 'Tháng 2',
+    year: 2026,
+    status: 'completed',
+    contestants: [
+      { rank: 1, name: 'Nguyễn Minh Anh', points: 420, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
+      { rank: 2, name: 'Lê Hoàng Sơn', points: 385, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
+      { rank: 3, name: 'Vũ Thị Hương', points: 340, avatar: '\uD83D\uDC69\u200D\uD83C\uDF08' },
+      { rank: 4, name: 'Trần Đức Khôi', points: 310, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
+      { rank: 5, name: 'Đặng Nam Trung', points: 280, avatar: '\uD83D\uDC68\u200D\uD83D\uDE97' },
+    ],
+  },
+  {
+    month: 'Tháng 3',
+    year: 2026,
+    status: 'ongoing',
+    contestants: [
+      { rank: 1, name: 'Lê Hoàng Sơn', points: 180, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
+      { rank: 2, name: 'Nguyễn Minh Anh', points: 155, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
+      { rank: 3, name: 'Phạm Thị Lan', points: 130, avatar: '\uD83D\uDC69\u200D\uD83C\uDF3E' },
+      { rank: 4, name: 'Trần Đức Khôi', points: 110, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
+      { rank: 5, name: 'Hoàng Văn Minh', points: 95, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBC' },
+    ],
+  },
 ];
 
 export default function ProfilePage() {
@@ -174,7 +222,13 @@ export default function ProfilePage() {
                         </span>
                       </div>
                       <div className="flex-1">
-                        <p className="font-semibold text-gray-800">{item.wasteType}</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold text-gray-800">{item.wasteType}</p>
+                          <Badge
+                            text={item.category ? categoryLabels[item.category] : 'Không xác định'}
+                            color={item.category ? WASTE_COLORS[item.category] : '#6B7280'}
+                          />
+                        </div>
                         <p className="text-xs text-gray-500">
                           {new Date(item.timestamp).toLocaleString('vi-VN')}
                         </p>
@@ -192,21 +246,53 @@ export default function ProfilePage() {
           {/* Points History Tab */}
           {activeTab === 'points' && (
             <div id="tabpanel-points" role="tabpanel" aria-labelledby="tab-points">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Lịch sử điểm</h3>
-              <div className="space-y-2">
-                {mockPointsHistory.map((item) => (
-                  <div key={item.id} className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg ${
-                      item.type === 'earned' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
-                    }`}>
-                      {item.type === 'earned' ? '\uD83D\uDCB0' : '\uD83C\uDF81'}
+              <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng</h3>
+              {/* Bar chart */}
+              <div className="bg-white rounded-xl p-4 shadow-sm mb-4">
+                <div className="flex items-end justify-between gap-2 h-40">
+                  {monthlyPointsData.map((item, index) => {
+                    const maxPoints = Math.max(...monthlyPointsData.map(d => d.points));
+                    const heightPercent = (item.points / maxPoints) * 100;
+                    return (
+                      <div key={index} className="flex-1 flex flex-col items-center gap-2">
+                        <div className="w-full flex flex-col items-center">
+                          <span className="text-sm font-bold text-green-600">{item.points}</span>
+                          <div
+                            className="w-full max-w-12 bg-gradient-to-t from-green-500 to-emerald-400 rounded-t-lg transition-all"
+                            style={{ height: `${heightPercent}%` }}
+                          />
+                        </div>
+                        <span className="text-xs text-gray-600">{item.month}</span>
+                        <span className="text-[10px] text-gray-400">{item.scans} quét</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Monthly breakdown */}
+              <div className="space-y-3">
+                {monthlyPointsData.map((item, index) => (
+                  <div key={index} className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
+                          \uD83D\uDCB0
+                        </div>
+                        <div>
+                          <p className="font-semibold text-gray-800">{item.month} {item.year}</p>
+                          <p className="text-xs text-gray-500">{item.scans} lần quét</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xl font-bold text-green-600">{item.points}</p>
+                        <p className="text-xs text-gray-400">điểm</p>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-semibold text-gray-800">{item.description}</p>
-                      <p className="text-xs text-gray-500">{item.timestamp}</p>
-                    </div>
-                    <div className={`font-bold ${item.type === 'earned' ? 'text-green-600' : 'text-red-600'}`}>
-                      {item.type === 'earned' ? '+' : ''}{item.amount}
+                    <div className="w-full bg-gray-100 rounded-full h-2">
+                      <div
+                        className="bg-gradient-to-r from-green-500 to-emerald-400 h-2 rounded-full"
+                        style={{ width: `${(item.points / 220) * 100}%` }}
+                      />
                     </div>
                   </div>
                 ))}
@@ -217,42 +303,80 @@ export default function ProfilePage() {
           {/* Competitions Tab */}
           {activeTab === 'competitions' && (
             <div id="tabpanel-competitions" role="tabpanel" aria-labelledby="tab-competitions">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Cuộc thi</h3>
-              <div className="space-y-3">
-                {mockCompetitions.map((comp) => (
-                  <div key={comp.id} className="bg-white rounded-xl p-4 shadow-sm">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        comp.status === 'completed' ? 'bg-green-100 text-green-600' :
-                        comp.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
-                        'bg-gray-100 text-gray-600'
-                      }`}>
-                        {comp.status === 'completed' ? '\u2705' : comp.status === 'ongoing' ? '\uD83D\uDD25' : '\uD83D\uDCC5'}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-semibold text-gray-800">{comp.name}</p>
-                        <p className="text-xs text-gray-500">{comp.date}</p>
-                      </div>
-                      {comp.rank && (
-                        <div className="text-2xl">
-                          {comp.rank === 1 ? '\uD83E\uDD47' : comp.rank === 2 ? '\uD83E\uDD48' : comp.rank === 3 ? '\uD83E\uDD49' : `#${comp.rank}`}
+              <h3 className="text-base font-bold text-gray-800 mb-4">Bảng xếp hạng</h3>
+              <div className="space-y-6">
+                {contestData.map((contest, contestIndex) => (
+                  <div key={contestIndex} className="bg-white rounded-xl p-4 shadow-sm">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                          contest.status === 'completed' ? 'bg-green-100 text-green-600' :
+                          contest.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
+                          'bg-gray-100 text-gray-600'
+                        }`}>
+                          {contest.status === 'completed' ? '\u2705' : contest.status === 'ongoing' ? '\uD83D\uDD25' : '\uD83D\uDCC5'}
                         </div>
-                      )}
+                        <div>
+                          <p className="font-semibold text-gray-800">{contest.month} {contest.year}</p>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${
+                            contest.status === 'completed' ? 'bg-green-100 text-green-600' :
+                            contest.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
+                            'bg-gray-100 text-gray-600'
+                          }`}>
+                            {contest.status === 'completed' ? 'Đã kết thúc' :
+                             contest.status === 'ongoing' ? 'Đang diễn ra' : 'Sắp tới'}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        comp.status === 'completed' ? 'bg-green-100 text-green-600' :
-                        comp.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
-                        'bg-gray-100 text-gray-600'
-                      }`}>
-                        {comp.status === 'completed' ? 'Đã kết thúc' :
-                         comp.status === 'ongoing' ? 'Đang diễn ra' : 'Sắp tới'}
-                      </span>
-                      {comp.rank && (
-                        <span className="text-xs px-2 py-1 rounded-full bg-yellow-100 text-yellow-600">
-                          Hạng {comp.rank}
-                        </span>
-                      )}
+                    {/* Top 3 podium */}
+                    <div className="flex items-end justify-center gap-2 mb-4">
+                      {/* 2nd place */}
+                      <div className="flex-1 flex flex-col items-center">
+                        <span className="text-lg mb-1">{contest.contestants[1]?.avatar}</span>
+                        <div className="w-full bg-gray-200 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '60px' }}>
+                          <span className="text-lg">\uD83E\uDD48</span>
+                          <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
+                            {contest.contestants[1]?.name.split(' ').pop()}
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-gray-600">{contest.contestants[1]?.points} đ</span>
+                      </div>
+                      {/* 1st place */}
+                      <div className="flex-1 flex flex-col items-center">
+                        <span className="text-xl mb-1">{contest.contestants[0]?.avatar}</span>
+                        <div className="w-full bg-yellow-400 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '80px' }}>
+                          <span className="text-2xl">\uD83E\uDD47</span>
+                          <span className="text-xs font-bold text-yellow-900 truncate w-full text-center px-1">
+                            {contest.contestants[0]?.name.split(' ').pop()}
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-yellow-600">{contest.contestants[0]?.points} đ</span>
+                      </div>
+                      {/* 3rd place */}
+                      <div className="flex-1 flex flex-col items-center">
+                        <span className="text-lg mb-1">{contest.contestants[2]?.avatar}</span>
+                        <div className="w-full bg-orange-300 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '45px' }}>
+                          <span className="text-lg">\uD83E\uDD49</span>
+                          <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
+                            {contest.contestants[2]?.name.split(' ').pop()}
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-orange-600">{contest.contestants[2]?.points} đ</span>
+                      </div>
+                    </div>
+                    {/* Rest of leaderboard */}
+                    <div className="space-y-2">
+                      {contest.contestants.slice(3).map((person, idx) => (
+                        <div key={idx} className="flex items-center gap-3 py-2 border-t border-gray-100">
+                          <span className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold text-gray-500">
+                            {person.rank}
+                          </span>
+                          <span className="text-lg">{person.avatar}</span>
+                          <span className="flex-1 font-medium text-gray-700">{person.name}</span>
+                          <span className="font-bold text-gray-600">{person.points} đ</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}

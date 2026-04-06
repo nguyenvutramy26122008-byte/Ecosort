@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import WasteResultCard from '@/components/scan/WasteResultCard';
-import MiniImpactCard from '@/components/scan/MiniImpactCard';
 import { useScanStore } from '@/store/scanStore';
 import Link from 'next/link';
 
@@ -85,9 +84,6 @@ export default function ScanResultPage() {
           <WasteResultCard result={lastResult} imageUri={lastImageUri} />
         )}
       </div>
-
-      {/* Mini impact card */}
-      <MiniImpactCard />
 
       <div className="fixed bottom-20 left-4 right-4 max-w-[402px] mx-auto">
         <Link
