@@ -151,9 +151,9 @@ export async function fetchRSSNews(forceRefresh = false): Promise<{
     console.error('RSS fetch error:', error);
     const cached = getCachedData();
     if (cached) {
-      return { articles: cached.articles, isOffline: false };
+      return { articles: cached.articles, isOffline: true };
     }
-    return { articles: [], isOffline: false };
+    return { articles: [], isOffline: true };
   }
 }
 

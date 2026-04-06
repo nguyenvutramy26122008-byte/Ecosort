@@ -9,7 +9,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
   return (
     <Link
       href={`/knowledge/${article.id}`}
-      className="w-full rounded-2xl p-5 mb-4 shadow-md active:scale-98 transition-transform min-h-[180px] flex flex-col"
+      className="w-full rounded-2xl p-5 mb-4 shadow-md active:scale-[0.98] transition-transform min-h-[180px] flex flex-col"
       style={{
         background: `linear-gradient(135deg, ${article.gradientColors[0]}, ${article.gradientColors[1]})`,
       }}

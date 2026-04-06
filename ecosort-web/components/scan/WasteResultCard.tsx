@@ -24,7 +24,7 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
     <div className="flex-1 overflow-y-auto pb-24">
       {/* Header Image */}
       <div className="relative">
-        <img src={imageUri} alt="Scanned waste" className="w-full h-48 object-cover" />
+        <img src={imageUri} alt={`Hình ảnh rác đã quét: ${result.waste_type || 'không xác định'}`} className="w-full h-48 object-cover" />
         <div className="absolute bottom-3 right-3">
           <Badge
             text={result.category ? categoryLabels[result.category] : 'Không xác định'}
@@ -40,13 +40,20 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
         </h2>
         {/* Confidence */}
         <div className="mb-4">
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div
+            className="h-2 bg-gray-200 rounded-full overflow-hidden"
+            role="progressbar"
+            aria-valuenow={result.confidence || 0}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Độ tin cậy: ${result.confidence || 0}%`}
+          >
             <div
               className="h-full rounded-full transition-all"
               style={{ width: `${result.confidence || 0}%`, backgroundColor: categoryColor }}
             />
           </div>
-          <p className="text-xs text-gray-500 mt-1">{result.confidence || 0}% độ tin cậy</p>
+          <p className="text-xs text-gray-600 mt-1">{result.confidence || 0}% độ tin cậy</p>
         </div>
       </div>
 

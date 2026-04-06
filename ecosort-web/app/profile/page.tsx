@@ -102,30 +102,36 @@ export default function ProfilePage() {
           </div>
 
           {/* Tab Switcher */}
-          <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+          <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Hồ sơ">
             <button
               onClick={() => setActiveTab('history')}
+              role="tab"
+              aria-selected={activeTab === 'history'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === 'history' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              📷 Lịch sử quét
+              <span aria-hidden="true">📷</span> Lịch sử quét
             </button>
             <button
               onClick={() => setActiveTab('points')}
+              role="tab"
+              aria-selected={activeTab === 'points'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === 'points' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              💰 Điểm thưởng
+              <span aria-hidden="true">💰</span> Điểm thưởng
             </button>
             <button
               onClick={() => setActiveTab('competitions')}
+              role="tab"
+              aria-selected={activeTab === 'competitions'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === 'competitions' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              🏆 Cuộc thi
+              <span aria-hidden="true">🏆</span> Cuộc thi
             </button>
           </div>
 
@@ -135,7 +141,7 @@ export default function ProfilePage() {
               <h3 className="text-base font-bold text-gray-800 mb-3">Lịch sử quét gần đây</h3>
               {scanHistory.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  <p className="text-4xl mb-2">📷</p>
+                  <p className="text-4xl mb-2" aria-hidden="true">📷</p>
                   <p>Chưa có lịch sử quét</p>
                 </div>
               ) : (

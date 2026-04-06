@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import { useKnowledge } from '@/hooks/useKnowledge';
 import { getRelativeTime, type RSSArticle, NEWS_CATEGORIES, type NewsCategory } from '@/services/rssService';
@@ -51,8 +51,20 @@ function RSSArticleModal({
 }) {
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
 
+  // Escape key support
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={article.title}
+    >
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
         <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
@@ -81,13 +93,15 @@ function RSSArticleModal({
             target="_blank"
             rel="noopener noreferrer"
             className="block w-full py-3.5 rounded-full bg-green-500 text-white font-bold text-center mb-3 active:scale-[0.98] transition-transform shadow-md hover:bg-green-600"
+            aria-label={`Đọc thêm: ${article.title}`}
           >
-            📖 Đọc thêm bài viết
+            <span aria-hidden="true">📖</span> Đọc thêm bài viết
           </a>
 
           <div className="flex gap-3">
             <button
               onClick={onClose}
+              aria-label="Đóng bài viết"
               className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold"
             >
               Đóng
@@ -97,6 +111,7 @@ function RSSArticleModal({
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center"
+              aria-label={`Xem bài gốc: ${article.title}`}
             >
               Xem bài gốc
             </a>
@@ -119,17 +134,20 @@ function CategoryTabs({
   counts: Record<string, number>;
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
+    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide" role="tablist" aria-label="Danh mục tin tức">
       {categories.map((cat) => (
         <button
           key={cat.id}
           onClick={() => onSelect(cat.id)}
+          role="tab"
+          aria-selected={selectedCategory === cat.id}
+          aria-label={cat.label}
           className={`flex items-center gap-1.5 px-3 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all active:scale-95 ${
             selectedCategory === cat.id ? 'text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
           style={selectedCategory === cat.id ? { backgroundColor: cat.color } : {}}
         >
-          <span>{cat.icon}</span>
+          <span aria-hidden="true">{cat.icon}</span>
           <span>{cat.label}</span>
           {counts[cat.id] > 0 && (
             <span className={`text-xs px-1.5 py-0.5 rounded-full ${
@@ -233,10 +251,10 @@ export default function TinTucPage() {
           {isLoadingAQI ? (
             <AQIWidgetSkeleton />
           ) : aqi ? (
-            <div className="bg-white rounded-xl p-4 mb-4 shadow-sm">
+            <div className="bg-white rounded-xl p-4 mb-4 shadow-sm" aria-label={`Chất lượng không khí Hải Phòng: ${aqi.level}, AQI ${aqi.aqi}`}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: aqi.color + '20' }}>
-                  <span className="text-xl">🌬️</span>
+                  <span className="text-xl" aria-hidden="true">🌬️</span>
                 </div>
                 <div className="flex-1">
                   <p className="text-sm text-gray-500">Chất lượng không khí Hải Phòng</p>

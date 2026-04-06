@@ -30,22 +30,26 @@ export default function RewardsPage() {
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* Tab Switcher */}
-          <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+          <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Phần thưởng">
             <button
               onClick={() => setActiveTab('rewards')}
+              role="tab"
+              aria-selected={activeTab === 'rewards'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === 'rewards' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              🎁 Đổi quà
+              <span aria-hidden="true">🎁</span> Đổi quà
             </button>
             <button
               onClick={() => setActiveTab('leaderboard')}
+              role="tab"
+              aria-selected={activeTab === 'leaderboard'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${
                 activeTab === 'leaderboard' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              🏆 BXH
+              <span aria-hidden="true">🏆</span> BXH
             </button>
           </div>
 
