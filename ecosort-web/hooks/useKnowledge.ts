@@ -112,8 +112,7 @@ export function useKnowledge() {
     hasLoadedRef.current = true;
     loadRSS();
     loadAQI();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadRSS, loadAQI]);
 
   return {
     articles: visibleArticles,

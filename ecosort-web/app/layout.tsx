@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
   themeColor: "#22C55E",
 };
 
@@ -52,9 +52,9 @@ export default function RootLayout({
         </a>
         <MobileContainer>
           <div className="flex-1 flex flex-col min-h-0">
-            <div id="main-content" className="flex-1 overflow-y-auto pb-20">
+            <main id="main-content" className="flex-1 overflow-y-auto pb-20">
               {children}
-            </div>
+            </main>
           </div>
           <BottomNav />
         </MobileContainer>

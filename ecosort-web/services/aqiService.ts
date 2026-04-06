@@ -1,27 +1,21 @@
 const CACHE_KEY = 'eco_aqi_cache';
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
-const AQICN_API_URL = 'https://api.waqi.info/feed/haiphong/';
-
 export interface AQIData {
   aqi: number;
-  level: 'Tốt' | 'Trung bình' | 'Kém' | 'Xấu' | 'Rất xấu' | 'Nguy hiểm';
+  level: 'Tot' | 'Trung binh' | 'Kem' | 'Xau' | 'Rat xau' | 'Nguy hiem';
   color: string;
   emoji: string;
   dominantPollutant: string;
   updatedAt: string;
 }
 
-interface AQIResponse {
-  status: string;
-  data?: {
-    aqi: number | string;
-    dominentpol?: string;
-    updated?: string;
-    idx?: number;
-    attributions?: Array<{ name: string; url: string }>;
-  };
-  error?: string;
+interface AQIResponseData {
+  aqi: number | string;
+  dominentpol?: string;
+  updated?: string;
+  idx?: number;
+  attributions?: Array<{ name: string; url: string }>;
 }
 
 function getAQILevel(aqi: number): {
@@ -30,16 +24,16 @@ function getAQILevel(aqi: number): {
   emoji: string;
 } {
   if (aqi <= 50)
-    return { level: 'Tốt', color: '#22C55E', emoji: '😊' };
+    return { level: 'Tot', color: '#22C55E', emoji: '\uD83D\uDE0A' };
   if (aqi <= 100)
-    return { level: 'Trung bình', color: '#FACC15', emoji: '😐' };
+    return { level: 'Trung binh', color: '#FACC15', emoji: '\uD83D\uDE10' };
   if (aqi <= 150)
-    return { level: 'Kém', color: '#F97316', emoji: '😷' };
+    return { level: 'Kem', color: '#F97316', emoji: '\uD83D\uDE37' };
   if (aqi <= 200)
-    return { level: 'Xấu', color: '#EF4444', emoji: '😨' };
+    return { level: 'Xau', color: '#EF4444', emoji: '\uD83D\uDE28' };
   if (aqi <= 300)
-    return { level: 'Rất xấu', color: '#8B5CF6', emoji: '🚨' };
-  return { level: 'Nguy hiểm', color: '#7F1D1D', emoji: '☠️' };
+    return { level: 'Rat xau', color: '#8B5CF6', emoji: '\uD83D\uDEA8' };
+  return { level: 'Nguy hiem', color: '#7F1D1D', emoji: '\u2620\uFE0F' };
 }
 
 function getCachedData(): { data: AQIData; timestamp: number } | null {
@@ -76,17 +70,8 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     return cached.data;
   }
 
-  const apiKey = process.env.NEXT_PUBLIC_AQICN_API_KEY;
-
-  if (!apiKey) {
-    console.warn('AQICN API key not configured. Add NEXT_PUBLIC_AQICN_API_KEY to .env.local');
-    return null;
-  }
-
   try {
-    const url = `${AQICN_API_URL}?token=${apiKey}`;
-
-    const response = await fetch(url, {
+    const response = await fetch('/api/aqi', {
       signal: AbortSignal.timeout(10000),
     });
 
@@ -94,12 +79,7 @@ export async function fetchAQIData(): Promise<AQIData | null> {
       throw new Error(`HTTP ${response.status}`);
     }
 
-    const result: AQIResponse = await response.json();
-
-    if (result.status !== 'ok') {
-      console.error('AQI API error:', result.error || 'Unknown error');
-      throw new Error(result.error || 'API returned error status');
-    }
+    const result: { data?: AQIResponseData; error?: string } = await response.json();
 
     if (!result.data) {
       throw new Error('No data in API response');
@@ -134,7 +114,6 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     console.error('AQI fetch error:', error);
     // Return cached data even if expired, as fallback
     if (cached) {
-      console.log('Returning expired cached AQI data');
       return cached.data;
     }
     return null;

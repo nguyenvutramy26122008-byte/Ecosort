@@ -1,5 +1,3 @@
-'use client';
-
 interface MobileContainerProps {
   children: React.ReactNode;
 }

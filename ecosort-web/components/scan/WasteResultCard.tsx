@@ -24,7 +24,7 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
     <div className="flex-1 overflow-y-auto pb-24">
       {/* Header Image */}
       <div className="relative">
-        <img src={imageUri} alt={`Hình ảnh rác đã quét: ${result.waste_type || 'không xác định'}`} className="w-full h-48 object-cover" />
+        <img src={imageUri} alt={`Scanned waste image: ${result.waste_type || 'unknown'}`} className="w-full h-48 object-cover" loading="lazy" />
         <div className="absolute bottom-3 right-3">
           <Badge
             text={result.category ? categoryLabels[result.category] : 'Không xác định'}

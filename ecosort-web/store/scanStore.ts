@@ -13,6 +13,7 @@ interface ScanState {
   setLastResult: (result: WasteAnalysisResult | null) => void;
   setIsScanning: (scanning: boolean) => void;
   setError: (error: string | null) => void;
+  clearBase64: () => void;
   reset: () => void;
 }
 
@@ -28,6 +29,7 @@ export const useScanStore = create<ScanState>((set) => ({
   setLastResult: (result) => set({ lastResult: result }),
   setIsScanning: (scanning) => set({ isScanning: scanning }),
   setError: (error) => set({ error }),
+  clearBase64: () => set({ lastImageBase64: null }),
   reset: () =>
     set({
       lastImageUri: null,

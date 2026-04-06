@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback } from 'react';
 import { geminiService, WasteAnalysisResult } from '../services/geminiService';
 import { useScanStore } from '../store/scanStore';
 
@@ -13,56 +13,46 @@ interface UseGeminiScanReturn {
 }
 
 export const useGeminiScan = (): UseGeminiScanReturn => {
-  const [isScanning, setIsScanning] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<WasteAnalysisResult | null>(null);
-  const [imageUri, setImageUri] = useState<string | null>(null);
-
-  const store = useScanStore();
+  // Use Zustand store as single source of truth
+  const isScanning = useScanStore((s) => s.isScanning);
+  const error = useScanStore((s) => s.error);
+  const result = useScanStore((s) => s.lastResult);
+  const imageUri = useScanStore((s) => s.lastImageUri);
 
   const analyzeWaste = useCallback(async (base64: string, uri: string): Promise<WasteAnalysisResult | null> => {
-    setIsScanning(true);
-    setError(null);
-    setResult(null);
-    setImageUri(uri);
-    store.setLastImageUri(uri);
-    store.setLastImageBase64(base64);
+    const store = useScanStore.getState();
     store.setIsScanning(true);
     store.setError(null);
+    store.setLastResult(null);
+    store.setLastImageUri(uri);
+    store.setLastImageBase64(base64);
 
     try {
       const analysisResult = await geminiService.analyzeWaste(base64);
-      setResult(analysisResult);
-      store.setLastResult(analysisResult);
-      store.setIsScanning(false);
+      useScanStore.getState().setLastResult(analysisResult);
+      useScanStore.getState().setIsScanning(false);
       return analysisResult;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Đã xảy ra lỗi không xác định';
-      setError(errorMessage);
-      store.setError(errorMessage);
-      store.setIsScanning(false);
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      useScanStore.getState().setError(errorMessage);
+      useScanStore.getState().setIsScanning(false);
       return null;
-    } finally {
-      setIsScanning(false);
     }
-  }, [store]);
+  }, []);
 
   const retry = useCallback(async (): Promise<WasteAnalysisResult | null> => {
+    const store = useScanStore.getState();
     const currentBase64 = store.lastImageBase64;
     const currentUri = store.lastImageUri;
     if (currentBase64 && currentUri) {
       return analyzeWaste(currentBase64, currentUri);
     }
     return null;
-  }, [store.lastImageBase64, store.lastImageUri, analyzeWaste]);
+  }, [analyzeWaste]);
 
   const reset = useCallback(() => {
-    setIsScanning(false);
-    setError(null);
-    setResult(null);
-    setImageUri(null);
-    store.reset();
-  }, [store]);
+    useScanStore.getState().reset();
+  }, []);
 
   return {
     isScanning,

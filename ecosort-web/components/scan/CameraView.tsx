@@ -105,13 +105,15 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
           <div className="flex gap-4">
             <button
               onClick={cancelCapture}
-              className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform"
+              aria-label="Hủy ảnh đã chụp"
+              className="flex-1 py-3 rounded-full bg-white/20 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
               Hủy
             </button>
             <button
               onClick={confirmCapture}
-              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform"
+              aria-label="Phân tích ảnh đã chụp"
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
               Phân tích
             </button>
@@ -122,22 +124,21 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
   }
 
   return (
-    <div className="relative w-full h-full bg-black">
+    <div className="relative w-full h-full bg-black overflow-hidden">
       <video
         ref={videoRef}
-        className="w-full h-full object-cover"
+        className="absolute inset-0 w-full h-full object-cover"
         playsInline
         muted
+        autoPlay
       />
       <canvas ref={canvasRef} className="hidden" />
 
       {/* Scan overlay - Real camera viewfinder style */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[85%] aspect-[3/4] relative">
-          {/* Semi-transparent dark overlay outside frame */}
-          <div className="absolute inset-0 bg-black/40" />
-          {/* Clear viewfinder area */}
-          <div className="absolute inset-[15%] bg-transparent" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)' }} />
+        <div className="w-[75%] aspect-[3/4] relative">
+          {/* Clear viewfinder area with surrounding dark overlay */}
+          <div className="absolute inset-0 bg-transparent" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,0.4)' }} />
 
           {/* Viewfinder frame - camera style corners */}
           <div className="absolute inset-0">
@@ -170,17 +171,17 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
           </div>
 
           {/* Object alignment guides - small dots at center edges */}
-          <div className="absolute top-1/2 left-[15%] transform -translate-y-1/2 -translate-x-1/2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
+          <div className="absolute top-1/2 left-0 transform -translate-y-1/2 -translate-x-1/2">
+            <div className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
           </div>
-          <div className="absolute top-1/2 right-[15%] transform -translate-y-1/2 translate-x-1/2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
+          <div className="absolute top-1/2 right-0 transform -translate-y-1/2 translate-x-1/2">
+            <div className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
           </div>
-          <div className="absolute left-1/2 top-[15%] transform -translate-x-1/2 -translate-y-1/2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
+          <div className="absolute left-1/2 top-0 transform -translate-x-1/2 -translate-y-1/2">
+            <div className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
           </div>
-          <div className="absolute left-1/2 bottom-[15%] transform -translate-x-1/2 translate-y-1/2">
-            <div className="w-2 h-2 rounded-full bg-green-400" />
+          <div className="absolute left-1/2 bottom-0 transform -translate-x-1/2 translate-y-1/2">
+            <div className="w-2.5 h-2.5 rounded-full bg-green-400" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -213,14 +214,24 @@ export default function CameraView({ onCapture, onError }: CameraViewProps) {
           <div className="w-16 h-16 rounded-full border-4 border-green-500" />
         </button>
 
-        <label className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Tải ảnh từ thư viện">
+        <label
+          className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          aria-label="Tải ảnh từ thư viện"
+          tabIndex={0}
+          role="button"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              (e.currentTarget.querySelector('input') as HTMLInputElement)?.click();
+            }
+          }}
+        >
           <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
           <input
             type="file"
             accept="image/*"
-            capture="environment"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];

@@ -1,52 +1,92 @@
 'use client';
 
-import { useRef, useState, useMemo } from 'react';
+import { useRef, useState, useMemo, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import TopBar from '@/components/layout/TopBar';
 import { quickTips, articles as knowledgeArticles, type Article } from '@/constants/knowledgeData';
 import { NEWS_CATEGORIES } from '@/services/rssService';
 
-function renderFormattedContent(content: string): { title?: string; sections: { heading?: string; content: string; isList: boolean }[] } {
+/**
+ * Parse inline formatting markers and return React elements instead of raw HTML.
+ * Handles <<GREEN:text>>, <<RED:text>>, **bold**, and *italic*.
+ */
+function parseInlineFormatting(text: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  // Combined regex for all inline markers
+  const regex = /<<RED:(.*?)>>|<<GREEN:(.*?)>>|\*\*(.*?)\*\*|\*(.*?)\*/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = regex.exec(text)) !== null) {
+    // Add text before the match
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+
+    if (match[1] !== undefined) {
+      // <<RED:text>>
+      parts.push(<span key={key++} className="font-semibold text-red-600">{match[1]}</span>);
+    } else if (match[2] !== undefined) {
+      // <<GREEN:text>>
+      parts.push(<span key={key++} className="font-semibold text-green-600">{match[2]}</span>);
+    } else if (match[3] !== undefined) {
+      // **bold**
+      parts.push(<strong key={key++} className="font-bold text-gray-900">{match[3]}</strong>);
+    } else if (match[4] !== undefined) {
+      // *italic*
+      parts.push(<em key={key++} className="italic">{match[4]}</em>);
+    }
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  // Add remaining text
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : [text];
+}
+
+interface ContentSection {
+  heading?: string;
+  lines: string[];
+  isList: boolean;
+}
+
+function parseFormattedContent(content: string): ContentSection[] {
   const lines = content.split('\n');
-  const sections: { heading?: string; content: string; isList: boolean }[] = [];
-  let currentSection: { heading?: string; content: string; isList: boolean } = { content: '', isList: false };
+  const sections: ContentSection[] = [];
+  let currentSection: ContentSection = { lines: [], isList: false };
 
   for (const line of lines) {
     if (line.startsWith('## ')) {
-      if (currentSection.content || currentSection.heading) {
+      if (currentSection.lines.length > 0 || currentSection.heading) {
         sections.push(currentSection);
       }
-      currentSection = { heading: line.replace('## ', ''), content: '', isList: false };
+      currentSection = { heading: line.replace('## ', ''), lines: [], isList: false };
     } else if (line.startsWith('- ')) {
-      if (!currentSection.isList && currentSection.content) {
+      if (!currentSection.isList && currentSection.lines.length > 0) {
         sections.push(currentSection);
-        currentSection = { content: '', isList: false };
+        currentSection = { lines: [], isList: false };
       }
       currentSection.isList = true;
-      const listLine = line.replace('- ', '')
-        .replace(/<<RED:(.*?)>>/g, '<span class="font-semibold text-red-600">$1</span>')
-        .replace(/<<GREEN:(.*?)>>/g, '<span class="font-semibold text-green-600">$1</span>')
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>');
-      currentSection.content += `<li class="ml-4 mb-2 text-gray-700">${listLine}</li>`;
+      currentSection.lines.push(line.replace('- ', ''));
     } else if (line.trim()) {
       if (currentSection.isList) {
         sections.push(currentSection);
-        currentSection = { content: '', isList: false };
+        currentSection = { lines: [], isList: false };
       }
-      let formattedLine = line
-        .replace(/<<RED:(.*?)>>/g, '<span class="font-semibold text-red-600">$1</span>')
-        .replace(/<<GREEN:(.*?)>>/g, '<span class="font-semibold text-green-600">$1</span>')
-        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900">$1</strong>')
-        .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>');
-      currentSection.content += (currentSection.content ? '<br/>' : '') + formattedLine;
+      currentSection.lines.push(line);
     }
   }
 
-  if (currentSection.content || currentSection.heading) {
+  if (currentSection.lines.length > 0 || currentSection.heading) {
     sections.push(currentSection);
   }
 
-  return { sections };
+  return sections;
 }
 
 // Modal for knowledge articles (full content - beautifully formatted)
@@ -58,11 +98,29 @@ function KnowledgeArticleModal({
   onClose: () => void;
 }) {
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
-  const { sections } = useMemo(() => renderFormattedContent(article.content), [article.content]);
+  const sections = useMemo(() => parseFormattedContent(article.content), [article.content]);
+
+  // Escape key support
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={article.title}
+    >
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        role="button"
+        aria-label="Close dialog"
+        tabIndex={-1}
+      />
       <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
         <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
         <div className="p-4">
@@ -90,15 +148,22 @@ function KnowledgeArticleModal({
                   </div>
                 )}
                 {section.isList ? (
-                  <ul
-                    className="ml-4 space-y-1.5"
-                    dangerouslySetInnerHTML={{ __html: `<ul class="list-disc list-inside space-y-1.5 text-gray-700">${section.content}</ul>` }}
-                  />
+                  <ul className="list-disc list-inside ml-4 space-y-1.5 text-gray-700">
+                    {section.lines.map((line, lineIdx) => (
+                      <li key={lineIdx} className="ml-4 mb-2 text-gray-700">
+                        {parseInlineFormatting(line)}
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
-                  <p
-                    className="text-sm text-gray-700 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: section.content }}
-                  />
+                  <p className="text-sm text-gray-700 leading-relaxed">
+                    {section.lines.map((line, lineIdx) => (
+                      <span key={lineIdx}>
+                        {lineIdx > 0 && <br />}
+                        {parseInlineFormatting(line)}
+                      </span>
+                    ))}
+                  </p>
                 )}
               </div>
             ))}
@@ -106,9 +171,9 @@ function KnowledgeArticleModal({
 
           <button
             onClick={onClose}
-            className="w-full py-3 rounded-full bg-gray-100 text-gray-700 font-semibold mt-6"
+            className="w-full py-3 rounded-full bg-gray-100 text-gray-700 font-semibold mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
           >
-            Đóng
+            Close
           </button>
         </div>
       </div>
@@ -133,7 +198,7 @@ function KnowledgeListCard({ article, onClick }: { article: Article; onClick: ()
   return (
     <button
       onClick={onClick}
-      className="w-full text-left bg-white rounded-xl p-4 mb-3 shadow-sm active:scale-[0.98] transition-transform"
+      className="w-full text-left bg-white rounded-xl p-4 mb-3 shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
     >
       <div className="flex items-center gap-2 mb-2">
         {category && (
@@ -159,7 +224,7 @@ function KnowledgeGridCard({ article, onClick }: { article: Article; onClick: ()
   return (
     <button
       onClick={onClick}
-      className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
+      className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
     >
       <div className={`h-32 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
         <span className="text-4xl opacity-50">{article.icon}</span>
@@ -191,18 +256,18 @@ export default function KnowledgePage() {
 
   return (
     <>
-      <TopBar title="Kiến thức" />
+      <TopBar title="Knowledge" />
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* Quick Tips Section */}
           <div className="mb-6">
-            <h3 className="text-base font-bold text-gray-800 mb-3">Hướng dẫn phân loại rác</h3>
+            <h3 className="text-base font-bold text-gray-800 mb-3">Waste classification guide</h3>
             <div className="flex flex-wrap justify-between">
               {quickTips.map((tip) => (
                 <Link
                   key={tip.id}
                   href={`/waste-types/${tip.id}`}
-                  className="w-[48%] flex items-center gap-2 py-3 px-3 rounded-xl mb-2.5 active:scale-95 transition-transform"
+                  className="w-[48%] flex items-center gap-2 py-3 px-3 rounded-xl mb-2.5 min-h-[44px] active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                   style={{ backgroundColor: tip.color }}
                 >
                   <span className="text-xl">{tip.icon}</span>
@@ -215,13 +280,15 @@ export default function KnowledgePage() {
             </div>
           </div>
 
-          {/* Kiến thức Section */}
+          {/* Articles Section */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-gray-800">Kiến thức</h3>
-              <div className="flex bg-gray-100 rounded-lg p-1">
+              <h3 className="text-base font-bold text-gray-800">Knowledge</h3>
+              <div className="flex bg-gray-100 rounded-lg p-1" role="group" aria-label="View mode">
                 <button
                   onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                  aria-pressed={viewMode === 'list'}
                   className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -230,6 +297,8 @@ export default function KnowledgePage() {
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
+                  aria-label="Grid view"
+                  aria-pressed={viewMode === 'grid'}
                   className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

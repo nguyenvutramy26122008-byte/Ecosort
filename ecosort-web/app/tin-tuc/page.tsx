@@ -65,7 +65,13 @@ function RSSArticleModal({
       aria-modal="true"
       aria-label={article.title}
     >
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        role="button"
+        aria-label="Close dialog"
+        tabIndex={-1}
+      />
       <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
         <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
         <div className="p-4">
@@ -87,33 +93,32 @@ function RSSArticleModal({
             </p>
           </div>
 
-          {/* Nút Đọc thêm nổi bật */}
           <a
             href={article.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full py-3.5 rounded-full bg-green-500 text-white font-bold text-center mb-3 active:scale-[0.98] transition-transform shadow-md hover:bg-green-600"
-            aria-label={`Đọc thêm: ${article.title}`}
+            className="block w-full py-3.5 rounded-full bg-green-500 text-white font-bold text-center mb-3 active:scale-[0.98] transition-transform shadow-md hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            aria-label={`Read more: ${article.title}`}
           >
-            <span aria-hidden="true">📖</span> Đọc thêm bài viết
+            <span aria-hidden="true">&#x1F4D6;</span> Read full article
           </a>
 
           <div className="flex gap-3">
             <button
               onClick={onClose}
-              aria-label="Đóng bài viết"
-              className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold"
+              aria-label="Close article"
+              className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Đóng
+              Close
             </button>
             <a
               href={article.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center"
-              aria-label={`Xem bài gốc: ${article.title}`}
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+              aria-label={`View original: ${article.title}`}
             >
-              Xem bài gốc
+              View original
             </a>
           </div>
         </div>
@@ -134,15 +139,17 @@ function CategoryTabs({
   counts: Record<string, number>;
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide" role="tablist" aria-label="Danh mục tin tức">
+    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide" role="tablist" aria-label="News categories">
       {categories.map((cat) => (
         <button
           key={cat.id}
           onClick={() => onSelect(cat.id)}
           role="tab"
+          id={`tab-${cat.id}`}
           aria-selected={selectedCategory === cat.id}
+          aria-controls={`tabpanel-${cat.id}`}
           aria-label={cat.label}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all active:scale-95 ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-full whitespace-nowrap text-sm font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
             selectedCategory === cat.id ? 'text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
           }`}
           style={selectedCategory === cat.id ? { backgroundColor: cat.color } : {}}
@@ -177,26 +184,25 @@ function RSSGridCard({ article, onClick }: { article: RSSArticle; onClick: () =>
   const category = NEWS_CATEGORIES.find(c => c.id === article.category);
   const gradient = getPlaceholderGradient(article.category);
   const hasImage = article.imageUrl && article.imageUrl.startsWith('http');
+  const [imageError, setImageError] = useState(false);
 
   return (
     <button
       onClick={onClick}
-      className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform"
+      className="w-full text-left bg-white rounded-xl overflow-hidden shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
     >
       <div className="h-32 relative">
-        {hasImage ? (
+        {hasImage && !imageError ? (
           <img
             src={article.imageUrl}
             alt={article.title}
             className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).parentElement!.className = `h-32 bg-gradient-to-br ${gradient} flex items-center justify-center`;
-              (e.target as HTMLImageElement).style.display = 'none';
-            }}
+            loading="lazy"
+            onError={() => setImageError(true)}
           />
         ) : (
           <div className={`h-32 bg-gradient-to-br ${gradient} flex items-center justify-center`}>
-            <span className="text-4xl opacity-50">{category?.icon || '📰'}</span>
+            <span className="text-4xl opacity-50">{category?.icon || '&#x1F4F0;'}</span>
           </div>
         )}
         <div className="absolute top-2 left-2">
@@ -225,6 +231,8 @@ export default function TinTucPage() {
     aqi,
     isLoadingRSS,
     isLoadingAQI,
+    errorRSS,
+    isOffline,
     refresh,
     loadMore,
     selectedCategory,
@@ -244,22 +252,38 @@ export default function TinTucPage() {
 
   return (
     <>
-      <TopBar title="Tin tức xanh" />
+      <TopBar title="Green news" />
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
+          {/* Offline indicator */}
+          {isOffline && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 flex items-center gap-2" role="alert">
+              <span aria-hidden="true">&#x1F4F4;</span>
+              <p className="text-sm text-amber-700">You are offline. Showing cached data.</p>
+            </div>
+          )}
+
+          {/* RSS error banner */}
+          {errorRSS && !isLoadingRSS && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 mb-4 flex items-center gap-2" role="alert">
+              <span aria-hidden="true">&#x26A0;&#xFE0F;</span>
+              <p className="text-sm text-red-700">{errorRSS}</p>
+            </div>
+          )}
+
           {/* AQI Widget */}
           {isLoadingAQI ? (
             <AQIWidgetSkeleton />
           ) : aqi ? (
-            <div className="bg-white rounded-xl p-4 mb-4 shadow-sm" aria-label={`Chất lượng không khí Hải Phòng: ${aqi.level}, AQI ${aqi.aqi}`}>
+            <div className="bg-white rounded-xl p-4 mb-4 shadow-sm" aria-label={`Air quality in Hai Phong: ${aqi.level}, AQI ${aqi.aqi}`}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: aqi.color + '20' }}>
-                  <span className="text-xl" aria-hidden="true">🌬️</span>
+                  <span className="text-xl" aria-hidden="true">&#x1F32C;&#xFE0F;</span>
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-gray-500">Chất lượng không khí Hải Phòng</p>
+                  <p className="text-sm text-gray-500">Air quality - Hai Phong</p>
                   <p className="text-xs text-gray-400">
-                    Cập nhật: {new Date(aqi.updatedAt).toLocaleString('vi-VN')}
+                    Updated: {new Date(aqi.updatedAt).toLocaleString('vi-VN')}
                   </p>
                 </div>
               </div>
@@ -269,21 +293,21 @@ export default function TinTucPage() {
                   <span className="px-3 py-1 rounded-full text-sm font-semibold text-white" style={{ backgroundColor: aqi.color }}>
                     {aqi.emoji} {aqi.level}
                   </span>
-                  <p className="text-xs text-gray-400 mt-1">Chất: {aqi.dominantPollutant}</p>
+                  <p className="text-xs text-gray-400 mt-1">Pollutant: {aqi.dominantPollutant}</p>
                 </div>
               </div>
             </div>
           ) : null}
 
-          {/* Tin tức xanh */}
+          {/* Green news */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-gray-800">Tin tức xanh</h3>
+              <h3 className="text-base font-bold text-gray-800">Green news</h3>
               <button
                 onClick={refresh}
-                aria-label="Làm mới tin tức"
-                className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-gray-100 active:scale-95 transition-transform"
-                title="Làm mới"
+                aria-label="Refresh news"
+                className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-gray-100 active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                title="Refresh"
               >
                 <svg className={`w-4 h-4 text-gray-500 ${isLoadingRSS ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -300,40 +324,46 @@ export default function TinTucPage() {
             />
 
             {/* Articles - Grid View by default */}
-            {isLoadingRSS ? (
-              <div className="grid grid-cols-2 gap-3">
-                <SkeletonGridCard />
-                <SkeletonGridCard />
-                <SkeletonGridCard />
-                <SkeletonGridCard />
-              </div>
-            ) : filteredArticles.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <p className="text-lg mb-2">📭</p>
-                <p>Không có bài viết nào</p>
-              </div>
-            ) : (
-              <>
+            <div
+              id={`tabpanel-${selectedCategory}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${selectedCategory}`}
+            >
+              {isLoadingRSS ? (
                 <div className="grid grid-cols-2 gap-3">
-                  {visibleRSSArticles.map((article) => (
-                    <RSSGridCard
-                      key={article.id}
-                      article={article}
-                      onClick={() => setSelectedRSSArticle(article)}
-                    />
-                  ))}
+                  <SkeletonGridCard />
+                  <SkeletonGridCard />
+                  <SkeletonGridCard />
+                  <SkeletonGridCard />
                 </div>
+              ) : filteredArticles.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <p className="text-lg mb-2" aria-hidden="true">&#x1F4ED;</p>
+                  <p>No articles found</p>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    {visibleRSSArticles.map((article) => (
+                      <RSSGridCard
+                        key={article.id}
+                        article={article}
+                        onClick={() => setSelectedRSSArticle(article)}
+                      />
+                    ))}
+                  </div>
 
-                {hasMoreRSS && (
-                  <button
-                    onClick={loadMore}
-                    className="w-full py-3 mt-3 text-center text-green-600 font-semibold bg-green-50 rounded-xl active:bg-green-100 transition-colors"
-                  >
-                    Xem thêm ({filteredArticles.length - visibleRSSArticles.length} bài)
-                  </button>
-                )}
-              </>
-            )}
+                  {hasMoreRSS && (
+                    <button
+                      onClick={loadMore}
+                      className="w-full py-3 mt-3 text-center text-green-600 font-semibold bg-green-50 rounded-xl active:bg-green-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                    >
+                      Load more ({filteredArticles.length - visibleRSSArticles.length} articles)
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>

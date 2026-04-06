@@ -11,44 +11,7 @@ export interface WasteAnalysisResult {
   examples?: string[];
 }
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent';
-
-const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phân tích ảnh và trả về JSON theo đúng cấu trúc sau, KHÔNG thêm bất kỳ text nào khác ngoài JSON:
-
-{
-  "detected": true/false,
-  "waste_type": "tên loại rác bằng tiếng Việt",
-  "category": "recyclable|organic|general|hazardous|electronic|bulky",
-  "confidence": 0-100,
-  "bin_color": "màu thùng rác phù hợp",
-  "bin_instruction": "bỏ vào thùng nào, mô tả ngắn",
-  "handling_steps": [
-    "bước 1 xử lý",
-    "bước 2 xử lý",
-    "bước 3 xử lý"
-  ],
-  "recycle_tips": "mẹo tái chế hoặc lưu ý đặc biệt",
-  "environmental_impact": "tác động môi trường nếu không xử lý đúng cách",
-  "examples": ["ví dụ 1", "ví dụ 2"]
-}
-
-Nếu không phát hiện rác hoặc ảnh không rõ, trả về detected: false.`;
-
 class GeminiService {
-  private apiKey: string;
-
-  constructor() {
-    this.apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || '';
-  }
-
-  private getApiKey(): string {
-    const key = this.apiKey;
-    if (!key) {
-      throw new Error('Gemini API key not configured. Please set NEXT_PUBLIC_GEMINI_API_KEY in your environment.');
-    }
-    return key;
-  }
-
   parseJsonResponse(text: string): WasteAnalysisResult {
     let jsonStr = text.trim();
 
@@ -85,9 +48,9 @@ class GeminiService {
         // Validate category
         const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky'];
         if (!validCategories.includes(normalizedCategory)) {
-          // Try to map common variations
+          // Try to map common variations including Vietnamese diacritical variants
           const categoryMap: Record<string, string> = {
-            'tái chế': 'recyclable',
+            'tai che': 'recyclable',
             'tachche': 'recyclable',
             'huu co': 'organic',
             'organic': 'organic',
@@ -97,7 +60,7 @@ class GeminiService {
             'hazardous': 'hazardous',
             'dien tu': 'electronic',
             'electronic': 'electronic',
-            'congkiennh': 'bulky',
+            'cong kenh': 'bulky',
             'bulky': 'bulky',
           };
           const mapped = categoryMap[normalizedCategory];
@@ -114,83 +77,51 @@ class GeminiService {
       return result;
     } catch (error) {
       console.error('Failed to parse Gemini response:', error);
-      throw new Error('Không thể phân tích phản hồi từ AI. Vui lòng thử lại.');
+      throw new Error('Failed to parse AI response. Please try again.');
     }
   }
 
   async analyzeWaste(imageBase64: string): Promise<WasteAnalysisResult> {
     try {
-      // Build request body
-      const requestBody = {
-        contents: [
-          {
-            parts: [
-              {
-                text: GEMINI_PROMPT,
-              },
-              {
-                inlineData: {
-                  mimeType: 'image/jpeg',
-                  data: imageBase64,
-                },
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.3,
-          topK: 32,
-          topP: 0.8,
-          maxOutputTokens: 30000,
-        },
-      };
-
-      // Make API call with timeout
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+      const timeoutId = setTimeout(() => controller.abort(), 35000);
 
-      const response = await fetch(`${GEMINI_API_URL}?key=${this.getApiKey()}`, {
+      const response = await fetch('/api/analyze', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64 }),
         signal: controller.signal,
       });
 
       clearTimeout(timeoutId);
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Gemini API error:', response.status, errorText);
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
 
         if (response.status === 401) {
-          throw new Error('API key không hợp lệ. Vui lòng kiểm tra NEXT_PUBLIC_GEMINI_API_KEY.');
+          throw new Error('API key is invalid. Please check your configuration.');
         } else if (response.status === 429) {
-          throw new Error('Đã vượt quá giới hạn API. Vui lòng thử lại sau.');
+          throw new Error('Rate limit exceeded. Please try again later.');
         } else {
-          throw new Error(`Lỗi API: ${response.status}. Vui lòng thử lại.`);
+          throw new Error(errorData.error || `API error: ${response.status}`);
         }
       }
 
       const data = await response.json();
 
-      // Extract text from response
-      const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-      if (!generatedText) {
-        throw new Error('Không nhận được phản hồi từ AI.');
+      if (!data.text) {
+        throw new Error('No response from AI.');
       }
 
-      return this.parseJsonResponse(generatedText);
+      return this.parseJsonResponse(data.text);
     } catch (error) {
       if (error instanceof Error) {
         if (error.name === 'AbortError') {
-          throw new Error('Yêu cầu bị timeout. Vui lòng thử lại.');
+          throw new Error('Request timed out. Please try again.');
         }
         throw error;
       }
-      throw new Error('Đã xảy ra lỗi không xác định. Vui lòng thử lại.');
+      throw new Error('An unknown error occurred. Please try again.');
     }
   }
 }

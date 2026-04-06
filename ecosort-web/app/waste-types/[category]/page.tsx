@@ -33,9 +33,9 @@ export default function WasteDetailPage() {
           className="px-5 pt-6 pb-8 rounded-b-3xl"
           style={{ backgroundColor: waste.color }}
         >
-          <span className="text-6xl block text-center mb-3">{waste.icon}</span>
-          <h1 className="text-2xl font-bold text-white text-center mb-2">{waste.name}</h1>
-          <p className="text-white/90 text-sm text-center leading-relaxed">
+          <span className="text-6xl block text-center mb-3" aria-hidden="true">{waste.icon}</span>
+          <h1 className="text-2xl font-bold text-white text-center mb-2" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>{waste.name}</h1>
+          <p className="text-white text-sm text-center leading-relaxed" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}>
             {waste.shortDescription}
           </p>
         </div>
@@ -119,7 +119,7 @@ export default function WasteDetailPage() {
       <div className="fixed bottom-24 left-4 right-4 max-w-[402px] mx-auto">
         <Link
           href="/scan"
-          className="block w-full py-4 text-white rounded-full font-bold text-center active:scale-95 transition-transform flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+          className="w-full py-4 text-white rounded-full font-bold text-center active:scale-95 transition-transform flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
           style={{ backgroundColor: waste.color }}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
