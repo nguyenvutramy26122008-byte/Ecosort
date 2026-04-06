@@ -86,10 +86,10 @@ export default function ScanPage() {
     );
   }
 
-  // Camera view (full-screen, no TopBar)
+  // Camera view (full-screen fixed overlay, bypasses layout scroll container)
   if (cameraActive) {
     return (
-      <div className="flex-1 flex flex-col relative">
+      <div className="fixed inset-0 z-50 bg-black">
         <CameraView
           onCapture={handleCapture}
           onClose={handleCloseCamera}
