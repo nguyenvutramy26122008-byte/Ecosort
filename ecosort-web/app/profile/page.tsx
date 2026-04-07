@@ -841,7 +841,7 @@ export default function ProfilePage() {
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[90vh] flex flex-col"
+            className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[90vh] mb-[64px] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
