@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import WasteResultCard from '@/components/scan/WasteResultCard';
+import MiniImpactCard from '@/components/scan/MiniImpactCard';
 import ShareButton from '@/components/ui/ShareButton';
 import { useScanStore } from '@/store/scanStore';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
@@ -88,6 +89,9 @@ export default function ScanResultPage() {
           {lastImageUri && lastResult && (
             <WasteResultCard result={lastResult} imageUri={lastImageUri} />
           )}
+
+          {/* Mini Impact Card - per-item impact for sharing */}
+          <MiniImpactCard />
 
           {/* Share Section */}
           {lastResult && (
