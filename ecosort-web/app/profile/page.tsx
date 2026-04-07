@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import GreenImpactCard from '@/components/scan/GreenImpactCard';
-import { clearScanHistory, ScanHistoryItem } from '@/services/scanHistoryService';
+import { clearScanHistory, deleteScanItems, ScanHistoryItem } from '@/services/scanHistoryService';
 import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
@@ -93,6 +93,10 @@ export default function ProfilePage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('history');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [showDeleteOneConfirm, setShowDeleteOneConfirm] = useState<string | null>(null);
+  const [isSelecting, setIsSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Use Zustand store directly for scan history
   const scanHistory = useScanStore((s) => s.scanHistory);
@@ -108,7 +112,44 @@ export default function ProfilePage() {
     setShowClearConfirm(false);
   };
 
+  const handleDeleteOne = (id: string) => {
+    deleteScanItems([id]);
+    setScanHistory(scanHistory.filter((item) => item.id !== id));
+    setShowDeleteOneConfirm(null);
+  };
+
+  const handleDeleteSelected = () => {
+    const ids = Array.from(selectedIds);
+    deleteScanItems(ids);
+    setScanHistory(scanHistory.filter((item) => !selectedIds.has(item.id)));
+    setSelectedIds(new Set());
+    setIsSelecting(false);
+    setShowClearConfirm(false);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === scanHistory.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(scanHistory.map((item) => item.id)));
+    }
+  };
+
+  const handleToggleSelect = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedIds(newSet);
+  };
+
   const handleHistoryItemClick = (item: ScanHistoryItem) => {
+    if (isSelecting) {
+      handleToggleSelect(item.id);
+      return;
+    }
     // Restore result to store and navigate to result page (no API call)
     setRevisitItem(item);
     setLastImageUri(item.imageDataUrl);
@@ -125,6 +166,26 @@ export default function ProfilePage() {
       examples: item.examples,
     });
     router.push('/scan/result');
+  };
+
+  const handlePointerDown = (id: string) => {
+    longPressTimerRef.current = setTimeout(() => {
+      setShowDeleteOneConfirm(id);
+    }, 500);
+  };
+
+  const handlePointerUp = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handlePointerLeave = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
   };
 
   return (
@@ -196,14 +257,45 @@ export default function ProfilePage() {
           {activeTab === 'history' && (
             <div id="tabpanel-history" role="tabpanel" aria-labelledby="tab-history">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-bold text-gray-800">Lịch sử quét gần đây</h3>
-                {scanHistory.length > 0 && (
-                  <button
-                    onClick={() => setShowClearConfirm(true)}
-                    className="text-xs text-red-500 hover:text-red-600 font-medium"
-                  >
-                    Xóa lịch sử
-                  </button>
+                {isSelecting ? (
+                  <>
+                    <button
+                      onClick={() => {
+                        setIsSelecting(false);
+                        setSelectedIds(new Set());
+                      }}
+                      className="text-sm text-gray-600 hover:text-gray-800 font-medium"
+                    >
+                      Hủy
+                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleSelectAll}
+                        className="text-sm text-green-600 hover:text-green-700 font-medium"
+                      >
+                        {selectedIds.size === scanHistory.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                      </button>
+                      <button
+                        onClick={() => setShowClearConfirm(true)}
+                        disabled={selectedIds.size === 0}
+                        className={`text-sm font-medium ${selectedIds.size > 0 ? 'text-red-500 hover:text-red-600' : 'text-gray-300 cursor-not-allowed'}`}
+                      >
+                        Xóa ({selectedIds.size})
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-base font-bold text-gray-800">Lịch sử quét gần đây</h3>
+                    {scanHistory.length > 0 && (
+                      <button
+                        onClick={() => setIsSelecting(true)}
+                        className="text-xs text-green-600 hover:text-green-700 font-medium"
+                      >
+                        Chọn nhiều
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
               {scanHistory.length === 0 ? (
@@ -224,11 +316,32 @@ export default function ProfilePage() {
               ) : (
                 <div className="space-y-3">
                   {scanHistory.map((item) => (
-                    <button
+                    <div
                       key={item.id}
+                      className={`bg-white rounded-xl p-4 shadow-sm flex items-center gap-3 text-left active:scale-[0.98] transition-transform ${isSelecting ? 'cursor-pointer' : 'cursor-pointer active:bg-gray-50'}`}
+                      onPointerDown={() => !isSelecting && handlePointerDown(item.id)}
+                      onPointerUp={handlePointerUp}
+                      onPointerLeave={handlePointerLeave}
                       onClick={() => handleHistoryItemClick(item)}
-                      className="w-full bg-white rounded-xl p-4 shadow-sm flex items-center gap-3 text-left active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                     >
+                      {/* Checkbox for selection mode */}
+                      {isSelecting && (
+                        <div className="flex-shrink-0">
+                          <div
+                            className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+                              selectedIds.has(item.id)
+                                ? 'bg-green-500 border-green-500'
+                                : 'border-gray-300'
+                            }`}
+                          >
+                            {selectedIds.has(item.id) && (
+                              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                          </div>
+                        </div>
+                      )}
                       <div
                         className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl overflow-hidden"
                         style={{ backgroundColor: (WASTE_COLORS[item.category] || '#6B7280') + '20' }}
@@ -261,10 +374,12 @@ export default function ProfilePage() {
                           {new Date(item.timestamp).toLocaleString('vi-VN')}
                         </p>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold text-green-600">+{Math.round(item.co2SavedKg * 100)}</p>
-                      </div>
-                    </button>
+                      {!isSelecting && (
+                        <div className="text-right">
+                          <p className="font-bold text-green-600">+{Math.round(item.co2SavedKg * 100)}</p>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}
@@ -414,7 +529,40 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Clear History Confirmation Modal */}
+      {/* Delete One Confirmation Modal */}
+      {showDeleteOneConfirm && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-one-title"
+        >
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
+            <h2 id="delete-one-title" className="text-lg font-bold text-gray-800 mb-2">
+              Xóa item này?
+            </h2>
+            <p className="text-sm text-gray-500 mb-6">
+              Hành động này không thể hoàn tác.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteOneConfirm(null)}
+                className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={() => handleDeleteOne(showDeleteOneConfirm)}
+                className="flex-1 py-3 bg-red-500 text-white rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clear All / Delete Selected Confirmation Modal */}
       {showClearConfirm && (
         <div
           className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
@@ -424,20 +572,26 @@ export default function ProfilePage() {
         >
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
             <h2 id="clear-confirm-title" className="text-lg font-bold text-gray-800 mb-2">
-              Xóa lịch sử quét?
+              {selectedIds.size > 0 ? `Xóa ${selectedIds.size} item đã chọn?` : 'Xóa toàn bộ lịch sử?'}
             </h2>
             <p className="text-sm text-gray-500 mb-6">
-              Hành động này không thể hoàn tác. Tất cả dữ liệu quét của bạn sẽ bị xóa vĩnh viễn.
+              Hành động này không thể hoàn tác.
             </p>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowClearConfirm(false)}
+                onClick={() => {
+                  setShowClearConfirm(false);
+                  if (!isSelecting) {
+                    // Clear all
+                    handleClearHistory();
+                  }
+                }}
                 className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               >
                 Hủy
               </button>
               <button
-                onClick={handleClearHistory}
+                onClick={handleDeleteSelected}
                 className="flex-1 py-3 bg-red-500 text-white rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
                 Xóa

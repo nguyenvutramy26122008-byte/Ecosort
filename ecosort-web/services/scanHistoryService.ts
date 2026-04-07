@@ -231,6 +231,19 @@ export function clearScanHistory(): void {
 }
 
 /**
+ * Delete specific scan items by IDs
+ */
+export function deleteScanItems(ids: string[]): void {
+  try {
+    const history = getScanHistory();
+    const filtered = history.filter((item) => !ids.includes(item.id));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  } catch (error) {
+    console.error('Failed to delete scan items:', error);
+  }
+}
+
+/**
  * Get recent scan items
  */
 export function getRecentScans(count: number = 5): ScanHistoryItem[] {
