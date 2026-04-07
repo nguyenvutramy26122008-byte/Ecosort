@@ -6,6 +6,7 @@ import WasteResultCard from '@/components/scan/WasteResultCard';
 import ShareButton from '@/components/ui/ShareButton';
 import { useScanStore } from '@/store/scanStore';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
+import { WASTE_COLORS } from '@/constants/wasteCategories';
 import Link from 'next/link';
 
 export default function ScanResultPage() {
@@ -57,51 +58,115 @@ export default function ScanResultPage() {
   return (
     <>
       <TopBar title="Kết quả" showBack onBack={() => router.back()} />
-      <div className="animate-bounce-in">
-        {/* Previously scanned badge */}
-        {wasPreviouslyScanned && !revisitItem && (
-          <div className="mx-4 mt-4">
-            <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              Đã quét
-            </span>
-          </div>
-        )}
+      <div className="flex-1 overflow-y-auto pb-24">
+        <div className="animate-bounce-in">
+          {/* Previously scanned badge */}
+          {wasPreviouslyScanned && !revisitItem && (
+            <div className="mx-4 mt-4">
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-100 text-green-700 text-xs font-semibold rounded-full">
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                Đã quét
+              </span>
+            </div>
+          )}
 
-        {/* Revisited from history label */}
-        {revisitItem && (
-          <div className="mx-4 mt-4">
-            <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full">
-              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-              </svg>
-              Kết quả từ lịch sử
-            </span>
-            <p className="text-xs text-gray-400 mt-1">Ảnh thu nhỏ 100x100 từ lần quét trước</p>
-          </div>
-        )}
+          {/* Revisited from history label */}
+          {revisitItem && (
+            <div className="mx-4 mt-4">
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-full">
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                </svg>
+                Kết quả từ lịch sử
+              </span>
+              <p className="text-xs text-gray-400 mt-1">Ảnh thu nhỏ 100x100 từ lần quét trước</p>
+            </div>
+          )}
 
-        {lastImageUri && lastResult && (
-          <WasteResultCard result={lastResult} imageUri={lastImageUri} />
-        )}
+          {lastImageUri && lastResult && (
+            <WasteResultCard result={lastResult} imageUri={lastImageUri} />
+          )}
 
-        {/* Share Section */}
+          {/* Share Section */}
+          {lastResult && (
+            <div className="mx-4 mb-4">
+              {(() => {
+                const wasteType = lastResult.waste_type || 'Rác thải';
+                const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan\n#EcoSort #PhanLoaiRac #MoiTruong`;
+                return (
+                  <ShareButton
+                    shareText={shareText}
+                    variant="secondary"
+                    ariaLabel="Chia sẻ tác động xanh của bạn"
+                    className="w-full justify-center"
+                  />
+                );
+              })()}
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable Content */}
         {lastResult && (
-          <div className="mx-4 mb-4">
-            {(() => {
-              const wasteType = lastResult.waste_type || 'Rác thải';
-              const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan\n#EcoSort #PhanLoaiRac #MoiTruong`;
-              return (
-                <ShareButton
-                  shareText={shareText}
-                  variant="secondary"
-                  ariaLabel="Chia sẻ tác động xanh của bạn"
-                  className="w-full justify-center"
-                />
-              );
-            })()}
+          <div className="px-4 pb-4">
+            {/* Handling Steps */}
+            {lastResult.handling_steps && lastResult.handling_steps.length > 0 && (
+              <div className="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+                <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                  <span className="text-green-500">✓</span> Cách xử lý
+                </h3>
+                {lastResult.handling_steps.map((step, index) => (
+                  <div key={index} className="flex items-start gap-3 mb-3 last:mb-0">
+                    <div
+                      className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-white text-xs font-bold"
+                      style={{ backgroundColor: lastResult.category ? WASTE_COLORS[lastResult.category] : '#6B7280' }}
+                    >
+                      {index + 1}
+                    </div>
+                    <p className="text-sm text-gray-600 leading-relaxed">{step}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Recycle Tips */}
+            {lastResult.recycle_tips && (
+              <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-4">
+                <h3 className="font-bold text-green-700 mb-2 flex items-center gap-2">
+                  <span>♻️</span> Mẹo tái chế
+                </h3>
+                <p className="text-sm text-green-800 leading-relaxed">{lastResult.recycle_tips}</p>
+              </div>
+            )}
+
+            {/* Environmental Impact */}
+            {lastResult.environmental_impact && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+                <h3 className="font-bold text-amber-700 mb-2 flex items-center gap-2">
+                  <span>🌍</span> Tác động môi trường
+                </h3>
+                <p className="text-sm text-amber-800 leading-relaxed">{lastResult.environmental_impact}</p>
+              </div>
+            )}
+
+            {/* Examples */}
+            {lastResult.examples && lastResult.examples.length > 0 && (
+              <div className="bg-white border border-gray-200 rounded-xl p-4 mb-4">
+                <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
+                  <span className="text-blue-500">📋</span> Ví dụ
+                </h3>
+                <ul className="space-y-2">
+                  {lastResult.examples.map((example, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="text-gray-400">•</span>
+                      <span className="text-sm text-gray-600">{example}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </div>
