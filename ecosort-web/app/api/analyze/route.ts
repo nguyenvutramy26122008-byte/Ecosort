@@ -1,27 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
 
-const GEMINI_PROMPT = `Ban la chuyen gia phan loai rac thai. Hay phan tich anh va tra ve JSON theo dung cau truc sau, KHONG them bat ky text nao khac ngoai JSON:
+const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phân tích ảnh và trả về JSON theo đúng cấu trúc sau, KHÔNG thêm bất kỳ text nào khác ngoài JSON:
 
 {
   "detected": true/false,
-  "waste_type": "ten loai rac bang tieng Viet",
+  "waste_type": "tên loại rác bằng tiếng Việt",
   "category": "recyclable|organic|general|hazardous|electronic|bulky",
   "confidence": 0-100,
-  "bin_color": "mau thung rac phu hop",
-  "bin_instruction": "bo vao thung nao, mo ta ngan",
+  "bin_color": "màu thùng rác phù hợp",
+  "bin_instruction": "bỏ vào thùng nào, mô tả ngắn",
   "handling_steps": [
-    "buoc 1 xu ly",
-    "buoc 2 xu ly",
-    "buoc 3 xu ly"
+    "bước 1 xử lý",
+    "bước 2 xử lý",
+    "bước 3 xử lý"
   ],
-  "recycle_tips": "meo tai che hoac luu y dac biet",
-  "environmental_impact": "tac dong moi truong neu khong xu ly dung cach",
-  "examples": ["vi du 1", "vi du 2"]
+  "recycle_tips": "mẹo tái chế hoặc lưu ý đặc biệt",
+  "environmental_impact": "tác động môi trường nếu không xử lý đúng cách",
+  "examples": ["ví dụ 1", "ví dụ 2"]
 }
 
-Neu khong phat hien rac hoac anh khong ro, tra ve detected: false.`;
+Nếu không phát hiện rác hoặc ảnh không rõ, trả về detected: false.`;
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
         temperature: 0.3,
         topK: 32,
         topP: 0.8,
-        maxOutputTokens: 30000,
+        maxOutputTokens: 4096,
       },
     };
 
