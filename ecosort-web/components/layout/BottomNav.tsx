@@ -64,6 +64,9 @@ export default function BottomNav() {
   const pathname = usePathname();
   const cameraActive = useScanStore((s) => s.cameraActive);
 
+  // Hide on onboarding page
+  if (pathname === '/onboarding') return null;
+
   if (cameraActive) return null;
 
   return (

@@ -73,20 +73,20 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
   };
 
   return (
-    <div className="fixed inset-0 bg-white z-[100] flex flex-col">
-      {/* Skip button */}
-      <div className="absolute top-4 right-4 z-10">
+    <div className="fixed inset-0 bg-white z-[200] flex flex-col">
+      {/* Skip button - respect safe area top */}
+      <div className="absolute top-0 right-0 z-10 pt-[max(16px,env(safe-area-inset-top))] pr-4">
         <button
           onClick={handleSkip}
-          className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 font-medium active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-full"
+          className="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 font-medium active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 rounded-full bg-white/50 backdrop-blur-sm"
           aria-label="Bỏ qua giới thiệu"
         >
           Bỏ qua
         </button>
       </div>
 
-      {/* Slide content */}
-      <div className="flex-1 flex flex-col items-center justify-center px-8">
+      {/* Slide content - centered with proper top padding for notch devices */}
+      <div className="flex-1 flex flex-col items-center justify-center px-8 pt-16">
         <div className="mb-8 animate-bounce-in" key={currentSlide}>
           <div className="w-40 h-40 rounded-full bg-green-50 flex items-center justify-center mx-auto">
             {slides[currentSlide].icon}
@@ -103,7 +103,7 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
       </div>
 
       {/* Progress dots */}
-      <div className="flex items-center justify-center gap-2 py-8">
+      <div className="flex items-center justify-center gap-2 py-6">
         {slides.map((_, index) => (
           <div
             key={index}
@@ -119,8 +119,8 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
         ))}
       </div>
 
-      {/* Navigation buttons */}
-      <div className="px-6 pb-8" style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}>
+      {/* Navigation buttons - respect safe area bottom */}
+      <div className="px-6 pb-6" style={{ paddingBottom: 'max(24px,env(safe-area-inset-bottom))' }}>
         {currentSlide === totalSlides - 1 ? (
           <button
             onClick={handleNext}
