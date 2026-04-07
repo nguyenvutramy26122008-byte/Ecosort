@@ -51,7 +51,22 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-gradient-to-b from-green-50 to-white">
+    <div className="relative flex-1 flex flex-col bg-gradient-to-b from-green-50 to-white">
+      {/* Info button for manual onboarding */}
+      <div className="absolute top-4 right-4 z-10">
+        <button
+          onClick={() => router.push('/onboarding')}
+          className="w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm shadow-md flex items-center justify-center text-gray-500 hover:text-gray-700 hover:bg-white active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+          aria-label="Xem giới thiệu EcoSort"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4"/>
+            <path d="M12 8h.01"/>
+          </svg>
+        </button>
+      </div>
+
       {/* Hero Section */}
       <div className="flex flex-col items-center pt-8 pb-6 px-6">
         <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mb-4">

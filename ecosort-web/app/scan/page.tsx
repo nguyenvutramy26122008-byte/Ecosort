@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { useGeminiScan } from '@/hooks/useGeminiScan';
 import { useScanStore } from '@/store/scanStore';
 import { getScanHistory } from '@/services/scanHistoryService';
+import { shouldShowOnboarding } from '@/components/onboarding/OnboardingScreen';
 
 const CameraView = dynamic(() => import('@/components/scan/CameraView'), {
   ssr: false,
@@ -39,12 +40,18 @@ export default function ScanPage() {
     const history = getScanHistory();
     useScanStore.getState().setScanHistory(history);
 
+    // Check if onboarding should be shown (only for new users without scan history)
+    if (shouldShowOnboarding()) {
+      router.push('/onboarding');
+      return;
+    }
+
     return () => {
       const store = useScanStore.getState();
       store.clearBase64();
       store.setCameraActive(false);
     };
-  }, []);
+  }, [router]);
 
   const handleCapture = async (base64: string, imageUri: string) => {
     const result = await analyzeWaste(base64, imageUri);

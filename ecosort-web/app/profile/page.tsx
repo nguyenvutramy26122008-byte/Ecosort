@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import GreenImpactCard from '@/components/scan/GreenImpactCard';
+import ShareButton from '@/components/ui/ShareButton';
+import { useGreenImpact } from '@/hooks/useGreenImpact';
 import { clearScanHistory, deleteScanItems, ScanHistoryItem } from '@/services/scanHistoryService';
 import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
@@ -105,6 +107,7 @@ export default function ProfilePage() {
   const setLastResult = useScanStore((s) => s.setLastResult);
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const totalPoints = scanHistory.length * 10;
+  const stats = useGreenImpact();
 
   const handleClearHistory = () => {
     clearScanHistory();
@@ -212,6 +215,23 @@ export default function ProfilePage() {
 
           {/* Green Impact Card */}
           <GreenImpactCard />
+
+          {/* Share Button */}
+          {stats.totalScans > 0 && (
+            <div className="mb-6">
+              {(() => {
+                const shareText = `🌍 EcoSort - Tác động xanh của tôi\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan!\n🌱 Tương đương ${stats.treesEquivalent.toFixed(1)} cây xanh hoặc ${stats.kmDrivingSaved.toFixed(1)} km lái xe.\n#EcoSort #PhanLoaiRac #MoiTruong`;
+                return (
+                  <ShareButton
+                    shareText={shareText}
+                    variant="secondary"
+                    ariaLabel="Chia sẻ tác động xanh của bạn"
+                    className="w-full justify-center"
+                  />
+                );
+              })()}
+            </div>
+          )}
 
           {/* Tab Switcher */}
           <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Hồ sơ">

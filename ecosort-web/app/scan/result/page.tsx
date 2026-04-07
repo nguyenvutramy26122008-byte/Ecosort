@@ -3,7 +3,10 @@
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import WasteResultCard from '@/components/scan/WasteResultCard';
+import MiniImpactCard from '@/components/scan/MiniImpactCard';
+import ShareButton from '@/components/ui/ShareButton';
 import { useScanStore } from '@/store/scanStore';
+import { useGreenImpact } from '@/hooks/useGreenImpact';
 import Link from 'next/link';
 
 export default function ScanResultPage() {
@@ -11,6 +14,7 @@ export default function ScanResultPage() {
   const { lastImageUri, lastResult, error } = useScanStore();
   const revisitItem = useScanStore((s) => s.revisitItem);
   const scanHistory = useScanStore((s) => s.scanHistory);
+  const stats = useGreenImpact();
 
   // Check if this category was previously scanned (using Zustand store)
   const wasPreviouslyScanned = lastResult?.category
@@ -82,6 +86,27 @@ export default function ScanResultPage() {
 
         {lastImageUri && lastResult && (
           <WasteResultCard result={lastResult} imageUri={lastImageUri} />
+        )}
+
+        {/* Mini Impact Card */}
+        <MiniImpactCard />
+
+        {/* Share Section */}
+        {lastResult && (
+          <div className="mx-4 mb-4">
+            {(() => {
+              const wasteType = lastResult.waste_type || 'Rác thải';
+              const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan\n#EcoSort #PhanLoaiRac #MoiTruong`;
+              return (
+                <ShareButton
+                  shareText={shareText}
+                  variant="secondary"
+                  ariaLabel="Chia sẻ tác động xanh của bạn"
+                  className="w-full justify-center"
+                />
+              );
+            })()}
+          </div>
         )}
       </div>
 
