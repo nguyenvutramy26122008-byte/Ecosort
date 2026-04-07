@@ -33,6 +33,7 @@ export default function ScanPage() {
   const { isScanning, analyzeWaste, error } = useGeminiScan();
   const cameraActive = useScanStore((s) => s.cameraActive);
   const setCameraActive = useScanStore((s) => s.setCameraActive);
+  const quickScan = useScanStore((s) => s.quickScan);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
 
   useEffect(() => {
@@ -73,7 +74,12 @@ export default function ScanPage() {
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;
       const base64 = dataUrl.split(',')[1];
-      setPendingImage({ base64, dataUrl });
+      if (quickScan) {
+        setPendingImage(null);
+        handleCapture(base64, dataUrl);
+      } else {
+        setPendingImage({ base64, dataUrl });
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -105,6 +111,7 @@ export default function ScanPage() {
         <CameraView
           onCapture={handleCapture}
           onClose={handleCloseCamera}
+          quickScan={quickScan}
         />
       </div>
     );

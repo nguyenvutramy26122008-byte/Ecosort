@@ -6,9 +6,10 @@ interface CameraViewProps {
   onCapture: (base64: string, imageUri: string) => void;
   onError?: (error: string) => void;
   onClose?: () => void;
+  quickScan?: boolean;
 }
 
-export default function CameraView({ onCapture, onError, onClose }: CameraViewProps) {
+export default function CameraView({ onCapture, onError, onClose, quickScan = false }: CameraViewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -93,8 +94,14 @@ export default function CameraView({ onCapture, onError, onClose }: CameraViewPr
     ctx.drawImage(video, 0, 0);
 
     const imageData = canvas.toDataURL('image/jpeg', 0.7);
-    setPreviewImage(imageData);
-    setShowPreview(true);
+
+    if (quickScan) {
+      const base64 = imageData.split(',')[1];
+      onCapture(base64, imageData);
+    } else {
+      setPreviewImage(imageData);
+      setShowPreview(true);
+    }
   };
 
   const confirmCapture = () => {

@@ -11,6 +11,7 @@ interface ScanState {
   cameraActive: boolean;
   scanHistory: ScanHistoryItem[];
   revisitItem: ScanHistoryItem | null;
+  quickScan: boolean;
 
   setLastImageUri: (uri: string | null) => void;
   setLastImageBase64: (base64: string | null) => void;
@@ -23,6 +24,7 @@ interface ScanState {
   setScanHistory: (history: ScanHistoryItem[]) => void;
   addToHistory: (item: ScanHistoryItem) => void;
   setRevisitItem: (item: ScanHistoryItem | null) => void;
+  setQuickScan: (enabled: boolean) => void;
 }
 
 export const useScanStore = create<ScanState>((set) => ({
@@ -34,6 +36,7 @@ export const useScanStore = create<ScanState>((set) => ({
   cameraActive: false,
   scanHistory: [],
   revisitItem: null,
+  quickScan: false,
 
   setLastImageUri: (uri) => set({ lastImageUri: uri }),
   setLastImageBase64: (base64) => set({ lastImageBase64: base64 }),
@@ -61,4 +64,5 @@ export const useScanStore = create<ScanState>((set) => ({
       return { scanHistory: newHistory.slice(0, 200) };
     }),
   setRevisitItem: (item) => set({ revisitItem: item }),
+  setQuickScan: (enabled) => set({ quickScan: enabled }),
 }));

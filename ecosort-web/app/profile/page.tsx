@@ -11,6 +11,7 @@ import { clearScanHistory, deleteScanItems, ScanHistoryItem } from '@/services/s
 import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
+import { getSettings, saveSettings } from '@/services/settingsService';
 
 type Tab = 'history' | 'points' | 'competitions';
 
@@ -99,6 +100,8 @@ export default function ProfilePage() {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [quickScan, setQuickScanState] = useState(() => getSettings().quickScan);
+  const setQuickScan = useScanStore((s) => s.setQuickScan);
 
   // Use Zustand store directly for scan history
   const scanHistory = useScanStore((s) => s.scanHistory);
@@ -108,6 +111,12 @@ export default function ProfilePage() {
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const totalPoints = scanHistory.length * 10;
   const stats = useGreenImpact();
+
+  const handleToggleQuickScan = (enabled: boolean) => {
+    setQuickScanState(enabled);
+    saveSettings({ quickScan: enabled });
+    setQuickScan(enabled);
+  };
 
   const handleClearHistory = () => {
     clearScanHistory();
@@ -215,6 +224,32 @@ export default function ProfilePage() {
 
           {/* Green Impact Card */}
           <GreenImpactCard />
+
+          {/* Settings */}
+          <div className="bg-white rounded-xl p-4 mb-4 border border-gray-100">
+            <h3 className="text-sm font-semibold text-gray-800 mb-3">Cài đặt</h3>
+
+            {/* Scan nhanh toggle */}
+            <div className="flex items-center justify-between py-2">
+              <div className="flex-1 mr-4">
+                <p className="text-sm font-medium text-gray-800">
+                  Scan nhanh
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Bỏ qua bước xem trước ảnh, phân tích ngay sau khi chụp
+                </p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={quickScan}
+                aria-label="Bật tắt chế độ scan nhanh"
+                onClick={() => handleToggleQuickScan(!quickScan)}
+                className={`relative w-12 h-6 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 ${quickScan ? 'bg-green-500' : 'bg-gray-300'}`}
+              >
+                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${quickScan ? 'translate-x-6' : 'translate-x-0'}`} />
+              </button>
+            </div>
+          </div>
 
           {/* Share Button */}
           {stats.totalScans > 0 && (
