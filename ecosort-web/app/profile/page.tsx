@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import GreenImpactCard from '@/components/scan/GreenImpactCard';
-import { clearScanHistory } from '@/services/scanHistoryService';
+import { clearScanHistory, ScanHistoryItem } from '@/services/scanHistoryService';
 import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
@@ -89,18 +90,41 @@ const contestData: ContestMonth[] = [
 ];
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('history');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Use Zustand store directly for scan history
   const scanHistory = useScanStore((s) => s.scanHistory);
   const setScanHistory = useScanStore((s) => s.setScanHistory);
+  const setRevisitItem = useScanStore((s) => s.setRevisitItem);
+  const setLastResult = useScanStore((s) => s.setLastResult);
+  const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const totalPoints = scanHistory.length * 10;
 
   const handleClearHistory = () => {
     clearScanHistory();
     setScanHistory([]);
     setShowClearConfirm(false);
+  };
+
+  const handleHistoryItemClick = (item: ScanHistoryItem) => {
+    // Restore result to store and navigate to result page (no API call)
+    setRevisitItem(item);
+    setLastImageUri(item.imageDataUrl);
+    setLastResult({
+      detected: true,
+      waste_type: item.wasteType,
+      category: item.category,
+      confidence: item.confidence,
+      bin_color: item.binColor,
+      bin_instruction: item.binInstruction,
+      handling_steps: item.handling_steps,
+      recycle_tips: item.recycle_tips,
+      environmental_impact: item.environmental_impact,
+      examples: item.examples,
+    });
+    router.push('/scan/result');
   };
 
   return (
@@ -200,7 +224,11 @@ export default function ProfilePage() {
               ) : (
                 <div className="space-y-3">
                   {scanHistory.map((item) => (
-                    <div key={item.id} className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3">
+                    <button
+                      key={item.id}
+                      onClick={() => handleHistoryItemClick(item)}
+                      className="w-full bg-white rounded-xl p-4 shadow-sm flex items-center gap-3 text-left active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                    >
                       <div
                         className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl overflow-hidden"
                         style={{ backgroundColor: (WASTE_COLORS[item.category] || '#6B7280') + '20' }}
@@ -234,9 +262,9 @@ export default function ProfilePage() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-bold text-green-600">+10</p>
+                        <p className="font-bold text-green-600">+{Math.round(item.co2SavedKg * 100)}</p>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

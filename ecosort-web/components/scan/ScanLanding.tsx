@@ -42,6 +42,10 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
       confidence: item.confidence,
       bin_color: item.binColor,
       bin_instruction: item.binInstruction,
+      handling_steps: item.handling_steps,
+      recycle_tips: item.recycle_tips,
+      environmental_impact: item.environmental_impact,
+      examples: item.examples,
     });
     router.push('/scan/result');
   };

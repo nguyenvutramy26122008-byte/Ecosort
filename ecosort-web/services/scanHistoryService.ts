@@ -42,6 +42,11 @@ export interface ScanHistoryItem {
   timestamp: number; // Unix timestamp ms
   estimatedWeightKg: number;
   co2SavedKg: number;
+  // Gemini extended fields
+  handling_steps?: string[];
+  recycle_tips?: string;
+  environmental_impact?: string;
+  examples?: string[];
 }
 
 /**
@@ -162,6 +167,10 @@ export async function addScanItem(
       timestamp: Date.now(),
       estimatedWeightKg,
       co2SavedKg,
+      handling_steps: result.handling_steps,
+      recycle_tips: result.recycle_tips,
+      environmental_impact: result.environmental_impact,
+      examples: result.examples,
     };
 
     // Add to history with quota handling
