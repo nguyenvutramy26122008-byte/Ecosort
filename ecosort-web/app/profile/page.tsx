@@ -841,10 +841,10 @@ export default function ProfilePage() {
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[80vh] overflow-y-auto transition-transform duration-300"
+            className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-white px-6 pt-6 pb-4 border-b border-gray-100">
+            <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-gray-800">Chính sách bảo mật</h2>
                 <button
@@ -858,7 +858,7 @@ export default function ProfilePage() {
                 </button>
               </div>
             </div>
-            <div className="p-6">
+            <div className="flex-1 overflow-y-auto p-6 pb-[max(24px,env(safe-area-inset-bottom))]">
               <p className="text-xs text-gray-400 mb-6">Cập nhật lần cuối: tháng 4 năm 2026</p>
 
               <h3 className="text-sm font-bold text-gray-800 mb-2">THU THẬP DỮ LIỆU</h3>
