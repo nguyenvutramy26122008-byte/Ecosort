@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![EcoSort Banner](ecosort-web/public/icon.png)
+<img src="ecosort-web/public/icon.png" alt="EcoSort Logo" width="80" />
 
 **Phân loại rác đúng cách · Bảo vệ môi trường · Xây dựng thói quen xanh**
 
