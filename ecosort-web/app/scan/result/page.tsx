@@ -8,6 +8,7 @@ import ShareButton from '@/components/ui/ShareButton';
 import { useScanStore } from '@/store/scanStore';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
 import { WASTE_COLORS } from '@/constants/wasteCategories';
+import { formatCO2Value, formatTreesValue } from '@/utils/formatters';
 import Link from 'next/link';
 
 export default function ScanResultPage() {
@@ -98,7 +99,12 @@ export default function ScanResultPage() {
             <div className="mx-4 mb-4">
               {(() => {
                 const wasteType = lastResult.waste_type || 'Rác thải';
-                const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan\n#EcoSort #PhanLoaiRac #MoiTruong`;
+                // Use same displayCO2 as MiniImpactCard
+                const displayCO2 = revisitItem?.co2SavedKg ?? stats.totalCO2Saved;
+                const displayTrees = formatTreesValue(displayCO2);
+                const displayCO2Formatted = formatCO2Value(displayCO2);
+                const kmDrivingSaved = (displayCO2 / 0.24).toFixed(1);
+                const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Giảm được: ${displayCO2Formatted} kg CO₂\n🌱 Tương đương ${displayTrees} cây xanh hoặc ${kmDrivingSaved} km lái xe\n#EcoSort #PhanLoaiRac #MoiTruong`;
                 return (
                   <ShareButton
                     shareText={shareText}
