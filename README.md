@@ -24,6 +24,30 @@
 
 ---
 
+## 📲 Cài đặt ứng dụng lên điện thoại (PWA)
+
+> 💡 **EcoSort hoạt động như một app thật** — không cần tải từ App Store hay CH Play!
+
+### 📱 Trên iPhone / iPad (iOS Safari)
+
+1. Mở **Safari** và truy cập [https://eco-sort.netlify.app](https://eco-sort.netlify.app)
+2. Nhấn nút **Chia sẻ** (biểu tượng hộp có mũi tên ↑) ở thanh dưới
+3. Kéo xuống và chọn **"Thêm vào Màn hình chính"** (Add to Home Screen)
+4. Đặt tên **EcoSort** → nhấn **Thêm**
+5. App xuất hiện trên màn hình chính, mở như app thật! ✅
+
+### 🤖 Trên Android (Chrome)
+
+1. Mở **Chrome** và truy cập [https://eco-sort.netlify.app](https://eco-sort.netlify.app)
+2. Nhấn menu **⋮** (3 chấm) ở góc trên phải
+3. Chọn **"Thêm vào màn hình chính"** (Add to Home screen)
+4. Nhấn **Thêm** để xác nhận
+5. App xuất hiện trên màn hình chính! ✅
+
+> **Ưu điểm PWA:** Mở nhanh như app native · Hoạt động offline · Không tốn dung lượng tải về · Luôn cập nhật phiên bản mới nhất tự động
+
+---
+
 ## ✨ Tính năng chính
 
 ### 🔍 Quét & Nhận diện rác
