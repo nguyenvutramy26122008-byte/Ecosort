@@ -35,6 +35,7 @@ export default function ScanPage() {
   const setCameraActive = useScanStore((s) => s.setCameraActive);
   const quickScan = useScanStore((s) => s.quickScan);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
+  const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     // Load scan history from localStorage on mount
@@ -43,9 +44,10 @@ export default function ScanPage() {
 
     // Check if onboarding should be shown (only for new users without scan history)
     if (shouldShowOnboarding()) {
-      router.push('/onboarding');
+      router.replace('/onboarding');
       return;
     }
+    setChecked(true);
 
     return () => {
       const store = useScanStore.getState();
@@ -53,6 +55,17 @@ export default function ScanPage() {
       store.setCameraActive(false);
     };
   }, [router]);
+
+  if (!checked) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-green-50">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-500 text-sm">Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleCapture = async (base64: string, imageUri: string) => {
     const result = await analyzeWaste(base64, imageUri);

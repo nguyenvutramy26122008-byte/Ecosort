@@ -98,27 +98,27 @@ function RSSArticleModal({
             target="_blank"
             rel="noopener noreferrer"
             className="block w-full py-3.5 rounded-full bg-green-500 text-white font-bold text-center mb-3 active:scale-[0.98] transition-transform shadow-md hover:bg-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-            aria-label={`Read more: ${article.title}`}
+            aria-label={`Đọc thêm: ${article.title}`}
           >
-            <span aria-hidden="true">&#x1F4D6;</span> Read full article
+            <span aria-hidden="true">&#x1F4D6;</span> Đọc bài đầy đủ
           </a>
 
           <div className="flex gap-3">
             <button
               onClick={onClose}
-              aria-label="Close article"
+              aria-label="Đóng bài"
               className="flex-1 py-3 rounded-full bg-gray-100 text-gray-700 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
             >
-              Close
+              Đóng
             </button>
             <a
               href={article.link}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              aria-label={`View original: ${article.title}`}
+              aria-label={`Xem bài gốc: ${article.title}`}
             >
-              View original
+              Xem bài gốc
             </a>
           </div>
         </div>
@@ -247,19 +247,17 @@ export default function TinTucPage() {
   const [selectedRSSArticle, setSelectedRSSArticle] = useState<RSSArticle | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const visibleRSSArticles = rssArticles;
-  const hasMoreRSS = hasMore;
-
+  
   return (
     <>
-      <TopBar title="Green news" />
+      <TopBar title="Tin tức" />
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* Offline indicator */}
           {isOffline && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 flex items-center gap-2" role="alert">
               <span aria-hidden="true">&#x1F4F4;</span>
-              <p className="text-sm text-amber-700">You are offline. Showing cached data.</p>
+              <p className="text-sm text-amber-700">Bạn đang offline. Hiển thị dữ liệu đã lưu.</p>
             </div>
           )}
 
@@ -281,9 +279,9 @@ export default function TinTucPage() {
                   <span className="text-xl" aria-hidden="true">&#x1F32C;&#xFE0F;</span>
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-gray-500">Air quality - Hai Phong</p>
+                  <p className="text-sm text-gray-500">Chất lượng không khí - Hải Phòng</p>
                   <p className="text-xs text-gray-400">
-                    Updated: {new Date(aqi.updatedAt).toLocaleString('vi-VN')}
+                    Cập nhật: {new Date(aqi.updatedAt).toLocaleString('vi-VN')}
                   </p>
                 </div>
               </div>
@@ -293,7 +291,7 @@ export default function TinTucPage() {
                   <span className="px-3 py-1 rounded-full text-sm font-semibold text-white" style={{ backgroundColor: aqi.color }}>
                     {aqi.emoji} {aqi.level}
                   </span>
-                  <p className="text-xs text-gray-400 mt-1">Pollutant: {aqi.dominantPollutant}</p>
+                  <p className="text-xs text-gray-400 mt-1">Chất gây ô nhiễm: {aqi.dominantPollutant}</p>
                 </div>
               </div>
             </div>
@@ -302,7 +300,7 @@ export default function TinTucPage() {
           {/* Green news */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-gray-800">Green news</h3>
+              <h3 className="text-base font-bold text-gray-800">Tin mới nhất</h3>
               <button
                 onClick={refresh}
                 aria-label="Refresh news"
@@ -339,12 +337,12 @@ export default function TinTucPage() {
               ) : filteredArticles.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <p className="text-lg mb-2" aria-hidden="true">&#x1F4ED;</p>
-                  <p>No articles found</p>
+                  <p>Không có bài nào</p>
                 </div>
               ) : (
                 <>
                   <div className="grid grid-cols-2 gap-3">
-                    {visibleRSSArticles.map((article) => (
+                    {rssArticles.map((article) => (
                       <RSSGridCard
                         key={article.id}
                         article={article}
@@ -353,12 +351,12 @@ export default function TinTucPage() {
                     ))}
                   </div>
 
-                  {hasMoreRSS && (
+                  {hasMore && (
                     <button
                       onClick={loadMore}
                       className="w-full py-3 mt-3 text-center text-green-600 font-semibold bg-green-50 rounded-xl active:bg-green-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
                     >
-                      Load more ({filteredArticles.length - visibleRSSArticles.length} articles)
+                      Xem thêm ({filteredArticles.length - rssArticles.length} bài)
                     </button>
                   )}
                 </>

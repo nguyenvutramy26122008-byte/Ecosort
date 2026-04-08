@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useScanStore } from '@/store/scanStore';
-import { getRecentScans, ScanHistoryItem } from '@/services/scanHistoryService';
+import { ScanHistoryItem } from '@/services/scanHistoryService';
 import { WASTE_COLORS, CATEGORY_ICONS } from '@/constants/wasteCategories';
 import { isQuickScanEnabled } from '@/services/settingsService';
 
@@ -18,11 +18,9 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
   const setLastResult = useScanStore((s) => s.setLastResult);
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const setRevisitItem = useScanStore((s) => s.setRevisitItem);
-  const [recentScans, setRecentScans] = useState<ScanHistoryItem[]>([]);
+  const scanHistory = useScanStore((s) => s.scanHistory);
 
   useEffect(() => {
-    const recent = getRecentScans(3);
-    setRecentScans(recent);
     const quickScan = isQuickScanEnabled();
     useScanStore.getState().setQuickScan(quickScan);
   }, []);
@@ -135,11 +133,11 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
       </div>
 
       {/* Recent scans */}
-      {recentScans.length > 0 && (
+      {scanHistory.length > 0 && (
         <div className="mx-4 mb-6">
           <h2 className="text-sm font-semibold text-gray-700 mb-3">Quét gần đây</h2>
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
-            {recentScans.map((item) => (
+            {scanHistory.slice(0, 3).map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleRecentScanClick(item)}
@@ -203,6 +201,7 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
           accept="image/*"
           className="hidden"
           onChange={handleFileChange}
+          aria-label="Chọn ảnh từ thư viện"
         />
       </div>
     </div>

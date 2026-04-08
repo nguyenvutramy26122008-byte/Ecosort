@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
 import WasteResultCard from '@/components/scan/WasteResultCard';
@@ -23,9 +24,25 @@ export default function ScanResultPage() {
     ? scanHistory.some((item) => item.category === lastResult.category)
     : false;
 
-  const handleScanAgain = () => {
-    router.push('/scan');
-  };
+  // Memoized share text for per-item sharing
+  const shareContent = useMemo(() => {
+    if (!lastResult) return null;
+    const wasteType = lastResult.waste_type || 'Rác thải';
+    const displayCO2 = revisitItem?.co2SavedKg ?? stats.totalCO2Saved;
+    const displayTrees = formatTreesValue(displayCO2);
+    const displayCO2Formatted = formatCO2Value(displayCO2);
+    const kmDrivingSaved = (displayCO2 / 0.24).toFixed(1);
+    return (
+      <div className="mx-4 mb-4">
+        <ShareButton
+          shareText={`🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Giảm được: ${displayCO2Formatted} kg CO₂\n🌱 Tương đương ${displayTrees} cây xanh hoặc ${kmDrivingSaved} km lái xe\n#EcoSort #PhanLoaiRac #MoiTruong`}
+          variant="secondary"
+          ariaLabel="Chia sẻ tác động xanh của bạn"
+          className="w-full justify-center"
+        />
+      </div>
+    );
+  }, [lastResult, revisitItem, stats.totalCO2Saved]);
 
   // Not detected or error state
   if (error || !lastResult?.detected) {
@@ -95,27 +112,7 @@ export default function ScanResultPage() {
           <MiniImpactCard />
 
           {/* Share Section */}
-          {lastResult && (
-            <div className="mx-4 mb-4">
-              {(() => {
-                const wasteType = lastResult.waste_type || 'Rác thải';
-                // Use same displayCO2 as MiniImpactCard
-                const displayCO2 = revisitItem?.co2SavedKg ?? stats.totalCO2Saved;
-                const displayTrees = formatTreesValue(displayCO2);
-                const displayCO2Formatted = formatCO2Value(displayCO2);
-                const kmDrivingSaved = (displayCO2 / 0.24).toFixed(1);
-                const shareText = `🌍 EcoSort - Tác động xanh của tôi\nTôi vừa phân loại ${wasteType}!\n🌿 Giảm được: ${displayCO2Formatted} kg CO₂\n🌱 Tương đương ${displayTrees} cây xanh hoặc ${kmDrivingSaved} km lái xe\n#EcoSort #PhanLoaiRac #MoiTruong`;
-                return (
-                  <ShareButton
-                    shareText={shareText}
-                    variant="secondary"
-                    ariaLabel="Chia sẻ tác động xanh của bạn"
-                    className="w-full justify-center"
-                  />
-                );
-              })()}
-            </div>
-          )}
+          {shareContent}
         </div>
 
         {/* Scrollable Content */}

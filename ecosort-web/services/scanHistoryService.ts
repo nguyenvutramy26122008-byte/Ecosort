@@ -136,7 +136,11 @@ export function getItemByWasteType(category: WasteCategory): ScanHistoryItem | u
 }
 
 /**
- * Add a new scan item to history
+ * Add a new scan item to history.
+ *
+ * NOTE: This function only persists to localStorage.
+ * The caller MUST call `useScanStore.getState().addToHistory(item)` to sync Zustand.
+ * Forgetting to call addToHistory() will cause the UI to show stale data.
  */
 export async function addScanItem(
   result: WasteAnalysisResult,

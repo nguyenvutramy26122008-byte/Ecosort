@@ -24,7 +24,7 @@ const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phâ
 Nếu không phát hiện rác hoặc ảnh không rõ, trả về detected: false.`;
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json(

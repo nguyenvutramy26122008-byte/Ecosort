@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
@@ -15,9 +15,10 @@ import { getSettings, saveSettings } from '@/services/settingsService';
 
 type Tab = 'history' | 'points' | 'competitions';
 
-interface MonthlyPoints {
+interface MonthlyStat {
   month: string;
   year: number;
+  monthIndex: number; // 0-11 for sorting
   points: number;
   scans: number;
 }
@@ -45,12 +46,8 @@ const categoryLabels: Record<WasteCategory, string> = {
   bulky: 'Cồng kềnh',
 };
 
-// Monthly points data for Jan/Feb/Mar 2026
-const monthlyPointsData: MonthlyPoints[] = [
-  { month: 'Tháng 1', year: 2026, points: 120, scans: 12 },
-  { month: 'Tháng 2', year: 2026, points: 85, scans: 8 },
-  { month: 'Tháng 3', year: 2026, points: 200, scans: 20 },
-];
+// Computed monthly stats from user's actual scan history
+// Each scan = 10 points, grouped by month
 
 // Contest data for Jan/Feb/Mar 2026 with realistic Vietnamese names
 const contestData: ContestMonth[] = [
@@ -113,6 +110,33 @@ export default function ProfilePage() {
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const totalPoints = scanHistory.length * 10;
   const stats = useGreenImpact();
+
+  // Compute monthly stats from actual scan history
+  const monthlyStats = useMemo((): MonthlyStat[] => {
+    const groups: Record<string, { points: number; scans: number }> = {};
+    scanHistory.forEach((item) => {
+      const date = new Date(item.timestamp);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      if (!groups[key]) {
+        groups[key] = { points: 0, scans: 0 };
+      }
+      groups[key].points += 10;
+      groups[key].scans += 1;
+    });
+    const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+                        'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    return Object.entries(groups)
+      .map(([key, { points, scans }]) => {
+        const [year, monthIndex] = key.split('-').map(Number);
+        return { month: monthNames[monthIndex], year, monthIndex, points, scans };
+      })
+      .sort((a, b) => {
+        if (a.year !== b.year) return b.year - a.year;
+        return b.monthIndex - a.monthIndex;
+      });
+  }, [scanHistory]);
+
+  const maxMonthlyPoints = Math.max(...monthlyStats.map((m) => m.points), 1);
 
   const handleToggleQuickScan = (enabled: boolean) => {
     setQuickScanState(enabled);
@@ -447,56 +471,70 @@ export default function ProfilePage() {
           {activeTab === 'points' && (
             <div id="tabpanel-points" role="tabpanel" aria-labelledby="tab-points">
               <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng</h3>
-              {/* Bar chart */}
-              <div className="bg-white rounded-xl p-4 shadow-sm mb-4">
-                <div className="flex items-end justify-between gap-2 h-40">
-                  {monthlyPointsData.map((item, index) => {
-                    const maxPoints = Math.max(...monthlyPointsData.map(d => d.points));
-                    const heightPercent = (item.points / maxPoints) * 100;
-                    return (
-                      <div key={index} className="flex-1 flex flex-col items-center gap-2">
-                        <div className="w-full flex flex-col items-center">
-                          <span className="text-sm font-bold text-green-600">{item.points}</span>
-                          <div
-                            className="w-full max-w-12 bg-gradient-to-t from-green-500 to-emerald-400 rounded-t-lg transition-all"
-                            style={{ height: `${heightPercent}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-gray-600">{item.month}</span>
-                        <span className="text-[10px] text-gray-400">{item.scans} quét</span>
-                      </div>
-                    );
-                  })}
+              {monthlyStats.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <p className="text-4xl mb-2" aria-hidden="true">\uD83D\uDCB0</p>
+                  <p className="mb-4">Chưa có dữ liệu điểm</p>
+                  <Link
+                    href="/scan"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-green-500 text-white rounded-full font-semibold active:scale-95 transition-transform"
+                  >
+                    Bắt đầu quét để tích điểm
+                  </Link>
                 </div>
-              </div>
-              {/* Monthly breakdown */}
-              <div className="space-y-3">
-                {monthlyPointsData.map((item, index) => (
-                  <div key={index} className="bg-white rounded-xl p-4 shadow-sm">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
-                          \uD83D\uDCB0
-                        </div>
-                        <div>
-                          <p className="font-semibold text-gray-800">{item.month} {item.year}</p>
-                          <p className="text-xs text-gray-500">{item.scans} lần quét</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xl font-bold text-green-600">{item.points}</p>
-                        <p className="text-xs text-gray-400">điểm</p>
-                      </div>
-                    </div>
-                    <div className="w-full bg-gray-100 rounded-full h-2">
-                      <div
-                        className="bg-gradient-to-r from-green-500 to-emerald-400 h-2 rounded-full"
-                        style={{ width: `${(item.points / 220) * 100}%` }}
-                      />
+              ) : (
+                <>
+                  {/* Bar chart */}
+                  <div className="bg-white rounded-xl p-4 shadow-sm mb-4">
+                    <div className="flex items-end justify-between gap-2 h-40">
+                      {monthlyStats.map((item) => {
+                        const heightPercent = (item.points / maxMonthlyPoints) * 100;
+                        return (
+                          <div key={`${item.year}-${item.monthIndex}`} className="flex-1 flex flex-col items-center gap-2">
+                            <div className="w-full flex flex-col items-center">
+                              <span className="text-sm font-bold text-green-600">{item.points}</span>
+                              <div
+                                className="w-full max-w-12 bg-gradient-to-t from-green-500 to-emerald-400 rounded-t-lg transition-all"
+                                style={{ height: `${heightPercent}%`, minHeight: item.points > 0 ? '4px' : '0' }}
+                              />
+                            </div>
+                            <span className="text-xs text-gray-600">{item.month}</span>
+                            <span className="text-[10px] text-gray-400">{item.scans} quét</span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
-              </div>
+                  {/* Monthly breakdown */}
+                  <div className="space-y-3">
+                    {monthlyStats.map((item) => (
+                      <div key={`${item.year}-${item.monthIndex}`} className="bg-white rounded-xl p-4 shadow-sm">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
+                              \uD83D\uDCB0
+                            </div>
+                            <div>
+                              <p className="font-semibold text-gray-800">{item.month} {item.year}</p>
+                              <p className="text-xs text-gray-500">{item.scans} lần quét</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xl font-bold text-green-600">{item.points}</p>
+                            <p className="text-xs text-gray-400">điểm</p>
+                          </div>
+                        </div>
+                        <div className="w-full bg-gray-100 rounded-full h-2">
+                          <div
+                            className="bg-gradient-to-r from-green-500 to-emerald-400 h-2 rounded-full"
+                            style={{ width: `${(item.points / maxMonthlyPoints) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
 

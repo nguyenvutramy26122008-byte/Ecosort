@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { geminiService, WasteAnalysisResult } from '../services/geminiService';
 import { useScanStore } from '../store/scanStore';
+import { addScanItem } from '../services/scanHistoryService';
 
 interface UseGeminiScanReturn {
   isScanning: boolean;
@@ -35,7 +36,6 @@ export const useGeminiScan = (): UseGeminiScanReturn => {
       // Add to scan history if waste was detected
       if (analysisResult.detected) {
         try {
-          const { addScanItem } = await import('../services/scanHistoryService');
           const savedItem = await addScanItem(analysisResult, uri);
           if (savedItem) {
             useScanStore.getState().addToHistory(savedItem);
