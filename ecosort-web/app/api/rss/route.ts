@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import Parser from 'rss-parser';
 import type { NewsCategory } from '@/services/rssService';
+import { isRecentArticle, isContentMatch, trimDescription, extractImageUrl, type RSSFeedItem } from '@/utils/rssHelpers';
 
 const parser = new Parser({
   timeout: 10000,
@@ -30,20 +31,6 @@ interface RSSArticleServer {
   imageUrl?: string;
 }
 
-interface RSSFeedItem {
-  title?: string;
-  contentSnippet?: string;
-  content?: string;
-  link?: string;
-  pubDate?: string;
-  isoDate?: string;
-  mediaContent?: { $?: { url?: string } };
-  mediaThumbnail?: { $?: { url?: string } };
-  enclosure?: { url?: string };
-  image?: { url?: string };
-  [key: string]: unknown;
-}
-
 const RSS_SOURCES: RSSSource[] = [
   // === No filter needed (environment-focused) ===
   { name: 'VnExpress', url: 'https://vnexpress.net/rss/khoa-hoc.rss', color: '#E03A3A', category: 'moi-truong' as NewsCategory, filterKeywords: [] },
@@ -62,48 +49,8 @@ const RSS_SOURCES: RSSSource[] = [
   },
 ];
 
-const MAX_ARTICLE_AGE_DAYS = 180; // 6 months
 
-function isRecentArticle(pubDate: string): boolean {
-  try {
-    const articleDate = new Date(pubDate);
-    const now = new Date();
-    const diffDays = (now.getTime() - articleDate.getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= MAX_ARTICLE_AGE_DAYS;
-  } catch {
-    return false;
-  }
-}
 
-function isContentMatch(content: string, keywords: string[]): boolean {
-  const lower = content.toLowerCase();
-  return keywords.some((kw) => lower.includes(kw.toLowerCase()));
-}
-
-function trimDescription(text: string, maxLength = 150): string {
-  if (!text) return '';
-  const cleaned = text.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
-  if (cleaned.length <= maxLength) return cleaned;
-  return cleaned.substring(0, maxLength).trim() + '...';
-}
-
-function extractImageUrl(item: RSSFeedItem): string | undefined {
-  const candidates = [
-    item.mediaContent?.['$']?.url,
-    item.mediaThumbnail?.['$']?.url,
-    item.enclosure?.url,
-    item.image?.url,
-    (() => {
-      const c = (item.content || item.contentSnippet || '') as string;
-      const m = c.match(/<img[^>]+src=["']([^"']+)["']/i);
-      return m?.[1];
-    })(),
-  ];
-  for (const url of candidates) {
-    if (url && typeof url === 'string' && url.startsWith('http')) return url;
-  }
-  return undefined;
-}
 
 export async function GET() {
   const results = await Promise.allSettled(

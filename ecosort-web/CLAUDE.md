@@ -103,3 +103,39 @@ NEXT_PUBLIC_AQICN_API_KEY=
 ```bash
 npm run build  # 15 routes — verify TypeScript compiles clean before deploying
 ```
+
+## Testing
+
+Tests live in `ecosort-web/__tests__/` using **Vitest**.
+
+```bash
+cd ecosort-web
+npm test          # Run all tests (vitest run)
+npm test -- -w    # Watch mode for development
+```
+
+**Running related tests only:**
+```bash
+# After modifying a source file, run only its test
+npm test -- formatters          # Test formatters.test.ts
+npm test -- scanHistoryService # Test scanHistoryService.test.ts
+npm test -- geminiService      # Test geminiService.test.ts
+npm test -- greenImpact        # Test greenImpact.test.ts
+npm test -- rssService         # Test rssService.test.ts
+npm test -- rssHelpers         # Test rssHelpers.test.ts
+npm test -- settingsService    # Test settingsService.test.ts
+```
+
+**When to run tests:**
+- ✅ After modifying any `services/*.ts`, `hooks/*.ts`, or `utils/*.ts` files
+- ✅ Before committing changes that touch core logic
+- ✅ After running `npm run build` to ensure all changes work
+
+**Test coverage:**
+- `formatters.test.ts` — number formatting utilities (weight, CO2, trees, km)
+- `greenImpact.test.ts` — CO2 calculation and impact aggregation
+- `scanHistoryService.test.ts` — localStorage CRUD and CO2 constants
+- `geminiService.test.ts` — JSON parsing, markdown stripping, category normalization
+- `rssService.test.ts` — relative time formatting, news categories
+- `rssHelpers.test.ts` — article filtering, content matching, image extraction
+- `settingsService.test.ts` — app settings localStorage CRUD
