@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/TopBar';
@@ -12,6 +12,9 @@ import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
 import { getSettings, saveSettings } from '@/services/settingsService';
+import { useAuth } from '@/hooks/useAuth';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '@/services/firebaseConfig';
 
 type Tab = 'history' | 'points' | 'competitions';
 
@@ -102,16 +105,33 @@ export default function ProfilePage() {
   const [activeModal, setActiveModal] = useState<'intro' | 'faq' | 'privacy' | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
+  const { user, loginWithGoogle, logout } = useAuth();
+  const [firebasePoints, setFirebasePoints] = useState<number | null>(null);
+
   // Use Zustand store directly for scan history
   const scanHistory = useScanStore((s) => s.scanHistory);
   const setScanHistory = useScanStore((s) => s.setScanHistory);
   const setRevisitItem = useScanStore((s) => s.setRevisitItem);
   const setLastResult = useScanStore((s) => s.setLastResult);
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
-  const totalPoints = scanHistory.length * 10;
+  const localPoints = scanHistory.length * 10;
+  const totalPoints = firebasePoints !== null ? firebasePoints : localPoints;
   const stats = useGreenImpact();
 
-  // Compute monthly stats from actual scan history
+  // Listen to Firestore points
+  useEffect(() => {
+    if (!user) {
+      setFirebasePoints(null);
+      return;
+    }
+    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+      if (docSnap.exists() && docSnap.data().totalPoints !== undefined) {
+        setFirebasePoints(docSnap.data().totalPoints);
+      }
+    });
+    return () => unsub();
+  }, [user]);
+
   const monthlyStats = useMemo((): MonthlyStat[] => {
     const groups: Record<string, { points: number; scans: number }> = {};
     scanHistory.forEach((item) => {
@@ -232,20 +252,43 @@ export default function ProfilePage() {
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* User Info Card */}
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white relative">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-3xl">
-                &#x1F464;
+              <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-3xl overflow-hidden">
+                {user?.photoURL ? (
+                  <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
+                ) : (
+                  '\uD83D\uDC64'
+                )}
               </div>
               <div className="flex-1">
-                <p className="text-lg font-bold">Người dùng EcoSort</p>
-                <p className="text-sm opacity-80">Hải Phòng</p>
+                <p className="text-lg font-bold">{user ? user.displayName : 'Người dùng Ẩn danh'}</p>
+                <p className="text-sm opacity-80">{user ? user.email : 'Chưa đăng nhập'}</p>
               </div>
               <div className="text-right">
                 <p className="text-2xl font-bold">{totalPoints.toLocaleString()}</p>
                 <p className="text-xs opacity-80">điểm</p>
               </div>
             </div>
+            
+            {!user ? (
+              <button 
+                onClick={loginWithGoogle}
+                className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
+              >
+                Đăng nhập với Google
+              </button>
+            ) : (
+              <button 
+                onClick={logout}
+                className="absolute top-4 right-4 p-1 opacity-80 hover:opacity-100 text-white"
+                title="Đăng xuất"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </button>
+            )}
           </div>
 
           {/* Green Impact Card */}

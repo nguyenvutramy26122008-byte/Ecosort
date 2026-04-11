@@ -1,7 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import TopBar from '@/components/layout/TopBar';
+import { useAuth } from '@/hooks/useAuth';
+import { db } from '@/services/firebaseConfig';
+import { collection, query, orderBy, limit, getDocs, doc, onSnapshot } from 'firebase/firestore';
 
 type Tab = 'rewards' | 'leaderboard';
 
@@ -12,19 +15,71 @@ const mockRewards = [
   { id: '3', title: 'Túi vải EcoSort', description: 'Đổi với 500 điểm', points: 500, color: '#8B5CF6' },
 ];
 
-// Mock data for leaderboard
-const mockLeaderboard = [
-  { rank: 1, name: 'Nguyễn Văn An', points: 12500, avatar: '\uD83E\uDD47' },
-  { rank: 2, name: 'Trần Thị Bích', points: 11200, avatar: '\uD83E\uDD48' },
-  { rank: 3, name: 'Lê Văn Cường', points: 10800, avatar: '\uD83E\uDD49' },
-  { rank: 4, name: 'Phạm Thị Dung', points: 9500, avatar: '\uD83D\uDC64' },
-  { rank: 5, name: 'Hoàng Văn Đức', points: 8900, avatar: '\uD83D\uDC64' },
-];
-
-const MOCK_USER_POINTS = 2500;
+interface LeaderboardUser {
+  rank: number;
+  name: string;
+  points: number;
+  avatar: string;
+  uid: string;
+}
 
 export default function RewardsPage() {
   const [activeTab, setActiveTab] = useState<Tab>('rewards');
+  const { user } = useAuth();
+  
+  const [userPoints, setUserPoints] = useState<number>(0);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
+  const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(true);
+
+  // Fetch real points
+  useEffect(() => {
+    if (!user) {
+      setUserPoints(0);
+      return;
+    }
+    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+      if (docSnap.exists() && docSnap.data().totalPoints !== undefined) {
+        setUserPoints(docSnap.data().totalPoints);
+      }
+    });
+    return () => unsub();
+  }, [user]);
+
+  // Fetch leaderboard
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      try {
+        setIsLoadingLeaderboard(true);
+        const usersRef = collection(db, 'users');
+        const q = query(usersRef, orderBy('totalPoints', 'desc'), limit(10));
+        const querySnapshot = await getDocs(q);
+        
+        const fetchedLeaderboard: LeaderboardUser[] = [];
+        let rank = 1;
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          fetchedLeaderboard.push({
+            rank: rank++,
+            name: data.displayName || 'Người dùng ẩn danh',
+            points: data.totalPoints || 0,
+            avatar: data.photoURL || '\uD83D\uDC64',
+            uid: data.uid
+          });
+        });
+        
+        setLeaderboard(fetchedLeaderboard);
+      } catch (error) {
+        console.error("Error fetching leaderboard:", error);
+      } finally {
+        setIsLoadingLeaderboard(false);
+      }
+    };
+    
+    fetchLeaderboard();
+  }, []);
+
+  const userRankIndex = leaderboard.findIndex(u => u.uid === user?.uid);
+  const userRank = userRankIndex !== -1 ? userRankIndex + 1 : 'N/A';
 
   return (
     <>
@@ -65,15 +120,15 @@ export default function RewardsPage() {
               {/* User Points */}
               <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
                 <p className="text-sm opacity-80">Điểm tích lũy của bạn</p>
-                <p className="text-3xl font-bold">{MOCK_USER_POINTS.toLocaleString()} <span className="text-lg">điểm</span></p>
-                <p className="text-xs opacity-80 mt-1">Tương đương voucher 25%</p>
+                <p className="text-3xl font-bold">{userPoints.toLocaleString()} <span className="text-lg">điểm</span></p>
+                <p className="text-xs opacity-80 mt-1">Đổi điểm lấy quà tặng hấp dẫn</p>
               </div>
 
               {/* Rewards List */}
               <h3 className="text-base font-bold text-gray-800 mb-3">Đổi quà</h3>
               <div className="space-y-3">
                 {mockRewards.map((reward) => {
-                  const canRedeem = MOCK_USER_POINTS >= reward.points;
+                  const canRedeem = userPoints >= reward.points;
                   return (
                     <div
                       key={reward.id}
@@ -107,71 +162,113 @@ export default function RewardsPage() {
           ) : (
             /* Leaderboard Section */
             <div id="tabpanel-leaderboard" role="tabpanel" aria-labelledby="tab-leaderboard">
-              {/* Top 3 */}
-              <div className="flex items-end justify-center gap-3 mb-6">
-                {/* 2nd place */}
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-3xl mb-1 mx-auto">
-                    {mockLeaderboard[1].avatar}
+              {isLoadingLeaderboard ? (
+                <div className="text-center py-10 text-gray-500">Đang tải bảng xếp hạng...</div>
+              ) : leaderboard.length === 0 ? (
+                <div className="text-center py-10 text-gray-500">Chưa có dữ liệu.</div>
+              ) : (
+                <>
+                  {/* Top 3 */}
+                  <div className="flex items-end justify-center gap-3 mb-6">
+                    {/* 2nd place */}
+                    {leaderboard[1] && (
+                      <div className="text-center w-1/3">
+                        <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden mb-1 mx-auto">
+                          {leaderboard[1].avatar.startsWith('http') ? (
+                            <img src={leaderboard[1].avatar} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-3xl">{leaderboard[1].avatar}</span>
+                          )}
+                        </div>
+                        <p className="text-sm font-semibold text-gray-700 truncate px-1">{leaderboard[1].name}</p>
+                        <p className="text-xs text-gray-500">{leaderboard[1].points.toLocaleString()} đ</p>
+                      </div>
+                    )}
+                    {/* 1st place */}
+                    {leaderboard[0] && (
+                      <div className="text-center w-1/3">
+                        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center overflow-hidden mb-1 mx-auto shadow-lg p-1">
+                          <div className="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
+                            {leaderboard[0].avatar.startsWith('http') ? (
+                              <img src={leaderboard[0].avatar} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="text-4xl">{leaderboard[0].avatar}</span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-sm font-bold text-gray-800 truncate px-1">{leaderboard[0].name}</p>
+                        <p className="text-xs text-gray-500">{leaderboard[0].points.toLocaleString()} đ</p>
+                      </div>
+                    )}
+                    {/* 3rd place */}
+                    {leaderboard[2] && (
+                      <div className="text-center w-1/3">
+                        <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden mb-1 mx-auto">
+                          {leaderboard[2].avatar.startsWith('http') ? (
+                            <img src={leaderboard[2].avatar} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-3xl">{leaderboard[2].avatar}</span>
+                          )}
+                        </div>
+                        <p className="text-sm font-semibold text-gray-700 truncate px-1">{leaderboard[2].name}</p>
+                        <p className="text-xs text-gray-500">{leaderboard[2].points.toLocaleString()} đ</p>
+                      </div>
+                    )}
                   </div>
-                  <p className="text-sm font-semibold text-gray-700">{mockLeaderboard[1].name}</p>
-                  <p className="text-xs text-gray-500">{mockLeaderboard[1].points.toLocaleString()} đ</p>
-                </div>
-                {/* 1st place */}
-                <div className="text-center">
-                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-4xl mb-1 mx-auto shadow-lg">
-                    {mockLeaderboard[0].avatar}
-                  </div>
-                  <p className="text-sm font-bold text-gray-800">{mockLeaderboard[0].name}</p>
-                  <p className="text-xs text-gray-500">{mockLeaderboard[0].points.toLocaleString()} đ</p>
-                </div>
-                {/* 3rd place */}
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-3xl mb-1 mx-auto">
-                    {mockLeaderboard[2].avatar}
-                  </div>
-                  <p className="text-sm font-semibold text-gray-700">{mockLeaderboard[2].name}</p>
-                  <p className="text-xs text-gray-500">{mockLeaderboard[2].points.toLocaleString()} đ</p>
-                </div>
-              </div>
 
-              {/* Rest of leaderboard */}
-              <h3 className="text-base font-bold text-gray-800 mb-3">Bảng xếp hạng</h3>
-              <div className="space-y-2">
-                {mockLeaderboard.slice(3).map((user) => (
-                  <div
-                    key={user.rank}
-                    className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3"
-                  >
-                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold text-gray-600">
-                      {user.rank}
-                    </div>
-                    <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-                      {user.avatar}
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-semibold text-gray-800">{user.name}</p>
-                    </div>
-                    <p className="font-bold text-green-600">{user.points.toLocaleString()} đ</p>
-                  </div>
-                ))}
-              </div>
+                  {/* Rest of leaderboard */}
+                  {leaderboard.length > 3 && (
+                    <>
+                      <h3 className="text-base font-bold text-gray-800 mb-3">Bảng xếp hạng</h3>
+                      <div className="space-y-2">
+                        {leaderboard.slice(3).map((u) => (
+                          <div
+                            key={u.rank}
+                            className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3"
+                          >
+                            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-sm font-bold text-gray-600">
+                              {u.rank}
+                            </div>
+                            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden text-xl">
+                              {u.avatar.startsWith('http') ? (
+                                <img src={u.avatar} alt="" className="w-full h-full object-cover" />
+                              ) : (
+                                u.avatar
+                              )}
+                            </div>
+                            <div className="flex-1 overflow-hidden">
+                              <p className="font-semibold text-gray-800 truncate">{u.name}</p>
+                            </div>
+                            <p className="font-bold text-green-600">{u.points.toLocaleString()} đ</p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
 
-              {/* User's rank */}
-              <div className="mt-4 bg-green-50 rounded-xl p-4 border border-green-200">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-sm font-bold text-green-600">
-                    12
-                  </div>
-                  <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
-                    &#x1F464;
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-gray-800">Bạn</p>
-                  </div>
-                  <p className="font-bold text-green-600">{MOCK_USER_POINTS.toLocaleString()} đ</p>
-                </div>
-              </div>
+                  {/* User's rank */}
+                  {user && (
+                    <div className="mt-4 bg-green-50 rounded-xl p-4 border border-green-200">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-sm font-bold text-green-600">
+                          {userRank}
+                        </div>
+                        <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden">
+                          {user.photoURL ? (
+                            <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            '\uD83D\uDC64'
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-semibold text-gray-800">Bạn</p>
+                        </div>
+                        <p className="font-bold text-green-600">{userPoints.toLocaleString()} đ</p>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

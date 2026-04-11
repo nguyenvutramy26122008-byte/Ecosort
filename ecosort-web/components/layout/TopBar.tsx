@@ -1,4 +1,7 @@
+'use client';
+
 import Image from 'next/image';
+import { useAuth } from '@/hooks/useAuth';
 
 interface TopBarProps {
   title: string;
@@ -7,6 +10,8 @@ interface TopBarProps {
 }
 
 export default function TopBar({ title, showBack = false, onBack }: TopBarProps) {
+  const { user, loginWithGoogle } = useAuth();
+
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-gray-100">
       <div className="h-14 px-4 flex items-center justify-between">
@@ -27,7 +32,23 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
             <span className="text-lg font-bold text-[#166534]">EcoSort</span>
           </div>
         </div>
-        <h1 className="text-base font-semibold text-gray-700">{title}</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-base font-semibold text-gray-700">{title}</h1>
+          {user ? (
+            <img 
+              src={user.photoURL || '/icon.png'} 
+              alt="User Avatar" 
+              className="w-8 h-8 rounded-full border border-gray-200"
+            />
+          ) : (
+            <button
+              onClick={loginWithGoogle}
+              className="px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-semibold border border-green-200"
+            >
+              Đăng nhập
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

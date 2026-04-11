@@ -1,0 +1,83 @@
+import { useState, useEffect } from 'react';
+import { auth, googleProvider } from '../services/firebaseConfig';
+import { 
+  signInWithPopup, 
+  signOut, 
+  onAuthStateChanged, 
+  User 
+} from 'firebase/auth';
+import { doc, setDoc, getDoc, serverTimestamp, collection, getDocs, limit, query } from 'firebase/firestore';
+import { db } from '../services/firebaseConfig';
+
+export function useAuth() {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      
+      if (currentUser) {
+        // Automatically create or update user profile in Firestore
+        try {
+          const userRef = doc(db, 'users', currentUser.uid);
+          const userSnap = await getDoc(userRef);
+          
+          if (!userSnap.exists()) {
+            // Check if this is the first user
+            const usersRef = collection(db, 'users');
+            const q = query(usersRef, limit(1));
+            const usersSnapshot = await getDocs(q);
+            const isFirstUser = usersSnapshot.empty;
+            
+            await setDoc(userRef, {
+              uid: currentUser.uid,
+              displayName: currentUser.displayName,
+              email: currentUser.email,
+              photoURL: currentUser.photoURL,
+              location: 'Hải Phòng',
+              totalPoints: 0,
+              totalScans: 0,
+              totalCO2Saved: 0,
+              role: isFirstUser ? 'admin' : 'user',
+              createdAt: serverTimestamp(),
+              lastActive: serverTimestamp()
+            });
+          } else {
+            await setDoc(userRef, {
+              lastActive: serverTimestamp()
+            }, { merge: true });
+          }
+        } catch (error) {
+          console.error("Error updating user document:", error);
+        }
+      }
+      setIsLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const loginWithGoogle = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      console.error("Lỗi đăng nhập Google:", error);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Lỗi đăng xuất:", error);
+    }
+  };
+
+  return {
+    user,
+    isLoading,
+    loginWithGoogle,
+    logout
+  };
+}
