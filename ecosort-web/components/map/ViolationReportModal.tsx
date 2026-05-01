@@ -27,6 +27,38 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Self-managed GPS
+  const [gpsLat, setGpsLat] = useState<number>(lat);
+  const [gpsLng, setGpsLng] = useState<number>(lng);
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+
+  const requestGPS = () => {
+    if (!navigator.geolocation) return;
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsLat(pos.coords.latitude);
+        setGpsLng(pos.coords.longitude);
+        setGpsAccuracy(Math.round(pos.coords.accuracy));
+        setGpsLoading(false);
+      },
+      () => { setGpsLoading(false); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  };
+
+  // Request GPS every time modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setGpsLat(lat);
+      setGpsLng(lng);
+      setGpsAccuracy(null);
+      requestGPS();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
   // Cleanup blob URLs on unmount
   useEffect(() => {
     return () => {
@@ -108,8 +140,8 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
         type: violationType,
         description: description.trim(),
         photos,
-        lat,
-        lng,
+        lat: gpsLat,
+        lng: gpsLng,
       });
 
       await addPoints(user.uid, POINTS.VIOLATION_REPORT, 'Báo cáo vi phạm');
@@ -303,10 +335,25 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
                 {/* Location */}
                 <div className="bg-gray-50 rounded-xl p-2.5 flex items-center gap-2">
                   <span className="text-sm">📍</span>
-                  <div>
+                  <div className="flex-1">
                     <p className="text-[10px] text-gray-500">Vị trí báo cáo</p>
-                    <p className="text-xs font-medium text-gray-700">{lat.toFixed(4)}, {lng.toFixed(4)}</p>
+                    <p className="text-xs font-medium text-gray-700">{gpsLat.toFixed(5)}, {gpsLng.toFixed(5)}</p>
+                    {gpsAccuracy !== null && (
+                      <p className={`text-[10px] ${gpsAccuracy > 500 ? 'text-red-500 font-medium' : gpsAccuracy > 100 ? 'text-amber-500' : 'text-green-500'}`}>
+                        {gpsAccuracy > 500 ? '⚠️ ' : gpsAccuracy > 100 ? '⚡ ' : '✅ '}
+                        Độ chính xác: ~{gpsAccuracy}m
+                        {gpsAccuracy > 500 && ' (thấp - hãy bấm Cập nhật)'}
+                      </p>
+                    )}
                   </div>
+                  <button
+                    type="button"
+                    onClick={requestGPS}
+                    disabled={gpsLoading}
+                    className="shrink-0 px-2 py-1 bg-blue-500 text-white text-[10px] rounded-lg active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {gpsLoading ? '...' : '📡 Cập nhật'}
+                  </button>
                 </div>
 
                 {error && (
