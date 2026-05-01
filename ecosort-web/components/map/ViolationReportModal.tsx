@@ -1,10 +1,13 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { createViolation, VIOLATION_TYPES } from '@/services/violationService';
 import { addPoints, POINTS } from '@/services/pointsService';
 import { showPointsToast } from '@/components/ui/PointsToast';
 import { useAuth } from '@/hooks/useAuth';
+
+const MAX_PHOTOS = 3;
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 interface ViolationReportModalProps {
   isOpen: boolean;
@@ -17,40 +20,71 @@ interface ViolationReportModalProps {
 export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCreated }: ViolationReportModalProps) {
   const { user, loginWithGoogle } = useAuth();
   const [step, setStep] = useState<'photo' | 'details' | 'submitting' | 'done'>('photo');
-  const [imageBase64, setImageBase64] = useState<string>('');
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [violationType, setViolationType] = useState<string>(VIOLATION_TYPES[0]);
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!isOpen) return null;
 
-  const handleCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleSelectPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX_W = 800;
-        const MAX_H = 600;
-        let w = img.width;
-        let h = img.height;
-        if (w > MAX_W) { h = h * MAX_W / w; w = MAX_W; }
-        if (h > MAX_H) { w = w * MAX_H / h; h = MAX_H; }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, w, h);
-        const resized = canvas.toDataURL('image/jpeg', 0.6);
-        setImageBase64(resized);
+    const newFiles = Array.from(files);
+    const totalSlots = MAX_PHOTOS - photos.length;
+    const filesToAdd: File[] = [];
+    const newPreviews: string[] = [];
+    const errors: string[] = [];
+
+    for (const file of newFiles.slice(0, totalSlots)) {
+      if (file.size > MAX_FILE_SIZE) {
+        errors.push(`"${file.name}" vượt quá 10MB`);
+        continue;
+      }
+      filesToAdd.push(file);
+      newPreviews.push(URL.createObjectURL(file));
+    }
+
+    if (errors.length > 0) {
+      setError(errors.join(', '));
+    } else {
+      setError('');
+    }
+
+    if (filesToAdd.length > 0) {
+      setPhotos((prev) => [...prev, ...filesToAdd]);
+      setPreviews((prev) => [...prev, ...newPreviews]);
+      if (step === 'photo') {
         setStep('details');
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
+      }
+    }
+
+    // Reset input so same file can be re-selected
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    URL.revokeObjectURL(previews[index]);
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPreviews((prev) => prev.filter((_, i) => i !== index));
+
+    // If no photos left, go back to photo step
+    if (photos.length <= 1) {
+      setStep('photo');
+    }
   };
 
   const handleSubmit = async () => {
@@ -58,8 +92,8 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
       setError('Vui lòng đăng nhập để báo cáo vi phạm');
       return;
     }
-    if (!imageBase64) {
-      setError('Vui lòng chụp ảnh vi phạm');
+    if (photos.length === 0) {
+      setError('Vui lòng chụp ít nhất 1 ảnh');
       return;
     }
 
@@ -73,7 +107,7 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
         userPhoto: user.photoURL || '',
         type: violationType,
         description: description.trim(),
-        imageBase64,
+        photos,
         lat,
         lng,
       });
@@ -94,8 +128,10 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   };
 
   const handleClose = () => {
+    previews.forEach((url) => URL.revokeObjectURL(url));
     setStep('photo');
-    setImageBase64('');
+    setPhotos([]);
+    setPreviews([]);
     setViolationType(VIOLATION_TYPES[0]);
     setDescription('');
     setError('');
@@ -153,14 +189,15 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
                   <span className="text-3xl">📸</span>
                 </div>
                 <h3 className="text-sm font-semibold text-gray-800 mb-1">Chụp ảnh vi phạm</h3>
-                <p className="text-xs text-gray-500 mb-4">Chụp ảnh rõ ràng để báo cáo được xử lý nhanh hơn</p>
+                <p className="text-xs text-gray-500 mb-1">Chụp ảnh rõ ràng để báo cáo được xử lý nhanh hơn</p>
+                <p className="text-[10px] text-gray-400 mb-4">Tối đa 3 ảnh, mỗi ảnh tối đa 10MB</p>
                 
                 <input
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  capture="environment"
-                  onChange={handleCapture}
+                  multiple
+                  onChange={handleSelectPhotos}
                   className="hidden"
                 />
                 <button
@@ -175,18 +212,51 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
             {/* Step 2: Details */}
             {step === 'details' && (
               <div className="space-y-3">
-                {/* Image preview */}
-                {imageBase64 && (
-                  <div className="relative rounded-xl overflow-hidden">
-                    <img src={imageBase64} alt="Vi phạm" className="w-full h-36 object-cover" />
-                    <button 
-                      onClick={() => { setImageBase64(''); setStep('photo'); }}
-                      className="absolute top-2 right-2 w-7 h-7 bg-black/50 rounded-full flex items-center justify-center text-white text-xs"
-                    >
-                      ✕
-                    </button>
+                {/* Photo previews grid */}
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-1.5 block">
+                    Ảnh vi phạm ({photos.length}/{MAX_PHOTOS})
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {previews.map((url, i) => (
+                      <div key={i} className="relative aspect-square rounded-xl overflow-hidden group">
+                        <img src={url} alt={`Ảnh ${i + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          onClick={() => removePhoto(i)}
+                          className="absolute top-1 right-1 w-6 h-6 bg-black/60 rounded-full flex items-center justify-center text-white text-[10px] opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
+                        >
+                          ✕
+                        </button>
+                        {/* Always-visible remove button on mobile */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+                        <button
+                          onClick={() => removePhoto(i)}
+                          className="absolute top-1 right-1 w-6 h-6 bg-black/50 rounded-full flex items-center justify-center text-white text-[10px] sm:hidden"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                    {/* Add more button */}
+                    {photos.length < MAX_PHOTOS && (
+                      <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="aspect-square rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 hover:border-red-400 hover:text-red-400 transition-colors"
+                      >
+                        <span className="text-lg">+</span>
+                        <span className="text-[10px]">Thêm ảnh</span>
+                      </button>
+                    )}
                   </div>
-                )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleSelectPhotos}
+                    className="hidden"
+                  />
+                </div>
 
                 {/* Violation type - compact grid */}
                 <div>
@@ -257,7 +327,8 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
             {step === 'submitting' && (
               <div className="text-center py-10">
                 <div className="w-14 h-14 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                <p className="text-gray-600 font-medium text-sm">Đang gửi báo cáo...</p>
+                <p className="text-gray-600 font-medium text-sm">Đang tải ảnh và gửi báo cáo...</p>
+                <p className="text-xs text-gray-400 mt-1">Vui lòng không đóng cửa sổ</p>
               </div>
             )}
 

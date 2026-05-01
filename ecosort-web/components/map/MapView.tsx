@@ -178,10 +178,11 @@ export default function MapView({ center, userLocation, violations, collectionPo
         >
           <Popup maxWidth={280} minWidth={200}>
             <div style={{ padding: 0 }}>
-              {v.imageBase64 && (
+              {(v.photoURLs?.[0] || v.imageBase64) && (
                 <img
-                  src={v.imageBase64}
+                  src={v.photoURLs?.[0] || v.imageBase64}
                   alt={v.type}
+                  loading="lazy"
                   style={{ width: '100%', height: '120px', objectFit: 'cover', borderRadius: '8px', marginBottom: '8px' }}
                 />
               )}

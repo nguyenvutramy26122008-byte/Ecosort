@@ -44,7 +44,7 @@ export interface ViolationData {
   userPhoto: string;
   type: string;
   description: string;
-  imageBase64: string;
+  photoURLs: string[];
   lat: number;
   lng: number;
   address: string;
@@ -207,7 +207,7 @@ export async function getAllViolations(
       userPhoto: d.userPhoto || '',
       type: d.type || '',
       description: d.description || '',
-      imageBase64: d.imageBase64 || '',
+      photoURLs: d.photoURLs || (d.imageBase64 ? [d.imageBase64] : []),
       lat: d.lat || 0,
       lng: d.lng || 0,
       address: d.address || '',

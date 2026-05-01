@@ -278,12 +278,20 @@ export default function AdminViolationsPage() {
                       onClick={() => setDetailViolation(v)}
                     >
                       <td className="px-6 py-4">
-                        {v.imageBase64 ? (
-                          <img
-                            src={v.imageBase64}
-                            alt="Vi phạm"
-                            className="w-16 h-16 rounded-xl object-cover"
-                          />
+                        {v.photoURLs.length > 0 ? (
+                          <div className="relative">
+                            <img
+                              src={v.photoURLs[0]}
+                              alt="Vi phạm"
+                              loading="lazy"
+                              className="w-16 h-16 rounded-xl object-cover"
+                            />
+                            {v.photoURLs.length > 1 && (
+                              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
+                                {v.photoURLs.length}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center">
                             <AlertTriangle className="w-6 h-6 text-gray-300" />
@@ -407,12 +415,19 @@ export default function AdminViolationsPage() {
             </div>
 
             <div className="p-6 space-y-4">
-              {detailViolation.imageBase64 && (
-                <img
-                  src={detailViolation.imageBase64}
-                  alt="Ảnh vi phạm"
-                  className="w-full max-h-[400px] object-contain rounded-xl bg-gray-50"
-                />
+              {detailViolation.photoURLs.length > 0 && (
+                <div className={`grid gap-2 ${detailViolation.photoURLs.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                  {detailViolation.photoURLs.map((url, i) => (
+                    <img
+                      key={i}
+                      src={url}
+                      alt={`Ảnh vi phạm ${i + 1}`}
+                      loading="lazy"
+                      className="w-full max-h-[400px] object-contain rounded-xl bg-gray-50 cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => window.open(url, '_blank')}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
