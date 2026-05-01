@@ -14,6 +14,7 @@ const categoryLabels: Record<WasteCategory, string> = {
   hazardous: 'Rác nguy hại',
   electronic: 'Rác điện tử',
   bulky: 'Rác cồng kềnh',
+  medical: 'Rác y tế',
 };
 
 export default function WasteResultCard({ result, imageUri }: WasteResultCardProps) {

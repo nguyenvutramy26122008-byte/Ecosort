@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import MobileContainer from "@/components/layout/MobileContainer";
 import BottomNav from "@/components/layout/BottomNav";
+import PointsToast from "@/components/ui/PointsToast";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -61,6 +62,7 @@ export default function RootLayout({
             </main>
           </div>
           <BottomNav />
+          <PointsToast />
         </MobileContainer>
       </body>
     </html>

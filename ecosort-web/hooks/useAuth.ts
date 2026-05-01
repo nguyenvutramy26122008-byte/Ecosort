@@ -4,6 +4,8 @@ import {
   signInWithPopup, 
   signOut, 
   onAuthStateChanged, 
+  signInAnonymously,
+  linkWithPopup,
   User 
 } from 'firebase/auth';
 import { doc, setDoc, getDoc, serverTimestamp, collection, getDocs, limit, query } from 'firebase/firestore';
@@ -15,10 +17,23 @@ export function useAuth() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      // If no user at all, sign in anonymously
+      if (!currentUser) {
+        try {
+          const cred = await signInAnonymously(auth);
+          setUser(cred.user);
+        } catch (error) {
+          console.error('Anonymous sign-in failed:', error);
+          setUser(null);
+        }
+        setIsLoading(false);
+        return;
+      }
+
       setUser(currentUser);
       
-      if (currentUser) {
-        // Automatically create or update user profile in Firestore
+      // Only create Firestore profile for non-anonymous users
+      if (!currentUser.isAnonymous) {
         try {
           const userRef = doc(db, 'users', currentUser.uid);
           const userSnap = await getDoc(userRef);
@@ -60,6 +75,23 @@ export function useAuth() {
 
   const loginWithGoogle = async () => {
     try {
+      const currentUser = auth.currentUser;
+      // If currently anonymous, link the anonymous account with Google
+      // so we preserve the anonymous userId's data
+      if (currentUser && currentUser.isAnonymous) {
+        try {
+          await linkWithPopup(currentUser, googleProvider);
+          return;
+        } catch (linkError: unknown) {
+          // If linking fails (e.g. account already exists), fall back to regular sign-in
+          const fbError = linkError as { code?: string };
+          if (fbError.code === 'auth/credential-already-in-use') {
+            await signInWithPopup(auth, googleProvider);
+            return;
+          }
+          throw linkError;
+        }
+      }
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
       console.error("Lỗi đăng nhập Google:", error);
@@ -69,6 +101,7 @@ export function useAuth() {
   const logout = async () => {
     try {
       await signOut(auth);
+      // After sign out, onAuthStateChanged will trigger anonymous sign-in
     } catch (error) {
       console.error("Lỗi đăng xuất:", error);
     }
@@ -77,6 +110,7 @@ export function useAuth() {
   return {
     user,
     isLoading,
+    isAnonymous: user?.isAnonymous ?? true,
     loginWithGoogle,
     logout
   };

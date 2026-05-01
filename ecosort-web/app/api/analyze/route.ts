@@ -7,7 +7,7 @@ const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phâ
 {
   "detected": true/false,
   "waste_type": "tên loại rác bằng tiếng Việt",
-  "category": "recyclable|organic|general|hazardous|electronic|bulky",
+  "category": "recyclable|organic|general|hazardous|electronic|bulky|medical",
   "confidence": 0-100,
   "bin_color": "màu thùng rác phù hợp",
   "bin_instruction": "bỏ vào thùng nào, mô tả ngắn",
@@ -20,6 +20,15 @@ const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phâ
   "environmental_impact": "tác động môi trường nếu không xử lý đúng cách",
   "examples": ["ví dụ 1", "ví dụ 2"]
 }
+
+QUY TẮC QUAN TRỌNG VỀ RÁC Y TẾ (category = "medical"):
+- Kim tiêm, ống tiêm, lưỡi dao mổ → medical
+- Bông băng, gạc dính máu/dịch → medical  
+- Găng tay y tế đã sử dụng → medical
+- Que test nhanh (COVID, thai, đường huyết) → medical
+- Thuốc hết hạn, thuốc thừa → medical
+- Ống nghiệm, lọ xét nghiệm → medical
+- KHÔNG phân loại rác y tế vào "general" hay "hazardous"
 
 Nếu không phát hiện rác hoặc ảnh không rõ, trả về detected: false.`;
 

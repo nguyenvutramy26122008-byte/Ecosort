@@ -1,4 +1,4 @@
-export type WasteCategory = 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky';
+export type WasteCategory = 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky' | 'medical';
 
 export interface WasteType {
   id: WasteCategory;
@@ -13,6 +13,7 @@ export interface WasteType {
   commonMistakes: string[];
   specialNotes?: string;
   locations?: string;
+  warningNote?: string;
 }
 
 export const WASTE_COLORS: Record<WasteCategory, string> = {
@@ -22,6 +23,7 @@ export const WASTE_COLORS: Record<WasteCategory, string> = {
   hazardous: '#EF4444',
   electronic: '#F97316',
   bulky: '#8B5CF6',
+  medical: '#BE185D',
 };
 
 export const CATEGORY_ICONS: Record<WasteCategory, string> = {
@@ -31,6 +33,7 @@ export const CATEGORY_ICONS: Record<WasteCategory, string> = {
   hazardous: '\u2622\uFE0F',
   electronic: '\uD83D\uDCF1',
   bulky: '\uD83D\uDD35',
+  medical: '\uD83C\uDFE5',
 };
 
 export const BIN_COLORS: Record<WasteCategory, string> = {
@@ -40,6 +43,7 @@ export const BIN_COLORS: Record<WasteCategory, string> = {
   hazardous: 'Đỏ',
   electronic: 'Cam',
   bulky: 'Tím',
+  medical: 'Vàng y tế',
 };
 
 export const wasteCategories: WasteType[] = [
@@ -78,7 +82,7 @@ export const wasteCategories: WasteType[] = [
       'Bỏ túi nilon vào thùng tái chế (túi nilon không tái chế được)',
       'Để lẫn giấy carbon hay giấy có mực in nhiều',
     ],
-    locations: 'Các điểm thu mua phế liệu tại Hải Phòng: Cảng Đình Vũ, quận Hồng Bàng, các cửa hàng thu mua ve chai trên đường Điện Biên Phủ, Lê Lợi',
+    locations: 'Liên hệ điểm thu mua phế liệu địa phương hoặc dùng tab Bản đồ để tìm điểm gần nhất.',
   },
   {
     id: 'organic',
@@ -116,7 +120,7 @@ export const wasteCategories: WasteType[] = [
     ],
     specialNotes:
       'Mẹo ủ phân tại nhà: Chuẩn bị thùng có lỗ thoát nước, cho rác hữu cơ vào xen kẽ đất, tưới nước ẩm đều, đậy nắp. Sau 2-3 tháng có phân compost dùng được.',
-    locations: 'Có thể ủ phân compost tại nhà hoặc tại các trang trại organic ở Hải Phòng',
+    locations: 'Có thể ủ phân compost tại nhà hoặc mang đến các điểm thu gom rác hữu cơ. Dùng tab Bản đồ để tìm điểm gần nhất.',
   },
   {
     id: 'general',
@@ -152,7 +156,7 @@ export const wasteCategories: WasteType[] = [
       'Bỏ thực phẩm có thể tái chế vào thùng này',
       'Không buộc kín túi rác gây mùi hôi',
     ],
-    locations: 'Xe thu gom rác của thành phố Hải Phòng hoạt động hàng ngày tại các điểm tập kết',
+    locations: 'Xe thu gom rác sinh hoạt hoạt động hàng ngày tại các điểm tập kết. Đặt rác đúng giờ và đúng nơi quy định.',
   },
   {
     id: 'hazardous',
@@ -190,7 +194,7 @@ export const wasteCategories: WasteType[] = [
       'Lưu trữ không đúng cách trong nhà có trẻ em',
     ],
     specialNotes: 'Nguy hiểm nếu xử lý sai: Thủy ngân gây tổn thương não, thận; pin gây ô nhiễm đất 500 năm; hóa chất có thể gây cháy nổ',
-    locations: 'Liên hệ Sở Tài nguyên và Môi trường Hải Phòng: 04.3825.0648 hoặc các điểm thu gom rác nguy hại tại quận Lê Chân, Ngô Quyền',
+    locations: 'Mang đến nhà thuốc hoặc liên hệ Sở Tài nguyên & Môi trường thành phố. Dùng tab Bản đồ để tìm điểm thu gom gần nhất.',
   },
   {
     id: 'electronic',
@@ -226,8 +230,8 @@ export const wasteCategories: WasteType[] = [
       'Tự ý tháo rời thiết bị không có kinh nghiệm',
       'Đốt dây cáp để lấy đồng (tạo khói độc)',
     ],
-    specialNotes: 'Giá trị tái chế: 1 triệu điện thoại chứa 35kg vàng, 350kg bạc, 15kg palladium. Chương trình thu gom: Apple, Samsung, Viettel thường có chương trình đổi máy cũ.',
-    locations: 'Các hãng điện tử (Apple Store, Samsung, Viettel) có chương trình thu hồi; cửa hàng điện tử tại phố Cầu Đất, Hải Phòng',
+    specialNotes: 'Giá trị tái chế: 1 triệu điện thoại chứa 35kg vàng, 350kg bạc, 15kg palladium. Nhiều hãng có chương trình thu đổi máy cũ lấy giảm giá.',
+    locations: 'Mang đến trung tâm bảo hành hoặc cửa hàng điện tử. Một số hãng (Apple, Samsung, Viettel) có chương trình thu đổi máy cũ.',
   },
   {
     id: 'bulky',
@@ -263,8 +267,46 @@ export const wasteCategories: WasteType[] = [
       'Không liên hệ dịch vụ mà để tồn trong nhà',
       'Vứt bình gas chưa rỗng vào thùng rác',
     ],
-    specialNotes: 'Quy định Hải Phòng: Liên hệ UBND phường/xã để đặt lịch thu gom rác cồng kềnh. Không tự ý đặt đồ cũ trước cửa nhà gây cản trở giao thông.',
-    locations: 'Liên hệ UBND các phường Lê Chân, Ngô Quyền, Hồng Bàng để đặt lịch thu gom; các bãi rác tập trung tại huyện Vĩnh Bảo, Cát Hải',
+    specialNotes: 'Liên hệ UBND phường/xã nơi sinh sống để đặt lịch thu gom. Không tự ý đặt đồ cũ trước cửa nhà gây cản trở giao thông.',
+    locations: 'Liên hệ UBND phường/xã nơi sinh sống để đặt lịch thu gom rác cồng kềnh. Đồ còn dùng được nên bán/cho lại qua mạng.',
+  },
+  {
+    id: 'medical',
+    name: 'Rác thải y tế',
+    icon: '🏥',
+    color: '#BE185D',
+    shortDescription: 'Rác từ hoạt động y tế, chăm sóc sức khỏe cần xử lý đặc biệt',
+    examples: [
+      'Kim tiêm đã sử dụng',
+      'Bông băng dính máu/dịch',
+      'Găng tay y tế đã dùng',
+      'Thuốc hết hạn, thuốc thừa',
+      'Que test nhanh (COVID, thai, đường huyết)',
+      'Ống nghiệm, lọ xét nghiệm',
+      'Bỉm/tã dính máu hoặc dịch y tế',
+    ],
+    identification: [
+      'Có nguồn gốc từ hoạt động y tế, khám chữa bệnh',
+      'Có dính máu, dịch cơ thể hoặc hóa chất y tế',
+      'Vật sắc nhọn (kim tiêm, lưỡi dao mổ)',
+      'Có nguy cơ lây nhiễm bệnh nếu xử lý sai',
+    ],
+    handlingSteps: [
+      'KHÔNG bỏ vào thùng rác sinh hoạt thông thường',
+      'Kim tiêm phải đựng trong hộp cứng chống xuyên thủng (chai nhựa dày)',
+      'Bông băng dính máu cho vào túi riêng, buộc kín',
+      'Mang đến cơ sở y tế gần nhất hoặc điểm thu gom rác y tế',
+    ],
+    benefits: 'Xử lý đúng cách ngăn lây nhiễm HIV, viêm gan B/C; bảo vệ công nhân thu gom rác; ngăn ô nhiễm môi trường bởi hóa chất y tế',
+    commonMistakes: [
+      'Vứt kim tiêm vào thùng rác thông thường (gây thương tích cho người thu gom)',
+      'Đổ thuốc hết hạn vào bồn cầu/cống rãnh',
+      'Bỏ chung rác y tế với rác sinh hoạt',
+      'Không đeo găng tay khi xử lý rác y tế',
+    ],
+    specialNotes: 'Cảnh báo: Kim tiêm dính máu có thể truyền HIV, viêm gan B/C. Luôn sử dụng hộp đựng vật sắc nhọn chuyên dụng. Liên hệ trạm y tế phường/xã nếu phát sinh nhiều rác y tế.',
+    locations: 'Mang đến trạm y tế phường/xã, bệnh viện hoặc nhà thuốc gần nhất. Dùng tab Bản đồ để tìm cơ sở y tế gần bạn.',
+    warningNote: '⚠️ Rác y tế có nguy cơ lây nhiễm cao. Luôn đeo găng tay khi xử lý và không để trẻ em tiếp xúc.',
   },
 ];
 

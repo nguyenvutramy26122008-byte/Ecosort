@@ -47,6 +47,7 @@ const categoryLabels: Record<WasteCategory, string> = {
   hazardous: 'Nguy hại',
   electronic: 'Điện tử',
   bulky: 'Cồng kềnh',
+  medical: 'Y tế',
 };
 
 // Computed monthly stats from user's actual scan history

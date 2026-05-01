@@ -10,7 +10,7 @@ export default function WasteTypesPage() {
         <div className="mb-4">
           <h2 className="text-lg font-bold text-gray-800 mb-1">Phân loại rác thải</h2>
           <p className="text-sm text-gray-500">
-            Tìm hiểu 6 loại rác thải và cách xử lý đúng cách
+            Tìm hiểu 7 loại rác thải và cách xử lý đúng cách
           </p>
         </div>
 

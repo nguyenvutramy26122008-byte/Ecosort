@@ -1,7 +1,7 @@
 export interface WasteAnalysisResult {
   detected: boolean;
   waste_type?: string;
-  category?: 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky';
+  category?: 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky' | 'medical';
   confidence?: number;
   bin_color?: string;
   bin_instruction?: string;
@@ -46,7 +46,7 @@ class GeminiService {
         const normalizedCategory = categoryValue.toLowerCase();
 
         // Validate category
-        const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky'];
+        const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky', 'medical'];
         if (!validCategories.includes(normalizedCategory)) {
           // Try to map common variations including Vietnamese diacritical variants
           const categoryMap: Record<string, string> = {
@@ -62,6 +62,8 @@ class GeminiService {
             'electronic': 'electronic',
             'cong kenh': 'bulky',
             'bulky': 'bulky',
+            'y te': 'medical',
+            'medical': 'medical',
           };
           const mapped = categoryMap[normalizedCategory];
           if (mapped) {

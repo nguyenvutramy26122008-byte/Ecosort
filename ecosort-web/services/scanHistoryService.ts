@@ -19,6 +19,7 @@ export const CO2_FACTORS: Record<WasteCategory, number> = {
   hazardous: 0.30,
   electronic: 6.00,
   bulky: 0.24,
+  medical: 1.50,
 };
 
 /**
@@ -32,6 +33,7 @@ export const ESTIMATED_WEIGHTS: Record<WasteCategory, number> = {
   hazardous: 0.2,   // e.g., battery, small item
   electronic: 2.0,   // e.g., phone, small device
   bulky: 15.0,      // e.g., furniture, large item
+  medical: 0.1,     // e.g., syringe, bandage, test kit
 };
 
 export interface ScanHistoryItem {
