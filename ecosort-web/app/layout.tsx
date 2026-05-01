@@ -1,9 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
-import MobileContainer from "@/components/layout/MobileContainer";
-import BottomNav from "@/components/layout/BottomNav";
-import PointsToast from "@/components/ui/PointsToast";
+import ClientLayout from "@/components/layout/ClientLayout";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -55,15 +53,7 @@ export default function RootLayout({
         >
           Chuyển đến nội dung chính
         </a>
-        <MobileContainer>
-          <div className="flex-1 flex flex-col min-h-0">
-            <main id="main-content" className="flex-1 overflow-y-auto pb-20">
-              {children}
-            </main>
-          </div>
-          <BottomNav />
-          <PointsToast />
-        </MobileContainer>
+        <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
   );

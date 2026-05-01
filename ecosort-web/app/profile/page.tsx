@@ -105,7 +105,7 @@ export default function ProfilePage() {
   const [activeModal, setActiveModal] = useState<'intro' | 'faq' | 'privacy' | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
-  const { user, loginWithGoogle, logout } = useAuth();
+  const { user, loginWithGoogle, logout, isAdmin } = useAuth();
   const [firebasePoints, setFirebasePoints] = useState<number | null>(null);
 
   // Use Zustand store directly for scan history
@@ -293,6 +293,27 @@ export default function ProfilePage() {
 
           {/* Green Impact Card */}
           <GreenImpactCard />
+
+          {/* Admin Dashboard Link */}
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-3 bg-gradient-to-r from-gray-900 to-gray-800 rounded-xl p-4 mb-4 text-white hover:from-gray-800 hover:to-gray-700 transition-all active:scale-[0.98]"
+            >
+              <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+                <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-bold">Quản trị hệ thống</p>
+                <p className="text-xs text-gray-400">Truy cập trang Admin Dashboard</p>
+              </div>
+              <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </Link>
+          )}
 
           {/* Settings */}
           <div className="bg-white rounded-xl p-4 mb-4 border border-gray-100">

@@ -9,14 +9,16 @@ import {
 import { doc, setDoc, getDoc, serverTimestamp, collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '../services/firebaseConfig';
 
+export interface AuthUser extends User {
+  role?: 'admin' | 'user';
+}
+
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-
       // Create/update Firestore profile for Google users
       if (currentUser && !currentUser.isAnonymous) {
         try {
@@ -43,16 +45,29 @@ export function useAuth() {
               createdAt: serverTimestamp(),
               lastActive: serverTimestamp()
             });
+
+            // Set user with role
+            const authUser = currentUser as AuthUser;
+            authUser.role = isFirstUser ? 'admin' : 'user';
+            setUser(authUser);
           } else {
             await setDoc(userRef, {
               displayName: currentUser.displayName,
               photoURL: currentUser.photoURL,
               lastActive: serverTimestamp()
             }, { merge: true });
+
+            // Read role from Firestore document
+            const authUser = currentUser as AuthUser;
+            authUser.role = userSnap.data().role || 'user';
+            setUser(authUser);
           }
         } catch (error) {
           console.error("Error updating user document:", error);
+          setUser(currentUser as AuthUser);
         }
+      } else {
+        setUser(currentUser as AuthUser);
       }
       setIsLoading(false);
     });
@@ -80,6 +95,7 @@ export function useAuth() {
     user,
     isLoading,
     isLoggedIn: !!user,
+    isAdmin: user?.role === 'admin',
     loginWithGoogle,
     logout
   };

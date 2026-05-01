@@ -1,339 +1,412 @@
-# Triển khai 6 tính năng mới cho EcoSort
+# Kế hoạch triển khai Admin Dashboard cho EcoSort
 
-## Phân tích codebase hiện tại
+Xây dựng một trang quản trị (Admin Dashboard) chuyên nghiệp, tối ưu cho giao diện Desktop (có cảnh báo hoặc giới hạn hiển thị trên Mobile). Trang này sẽ cho phép admin quản lý toàn bộ hệ thống từ người dùng, dữ liệu quét rác đến các báo cáo vi phạm.
 
-### Trạng thái Firebase
-- **Firebase đã tích hợp**: `firebase@12.12.0` đã cài, `firebaseConfig.ts` đã có (Auth, Firestore, Storage)
-- **Google Auth** đang dùng qua `useAuth.ts` (signInWithPopup)
-- **Chưa có Anonymous Auth** — user request cần thêm Anonymous Auth để mỗi thiết bị có userId duy nhất mà không cần đăng nhập
-- **Chưa có `firestore.rules`** file trong project
+## Quyết định Thiết kế
 
-### Cấu trúc navigation hiện tại (6 tab)
-```
-Scan | Loại rác | Kiến thức | Tin tức | Phần thưởng | Hồ sơ
-```
-
-### Files quan trọng sẽ bị ảnh hưởng
-| File | Vai trò |
-|---|---|
-| [firebaseConfig.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/firebaseConfig.ts) | Firebase init — cần thêm Anonymous Auth |
-| [useAuth.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/hooks/useAuth.ts) | Auth hook — cần hybrid Google + Anonymous |
-| [wasteCategories.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/constants/wasteCategories.ts) | 6 categories — cần thêm `medical` + xóa hardcode |
-| [scanHistoryService.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/scanHistoryService.ts) | Scan logic — cần thêm `medical` factors |
-| [route.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/api/analyze/route.ts) | Gemini prompt — cần thêm `medical` category |
-| [BottomNav.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/components/layout/BottomNav.tsx) | 6 tabs — cần thêm tab "Bản đồ" (7 tabs) |
-| [profile/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/profile/page.tsx) | Profile — cần thêm section "Báo cáo vi phạm" |
-| [waste-types/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/waste-types/page.tsx) | Hiển thị categories — cần update text "7 loại" |
-| [.env.local](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/.env.local) | Env vars — cần thêm Google Maps API key |
-
-> [!IMPORTANT]
-> **Firebase đã có sẵn** — Phần A không cần cài lại `firebase`, chỉ cần mở rộng cấu hình (thêm Anonymous Auth, tạo collections mới, viết rules).
-
-> [!WARNING]
-> **Google Maps API Key** — User cần tự tạo key tại Google Cloud Console và bật Maps JavaScript API + Places API + Geocoding API. Đây là bước thủ công, cần hướng dẫn chi tiết trong README.
-
----
+> [!NOTE]
+> 1. Sử dụng `collectionGroup` query trên Firestore để lấy toàn bộ dữ liệu `scanHistory`.
+> 2. Bỏ qua yêu cầu lưu log hành động của admin để tập trung vào các tính năng chính.
+> 3. Trên giao diện Mobile, hệ thống sẽ chặn không hiển thị Dashboard và đưa ra cảnh báo: **"Vui lòng sử dụng máy tính"** kèm theo hướng dẫn cụ thể cách mở chế độ **"Desktop site"** (Trang web cho máy tính) trên trình duyệt Safari/Chrome.
+> 4. Tất cả query admin **bắt buộc có pagination** (limit 50, cursor-based) để tránh chậm khi data nhiều.
+> 5. Sử dụng `recharts` cho biểu đồ dashboard.
 
 ## Proposed Changes
 
-### Phase 1: Firebase Upgrade (Phần A)
+---
 
-#### [MODIFY] [firebaseConfig.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/firebaseConfig.ts)
-- Giữ nguyên Google Auth hiện tại
-- Thêm import `signInAnonymously` từ `firebase/auth`
-- Export thêm hàm `ensureAuth()` — tự động sign in anonymous nếu chưa có user
+### Phase 1: Cập nhật Firestore Security Rules (BẮT BUỘC ĐẦU TIÊN)
 
-#### [MODIFY] [useAuth.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/hooks/useAuth.ts)
-- Thêm logic: nếu user chưa đăng nhập Google → tự động `signInAnonymously`
-- Giữ nguyên logic `loginWithGoogle` (user có thể nâng cấp từ anonymous → Google)
-- Giữ nguyên first-user admin logic
+#### [MODIFY] `firestore.rules`
 
-#### [NEW] [firestore.rules](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/firestore.rules)
+Thêm helper function để kiểm tra admin role:
+
 ```
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // violations: public read, auth create, owner update upvotes
+
+    // Helper function — kiểm tra admin
+    function isAdmin() {
+      return request.auth != null &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ScanHistory subcollection — admin đọc qua collectionGroup
+    match /users/{userId}/scanHistory/{scanId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // CollectionGroup rule cho admin
+    match /{path=**}/scanHistory/{scanId} {
+      allow read: if isAdmin();
+    }
+
+    // Violations
     match /violations/{violationId} {
       allow read: if true;
       allow create: if request.auth != null;
-      allow update: if request.auth != null 
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']);
+      allow update: if (request.auth != null
+                       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']))
+                    || isAdmin();
+      allow delete: if isAdmin() || resource.data.userId == request.auth.uid;
     }
-    // scanStats: only owner read/write
+
+    // ScanStats
     match /scanStats/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    // users collection (existing) — keep current rules
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /users/{userId}/scanHistory/{scanId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId);
     }
   }
 }
 ```
 
-#### [MODIFY] [.env.local.example](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/.env.local.example)
-- Thêm `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=` với comment hướng dẫn
-
-#### [MODIFY] [.env.local](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/.env.local)
-- Thêm `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=` (giá trị trống, user tự điền)
-
----
-
-### Phase 2: Xóa Hardcode + Thêm Medical (Phần F + B)
-
-#### [MODIFY] [wasteCategories.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/constants/wasteCategories.ts)
-
-**Thay đổi 1 — Thêm type `medical`:**
-```typescript
-export type WasteCategory = 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky' | 'medical';
-```
-
-**Thay đổi 2 — Thêm vào tất cả Record maps:**
-- `WASTE_COLORS.medical = '#BE185D'`
-- `CATEGORY_ICONS.medical = '🏥'` (sử dụng emoji vì pattern hiện tại dùng emoji)
-- `BIN_COLORS.medical = 'Vàng y tế'`
-
-**Thay đổi 3 — Thêm category medical vào mảng `wasteCategories`** (sau `bulky`)
-
-**Thay đổi 4 — Xóa hardcode locations:**
-- `recyclable.locations` → "Liên hệ điểm thu mua phế liệu địa phương hoặc dùng tab Bản đồ để tìm điểm gần nhất"
-- `organic.locations` → giữ nội dung ủ phân tại nhà, xóa địa chỉ cụ thể
-- `general.locations` → "Xe thu gom rác sinh hoạt hoạt động hàng ngày tại các điểm tập kết"
-- `hazardous.locations` → "Mang đến nhà thuốc hoặc liên hệ Sở Tài nguyên & Môi trường thành phố. Dùng tab Bản đồ để tìm điểm gần nhất"
-- `electronic.locations` → "Mang đến trung tâm bảo hành hoặc cửa hàng điện tử. Một số hãng có chương trình thu đổi máy cũ"
-- `bulky.locations` → "Liên hệ UBND phường/xã nơi sinh sống để đặt lịch thu gom rác cồng kềnh"
-- Xóa `bulky.specialNotes` chứa "quy định Hải Phòng" → thay bằng nội dung chung
-
-**Thay đổi 5 — Thêm field `warningNote` vào interface `WasteType`:**
-```typescript
-warningNote?: string;
-```
-
-#### [MODIFY] [scanHistoryService.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/scanHistoryService.ts)
-- `CO2_FACTORS.medical = 1.5`
-- `ESTIMATED_WEIGHTS.medical = 0.1`
-
-#### [MODIFY] [route.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/api/analyze/route.ts)
-- Cập nhật enum: `"category": "recyclable|organic|general|hazardous|electronic|bulky|medical"`
-- Thêm instruction: nhận diện rác y tế → phải trả về `medical`, KHÔNG trả về `general`
-
-#### [MODIFY] [waste-types/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/waste-types/page.tsx)
-- Đổi text "6 loại" → "7 loại"
-
-#### [MODIFY] [profile/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/profile/page.tsx)
-- Thêm `medical: 'Y tế'` vào `categoryLabels`
-
----
-
-### Phase 3: Bản đồ + GPS (Phần C)
-
-#### Cài đặt dependency
+Sau khi sửa rules, deploy:
 ```bash
-npm install @react-google-maps/api
+firebase deploy --only firestore:rules
 ```
-
-#### [MODIFY] [BottomNav.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/components/layout/BottomNav.tsx)
-- Thêm tab `{ href: '/map', label: 'Bản đồ', icon: 'map-pin' }` giữa "Loại rác" và "Kiến thức"
-- Thêm SVG icon `map-pin` vào `icons` map
-- Giảm icon size xuống `18px` và label xuống `text-[9px]` để fit 7 tabs trên mobile
-
-**Thứ tự tabs mới:**
-```
-Scan | Loại rác | Bản đồ | Kiến thức | Tin tức | Phần thưởng | Hồ sơ
-```
-
-#### [NEW] [app/map/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/map/page.tsx)
-**Trang bản đồ chính** (~400-500 dòng):
-
-- **Header tabs filter**: Tất cả (mặc định) | Điểm thu gom (xanh) | Báo cáo vi phạm (đỏ)
-- **Google Maps** component:
-  - Center mặc định: `20.8449, 106.6881` (Hải Phòng)
-  - Zoom: 13
-  - Marker xanh: điểm thu gom (từ Places API nearby search)
-  - Marker đỏ: báo cáo vi phạm (từ Firestore `/violations`)
-  - Marker xanh dương: vị trí người dùng (GPS)
-- **Floating buttons**:
-  - "Vị trí của tôi" → xin quyền GPS → center bản đồ
-  - "Báo cáo vi phạm" (đỏ) → mở ViolationReportModal
-- **InfoWindow** cho markers:
-  - Điểm thu gom: tên, địa chỉ, khoảng cách, nút "Chỉ đường"
-  - Vi phạm: ảnh, loại, mô tả, thời gian, trạng thái, upvote
-
-#### [NEW] [hooks/useGoogleMaps.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/hooks/useGoogleMaps.ts)
-- Hook quản lý Google Maps loading state
-- Cache kết quả Places API 30 phút trong sessionStorage
-- Hàm `searchNearbyPlaces(center, keywords, radius)`
-- Key format: `places_${lat}_${lng}_${type}`
 
 ---
 
-### Phase 4: Báo cáo vi phạm (Phần D)
+### Phase 2: Admin Service
 
-#### [NEW] [services/violationService.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/violationService.ts)
-Functions:
-- `createViolation(data)` — tạo document trong `/violations/{auto-id}`
-- `getViolationsNearby(lat, lng, radiusKm)` — query Firestore theo lat/lng range (simple box query, không dùng geohash phức tạp)
-- `upvoteViolation(id)` — increment upvotes, lưu votedIds trong localStorage
-- `getMyViolations(userId)` — query violations by userId
-- `deleteViolation(id)` — xóa báo cáo của chính user
+#### [NEW] `services/adminService.ts`
 
-#### [NEW] [components/map/ViolationReportModal.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/components/map/ViolationReportModal.tsx)
-Modal form báo cáo vi phạm (~300 dòng):
-- Camera capture + preview
-- Auto GPS location
-- Radio buttons: 6 loại vi phạm
-- Textarea mô tả (max 200 ký tự)
-- Submit: resize ảnh 800x600 q0.6 → base64 → Firestore
-- Toast: "+50 điểm"
+Tất cả functions phải có pagination với cursor-based:
 
-#### [NEW] [components/map/ViolationInfoWindow.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/components/map/ViolationInfoWindow.tsx)
-- Hiển thị chi tiết vi phạm khi click marker đỏ
-- Ảnh thumbnail, loại, mô tả, relative time
-- Badge trạng thái (Mới/Đang xử lý/Đã xử lý)
-- Nút "Tôi cũng thấy" (+1 upvote)
-
-#### [MODIFY] [profile/page.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/app/profile/page.tsx)
-- Thêm section "Báo cáo vi phạm của tôi" trong tab Lịch sử
-- List báo cáo từ `getMyViolations()`
-- Mỗi item có nút xóa (trash icon) + confirm dialog
-
----
-
-### Phase 5: Tích hợp điểm thưởng (Phần E)
-
-#### [NEW] [services/pointsService.ts](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/services/pointsService.ts)
 ```typescript
-// Point values
-const POINTS = {
-  SCAN_SUCCESS: 10,
-  VIOLATION_REPORT: 50,
-  UPVOTE_RECEIVED: 5,
-  VIOLATION_RESOLVED: 30
-};
+import { collectionGroup, query, where, orderBy, limit, startAfter, getDocs, doc, updateDoc, getCountFromServer } from 'firebase/firestore';
 
-addPoints(userId, amount, reason) → update Firestore + localStorage
-getPoints(userId) → number
+const PAGE_SIZE = 50;
+
+interface PaginatedResult<T> {
+  data: T[];
+  lastVisible: any | null;
+  hasMore: boolean;
+}
+
+// Lấy danh sách users có pagination
+export async function getAllUsers(
+  lastVisible?: any,
+  searchEmail?: string
+): Promise<PaginatedResult<UserData>>;
+
+// Cập nhật role
+export async function updateUserRole(
+  userId: string,
+  role: 'user' | 'admin'
+): Promise<void>;
+
+// Lấy violations có pagination + filter
+export async function getAllViolations(
+  status?: 'new' | 'processing' | 'resolved',
+  lastVisible?: any
+): Promise<PaginatedResult<ViolationData>>;
+
+// Cập nhật trạng thái violation
+export async function updateViolationStatus(
+  violationId: string,
+  status: 'new' | 'processing' | 'resolved'
+): Promise<void>;
+
+// Cộng điểm thưởng cho user khi duyệt violation
+export async function awardPointsForViolation(
+  userId: string,
+  points: number
+): Promise<void>;
+
+// Tổng hợp số liệu
+export async function getGlobalStats(): Promise<{
+  totalUsers: number;
+  totalCO2Saved: number;
+  totalPoints: number;
+  totalViolations: number;
+  totalScans: number;
+}>;
+
+// Lấy scans toàn cầu qua collectionGroup
+export async function getAllScans(
+  lastVisible?: any,
+  category?: WasteCategory
+): Promise<PaginatedResult<ScanHistoryItem>>;
+
+// Stats cho biểu đồ dashboard
+export async function getCategoryDistribution(): Promise<{
+  category: WasteCategory;
+  count: number;
+}[]>;
+
+export async function getDailyScanStats(days: number = 7): Promise<{
+  date: string;
+  count: number;
+}[]>;
+
+export async function getUserGrowthStats(months: number = 6): Promise<{
+  month: string;
+  count: number;
+}[]>;
 ```
 
-#### [NEW] [components/ui/PointsToast.tsx](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/components/ui/PointsToast.tsx)
-- Animated toast hiện khi cộng điểm
-- Auto dismiss sau 3s
-- Hiển thị icon + số điểm + lý do
-
-#### Cập nhật điểm trong các flow:
-- `scanHistoryService.ts` → +10 điểm mỗi scan (đã có, giữ nguyên)
-- `violationService.ts` → +50 điểm khi tạo báo cáo
-- `violationService.ts` → +5 điểm khi nhận upvote
-- Map page → hiện mini badge điểm (top right)
-
 ---
 
-### Phase 6: Cập nhật README
+### Phase 3: Admin Layout & Guard
 
-#### [MODIFY] [README.md](file:///c:/Users/ADMIN/Downloads/VIBE%20CODING/Phan-loai-rac-thai/ecosort-web/README.md)
-- Thêm hướng dẫn lấy Firebase config
-- Thêm hướng dẫn lấy Google Maps API key
-- Cập nhật danh sách tính năng (7 categories, bản đồ, báo cáo vi phạm)
-- Thêm hướng dẫn deploy `firestore.rules`
+#### [NEW] `components/auth/AdminGuard.tsx`
 
----
+```typescript
+'use client';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'react-hot-toast'; // hoặc thư viện toast hiện có
 
-## Quyết định đã xác nhận ✅
+export default function AdminGuard({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
-| Câu hỏi | Quyết định |
-|---|---|
-| **Google Maps API Key** | User tự tạo tại Google Cloud Console. Cần bật: Maps JavaScript API + Places API + Geocoding API |
-| **Anonymous Auth** | Dùng hybrid approach: tự động sign in anonymous khi load app → user có thể nâng cấp lên Google Account bất cứ lúc nào |
-| **Places API chi phí** | ✅ Chấp nhận. Google tặng $200/tháng free credit (~6000 lượt tìm kiếm). EcoSort ước tính ~100-150 lượt/tháng → **$0 thực trả**. Caching 30 phút giảm thiểu số lần gọi API. Sẽ đặt quota limit trong GCP Console để đảm bảo không vượt free tier |
+  useEffect(() => {
+    if (!loading) {
+      if (!user) {
+        toast.error('Vui lòng đăng nhập để tiếp tục');
+        router.push('/');
+        return;
+      }
+      if (user.role !== 'admin') {
+        toast.error('Bạn không có quyền truy cập trang này');
+        router.push('/');
+        return;
+      }
+    }
+  }, [user, loading, router]);
 
----
+  if (loading) return <AdminLoadingScreen />;
+  if (!user || user.role !== 'admin') return null;
 
-## Dependency Graph (thứ tự thực hiện)
-
-```mermaid
-graph TD
-    A["Phase 1: Firebase Upgrade<br/>(firebaseConfig, useAuth, firestore.rules)"]
-    F["Phase 2a: Xóa Hardcode<br/>(wasteCategories locations)"]
-    B["Phase 2b: Medical Category<br/>(wasteCategories, route.ts, scanHistory)"]
-    C["Phase 3: Google Maps<br/>(@react-google-maps/api, map page)"]
-    D["Phase 4: Báo cáo vi phạm<br/>(violationService, modal, InfoWindow)"]
-    E["Phase 5: Điểm thưởng<br/>(pointsService, toast)"]
-    R["Phase 6: README update"]
-
-    A --> C
-    A --> D
-    F --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> R
-
-    style A fill:#22C55E,color:white
-    style F fill:#6B7280,color:white
-    style B fill:#BE185D,color:white
-    style C fill:#3B82F6,color:white
-    style D fill:#EF4444,color:white
-    style E fill:#F97316,color:white
-    style R fill:#8B5CF6,color:white
+  return <>{children}</>;
+}
 ```
+
+#### [NEW] `app/admin/layout.tsx`
+
+- Cấu trúc layout: **Sidebar** (menu trái) + **Main Content** (phải)
+- Mobile detect (window.innerWidth < 1024px) → hiển thị warning screen
+- Sidebar có 4 menu items: Tổng quan, Người dùng, Vi phạm, Lịch sử quét
+- Highlight menu đang active
+
+#### [NEW] `components/admin/MobileWarning.tsx`
+
+Màn hình hiển thị trên mobile:
+- Icon laptop lớn
+- Tiêu đề "Vui lòng sử dụng máy tính"
+- Mô tả ngắn về việc dashboard tối ưu cho desktop
+- Hướng dẫn từng bước:
+  - **Safari (iOS)**: Bấm icon "AA" → "Trang web cho máy tính"
+  - **Chrome (Android)**: Menu 3 chấm → tick "Trang web cho máy tính"
+- Nút "Tôi muốn xem trên mobile" (vẫn cho phép truy cập, tự chịu trách nhiệm)
+
+---
+
+### Phase 4: Admin Modules
+
+#### [NEW] `app/admin/page.tsx` (Tổng quan / Dashboard)
+
+**Stats Cards** (4 thẻ):
+- Tổng người dùng
+- Tổng CO₂ tiết kiệm
+- Tổng số báo cáo vi phạm
+- Tổng điểm thưởng đã cấp
+
+**Biểu đồ** (dùng `recharts`):
+- **PieChart**: Phân bố category rác (6 loại với màu chuẩn)
+- **BarChart**: Số lần scan theo 7 ngày gần nhất
+- **LineChart**: Tăng trưởng user theo 6 tháng gần nhất
+
+**Activities Feed**:
+- Danh sách 10 hoạt động mới nhất (scan mới, violation mới, user mới)
+
+#### [NEW] `app/admin/users/page.tsx` (Quản lý người dùng)
+
+**Search Bar** ở đầu trang:
+- Input tìm theo email
+- Dropdown filter theo role (Tất cả / User / Admin)
+
+**Bảng danh sách**:
+- Cột: Avatar, Tên, Email, Tổng điểm, Số scan, Role, Hành động
+- Mỗi row có nút dropdown thay đổi role
+- **Confirm dialog** trước khi đổi role: "Bạn chắc chắn muốn cấp quyền admin cho [tên]?"
+
+**Pagination**:
+- Hiển thị 50 users/page
+- Nút "Tải thêm" ở cuối
+
+**States**:
+- Skeleton loading khi fetch
+- Empty state nếu không có user
+- Error state nếu query fail
+
+#### [NEW] `app/admin/violations/page.tsx` (Quản lý vi phạm)
+
+**Filter Bar**:
+- Tabs theo trạng thái: Tất cả | Mới | Đang xử lý | Đã xử lý
+- Date range picker (tùy chọn)
+
+**Bảng**:
+- Cột: Hình ảnh thumbnail, Người báo cáo, Vị trí (lat,lng + nút mở Google Maps), Loại vi phạm, Mô tả, Thời gian, Trạng thái, Hành động
+
+**Action buttons cho mỗi row**:
+- **Duyệt** (chuyển status `processing` → `resolved`) — kèm option cộng điểm thưởng cho user (mặc định 30đ)
+- **Đang xử lý** (chuyển `new` → `processing`)
+- **Từ chối** (xóa hoặc đánh dấu spam) — có **confirm dialog**
+
+**Detail modal** khi click vào row:
+- Ảnh full size
+- Map preview với marker
+- Lịch sử update status
+- Form ghi chú admin (tùy chọn)
+
+#### [NEW] `app/admin/scans/page.tsx` (Quản lý lịch sử quét)
+
+Mục đích: Kiểm tra độ chính xác AI, debug khi user báo lỗi
+
+**Filter Bar**:
+- Filter theo category (6 loại)
+- Filter theo độ tin cậy (confidence < 70% — có thể AI sai)
+
+**Bảng**:
+- Cột: Thumbnail, User, Loại rác AI nhận diện, Category, Confidence, CO₂, Thời gian
+- Pagination 50 items/page
+
+**Sort options**:
+- Mới nhất (mặc định)
+- Confidence thấp nhất (để admin review)
+
+---
+
+### Phase 5: Cập nhật Sidebar Navigation cho Admin
+
+#### [NEW] `components/admin/AdminSidebar.tsx`
+
+Menu items với SVG icons từ `lucide-react`:
+- LayoutDashboard → Tổng quan (`/admin`)
+- Users → Người dùng (`/admin/users`)
+- AlertTriangle → Vi phạm (`/admin/violations`)
+- Recycle → Lịch sử quét (`/admin/scans`)
+- ChevronLeft → Quay lại app chính (`/`)
+
+Active state: highlight bằng background màu primary
+
+---
+
+### Phase 6: Cập nhật Profile để hiển thị link Admin
+
+#### [MODIFY] `app/profile/page.tsx`
+
+Nếu `user.role === 'admin'`:
+- Thêm card "🛡 Quản trị hệ thống" ngay dưới Green Impact Score
+- Click → navigate `/admin`
 
 ---
 
 ## Tổng hợp Files
 
-### Files mới (7 files)
+### Files mới (10 files)
 | # | File | Mô tả |
 |---|---|---|
-| 1 | `firestore.rules` | Firestore Security Rules |
-| 2 | `app/map/page.tsx` | Trang bản đồ Google Maps |
-| 3 | `hooks/useGoogleMaps.ts` | Hook quản lý Google Maps + Places cache |
-| 4 | `services/violationService.ts` | CRUD báo cáo vi phạm trên Firestore |
-| 5 | `services/pointsService.ts` | Quản lý điểm thưởng |
-| 6 | `components/map/ViolationReportModal.tsx` | Modal báo cáo vi phạm |
-| 7 | `components/map/ViolationInfoWindow.tsx` | InfoWindow hiển thị vi phạm |
-| 8 | `components/ui/PointsToast.tsx` | Toast animation cộng điểm |
+| 1 | `services/adminService.ts` | Admin queries với pagination |
+| 2 | `components/auth/AdminGuard.tsx` | Route guard cho admin |
+| 3 | `app/admin/layout.tsx` | Layout với sidebar |
+| 4 | `components/admin/MobileWarning.tsx` | Warning screen cho mobile |
+| 5 | `components/admin/AdminSidebar.tsx` | Sidebar navigation |
+| 6 | `app/admin/page.tsx` | Trang tổng quan + charts |
+| 7 | `app/admin/users/page.tsx` | Quản lý users |
+| 8 | `app/admin/violations/page.tsx` | Quản lý vi phạm |
+| 9 | `app/admin/scans/page.tsx` | Quản lý lịch sử scan |
+| 10 | `components/admin/ConfirmDialog.tsx` | Reusable confirm dialog |
 
-### Files sửa đổi (11 files)
-| # | File | Thay đổi chính |
+### Files sửa đổi (2 files)
+| # | File | Thay đổi |
 |---|---|---|
-| 1 | `services/firebaseConfig.ts` | Thêm Anonymous Auth |
-| 2 | `hooks/useAuth.ts` | Hybrid Google + Anonymous |
-| 3 | `constants/wasteCategories.ts` | +medical, xóa hardcode |
-| 4 | `services/scanHistoryService.ts` | +medical factors |
-| 5 | `app/api/analyze/route.ts` | +medical trong Gemini prompt |
-| 6 | `components/layout/BottomNav.tsx` | +tab Bản đồ (7 tabs) |
-| 7 | `app/waste-types/page.tsx` | "7 loại" thay "6 loại" |
-| 8 | `app/profile/page.tsx` | +medical label, +violation section |
-| 9 | `.env.local` | +Google Maps API key |
-| 10 | `.env.local.example` | +Google Maps API key placeholder |
-| 11 | `README.md` | +hướng dẫn setup keys |
+| 1 | `firestore.rules` | Thêm `isAdmin()` helper + collectionGroup rule |
+| 2 | `app/profile/page.tsx` | Thêm card link admin nếu user là admin |
+
+### Dependencies cần cài
+```bash
+npm install recharts
+# react-hot-toast nếu chưa có
+```
 
 ---
 
 ## Verification Plan
 
-### Automated Tests
-```bash
-# 1. TypeScript build — phải pass không lỗi
-npm run build
-
-# 2. Existing tests vẫn pass
-npm run test
-```
-
 ### Manual Verification
-1. **Medical category**: Mở trang `/waste-types` → xác nhận hiển thị 7 loại, bao gồm "Rác thải y tế"
-2. **Bản đồ**: Mở tab "Bản đồ" → bản đồ Hải Phòng hiển thị → bấm "Vị trí của tôi" → GPS hoạt động
-3. **Báo cáo vi phạm**: Bấm "Báo cáo vi phạm" → chụp ảnh → chọn loại → submit → marker đỏ xuất hiện
-4. **Điểm**: Sau khi scan hoặc báo cáo → toast hiện "+X điểm" → Profile hiển thị đúng tổng điểm
-5. **7 tabs**: BottomNav hiển thị đủ 7 tab trên màn hình 360px không bị tràn
+
+**Setup ban đầu:**
+1. Deploy firestore rules: `firebase deploy --only firestore:rules`
+2. Set user đầu tiên thành admin trong Firebase Console (Firestore → users/{uid} → role = "admin")
+3. Cài recharts: `npm install recharts`
+
+**Test flow chính:**
+1. ✅ Đăng nhập tài khoản admin → vào Profile thấy card "Quản trị hệ thống"
+2. ✅ Click vào card → vào `/admin` thấy dashboard
+3. ✅ Sidebar chuyển menu mượt mà
+4. ✅ Trang Tổng quan: 4 stats cards có số, 3 biểu đồ recharts hiển thị data
+5. ✅ Trang Users: list user, search theo email hoạt động
+6. ✅ Đổi role user → confirm dialog hiện → confirm → reload thấy role đã đổi
+7. ✅ Trang Violations: filter theo trạng thái, bấm "Duyệt" → cộng điểm cho user
+8. ✅ Trang Scans: filter theo category và confidence
+9. ✅ Pagination "Tải thêm" hoạt động đúng
+
+**Test bảo mật:**
+1. ✅ User thường truy cập `/admin` → toast "Không có quyền" → redirect về `/`
+2. ✅ Chưa đăng nhập truy cập `/admin` → toast → redirect về `/`
+3. ✅ User thường mở DevTools console gọi `getAllUsers()` → bị Firestore reject
+
+**Test mobile:**
+1. ✅ Mở `/admin` trên iPhone Safari → hiện MobileWarning
+2. ✅ Hướng dẫn "Trang web cho máy tính" rõ ràng
+3. ✅ Bấm "Vẫn xem trên mobile" → vẫn truy cập được
+
+**Test edge cases:**
+1. ✅ Admin có 0 user/violation → empty state hiển thị thân thiện
+2. ✅ Mất mạng giữa lúc fetch → error state có nút "Thử lại"
+3. ✅ Loading 1000+ users → pagination giới hạn 50 → không chậm
 
 ### Firebase Verification
-- Deploy `firestore.rules` lên Firebase
-- Kiểm tra collection `/violations` có document test
-- Kiểm tra collection `/scanStats` được tạo khi scan
+- Firestore Console: kiểm tra `users/{uid}.role = "admin"`
+- Rules Playground: test với UID của admin và user thường
+- Quota: monitor Firestore reads để tránh vượt free tier khi pagination
+
+---
+
+## Lưu ý quan trọng cho Agent
+
+- **KHÔNG** xóa hoặc thay đổi tính năng người dùng hiện có
+- **KHÔNG** dùng emoji trong UI admin — dùng SVG `lucide-react`
+- **PHẢI** test pagination với data nhiều (tạo 100 users test)
+- **PHẢI** deploy firestore.rules TRƯỚC khi test admin functions
+- **PHẢI** xử lý case `loading` và `user === null` trong AdminGuard
+- Tất cả text UI bằng tiếng Việt có dấu
+- Tuân thủ design system: primary `#22C55E`, border-radius 12-16px
+
+---
+
+## Cải tiến tương lai (giai đoạn 2)
+
+- Export CSV/Excel cho user list, violations, scans
+- Audit log (lưu lịch sử hành động admin)
+- Bulk actions (đổi role nhiều user cùng lúc)
+- Email notification khi có violation mới
+- Real-time updates với Firestore onSnapshot
