@@ -60,11 +60,11 @@ const contestData: ContestMonth[] = [
     year: 2026,
     status: 'completed',
     contestants: [
-      { rank: 1, name: 'Nguyễn Minh Anh', points: 380, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
-      { rank: 2, name: 'Trần Đức Khôi', points: 320, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
-      { rank: 3, name: 'Lê Hoàng Sơn', points: 290, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
-      { rank: 4, name: 'Phạm Thị Lan', points: 250, avatar: '\uD83D\uDC69\u200D\uD83C\uDF3E' },
-      { rank: 5, name: 'Bạch Quốc Việt', points: 220, avatar: '\uD83D\uDC68\u200D\uD83D\uDE80' },
+      { rank: 1, name: 'Nguyễn Minh Anh', points: 380, avatar: '👨‍🌾' },
+      { rank: 2, name: 'Trần Đức Khôi', points: 320, avatar: '👨‍💻' },
+      { rank: 3, name: 'Lê Hoàng Sơn', points: 290, avatar: '👨‍🏫' },
+      { rank: 4, name: 'Phạm Thị Lan', points: 250, avatar: '👩‍🌾' },
+      { rank: 5, name: 'Bạch Quốc Việt', points: 220, avatar: '👨‍🚀' },
     ],
   },
   {
@@ -72,11 +72,11 @@ const contestData: ContestMonth[] = [
     year: 2026,
     status: 'completed',
     contestants: [
-      { rank: 1, name: 'Nguyễn Minh Anh', points: 420, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
-      { rank: 2, name: 'Lê Hoàng Sơn', points: 385, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
-      { rank: 3, name: 'Vũ Thị Hương', points: 340, avatar: '\uD83D\uDC69\u200D\uD83C\uDF08' },
-      { rank: 4, name: 'Trần Đức Khôi', points: 310, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
-      { rank: 5, name: 'Đặng Nam Trung', points: 280, avatar: '\uD83D\uDC68\u200D\uD83D\uDE97' },
+      { rank: 1, name: 'Nguyễn Minh Anh', points: 420, avatar: '👨‍🌾' },
+      { rank: 2, name: 'Lê Hoàng Sơn', points: 385, avatar: '👨‍🏫' },
+      { rank: 3, name: 'Vũ Thị Hương', points: 340, avatar: '👩‍🎨' },
+      { rank: 4, name: 'Trần Đức Khôi', points: 310, avatar: '👨‍💻' },
+      { rank: 5, name: 'Đặng Nam Trung', points: 280, avatar: '👨‍🔧' },
     ],
   },
   {
@@ -84,11 +84,11 @@ const contestData: ContestMonth[] = [
     year: 2026,
     status: 'ongoing',
     contestants: [
-      { rank: 1, name: 'Lê Hoàng Sơn', points: 180, avatar: '\uD83D\uDC68\u200D\uD83C\uDFEB' },
-      { rank: 2, name: 'Nguyễn Minh Anh', points: 155, avatar: '\uD83D\uDC68\u200D\uD83C\uDF3E' },
-      { rank: 3, name: 'Phạm Thị Lan', points: 130, avatar: '\uD83D\uDC69\u200D\uD83C\uDF3E' },
-      { rank: 4, name: 'Trần Đức Khôi', points: 110, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBB' },
-      { rank: 5, name: 'Hoàng Văn Minh', points: 95, avatar: '\uD83D\uDC68\u200D\uD83D\uDCBC' },
+      { rank: 1, name: 'Lê Hoàng Sơn', points: 180, avatar: '👨‍🏫' },
+      { rank: 2, name: 'Nguyễn Minh Anh', points: 155, avatar: '👨‍🌾' },
+      { rank: 3, name: 'Phạm Thị Lan', points: 130, avatar: '👩‍🌾' },
+      { rank: 4, name: 'Trần Đức Khôi', points: 110, avatar: '👨‍💻' },
+      { rank: 5, name: 'Hoàng Văn Minh', points: 95, avatar: '👨‍💼' },
     ],
   },
 ];
@@ -259,7 +259,7 @@ export default function ProfilePage() {
                 {user?.photoURL ? (
                   <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  '\uD83D\uDC64'
+                  '👤'
                 )}
               </div>
               <div className="flex-1">
@@ -484,7 +484,7 @@ export default function ProfilePage() {
                           />
                         ) : null}
                         <span className={item.imageDataUrl ? 'hidden' : ''}>
-                          {CATEGORY_ICONS[item.category] || '\uD83D\uDCF7'}
+                          {CATEGORY_ICONS[item.category] || '📷'}
                         </span>
                       </div>
                       <div className="flex-1">
@@ -517,7 +517,7 @@ export default function ProfilePage() {
               <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng</h3>
               {monthlyStats.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  <p className="text-4xl mb-2" aria-hidden="true">\uD83D\uDCB0</p>
+                  <p className="text-4xl mb-2" aria-hidden="true">💰</p>
                   <p className="mb-4">Chưa có dữ liệu điểm</p>
                   <Link
                     href="/scan"
@@ -556,7 +556,7 @@ export default function ProfilePage() {
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
-                              \uD83D\uDCB0
+                              💰
                             </div>
                             <div>
                               <p className="font-semibold text-gray-800">{item.month} {item.year}</p>
@@ -596,7 +596,7 @@ export default function ProfilePage() {
                           contest.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
                           'bg-gray-100 text-gray-600'
                         }`}>
-                          {contest.status === 'completed' ? '\u2705' : contest.status === 'ongoing' ? '\uD83D\uDD25' : '\uD83D\uDCC5'}
+                          {contest.status === 'completed' ? '✅' : contest.status === 'ongoing' ? '🔥' : '📅'}
                         </div>
                         <div>
                           <p className="font-semibold text-gray-800">{contest.month} {contest.year}</p>
@@ -617,7 +617,7 @@ export default function ProfilePage() {
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-lg mb-1">{contest.contestants[1]?.avatar}</span>
                         <div className="w-full bg-gray-200 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '60px' }}>
-                          <span className="text-lg">\uD83E\uDD48</span>
+                          <span className="text-lg">🥈</span>
                           <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
                             {contest.contestants[1]?.name.split(' ').pop()}
                           </span>
@@ -628,7 +628,7 @@ export default function ProfilePage() {
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-xl mb-1">{contest.contestants[0]?.avatar}</span>
                         <div className="w-full bg-yellow-400 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '80px' }}>
-                          <span className="text-2xl">\uD83E\uDD47</span>
+                          <span className="text-2xl">🥇</span>
                           <span className="text-xs font-bold text-yellow-900 truncate w-full text-center px-1">
                             {contest.contestants[0]?.name.split(' ').pop()}
                           </span>
@@ -639,7 +639,7 @@ export default function ProfilePage() {
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-lg mb-1">{contest.contestants[2]?.avatar}</span>
                         <div className="w-full bg-orange-300 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '45px' }}>
-                          <span className="text-lg">\uD83E\uDD49</span>
+                          <span className="text-lg">🥉</span>
                           <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
                             {contest.contestants[2]?.name.split(' ').pop()}
                           </span>

@@ -15,7 +15,7 @@ interface ViolationReportModalProps {
 }
 
 export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCreated }: ViolationReportModalProps) {
-  const { user } = useAuth();
+  const { user, loginWithGoogle } = useAuth();
   const [step, setStep] = useState<'photo' | 'details' | 'submitting' | 'done'>('photo');
   const [imageBase64, setImageBase64] = useState<string>('');
   const [violationType, setViolationType] = useState<string>(VIOLATION_TYPES[0]);
@@ -31,7 +31,6 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
     const reader = new FileReader();
     reader.onload = () => {
-      // Resize image to save storage
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
@@ -79,7 +78,6 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
         lng,
       });
 
-      // Add points for reporting
       await addPoints(user.uid, POINTS.VIOLATION_REPORT, 'Báo cáo vi phạm');
       showPointsToast(POINTS.VIOLATION_REPORT, 'Báo cáo vi phạm');
 
@@ -105,145 +103,171 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[100] flex items-end sm:items-center justify-center" onClick={handleClose}>
+    <div 
+      className="fixed inset-0 bg-black/60 z-[9999] flex items-end justify-center" 
+      onClick={handleClose}
+    >
       <div 
-        className="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto"
+        className="bg-white w-full max-w-lg rounded-t-2xl overflow-hidden"
+        style={{ maxHeight: '85vh' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white rounded-t-2xl border-b border-gray-100 p-4 flex items-center justify-between z-10">
-          <h2 className="text-lg font-bold text-gray-800">📋 Báo cáo vi phạm</h2>
-          <button onClick={handleClose} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
+        <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+          <h2 className="text-base font-bold text-gray-800">📋 Báo cáo vi phạm</h2>
+          <button 
+            onClick={handleClose} 
+            className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-sm"
+          >
             ✕
           </button>
         </div>
 
-        <div className="p-4">
-          {/* Step 1: Photo */}
-          {step === 'photo' && (
-            <div className="text-center py-8">
-              <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-4xl">📸</span>
-              </div>
-              <h3 className="text-base font-semibold text-gray-800 mb-2">Chụp ảnh vi phạm</h3>
-              <p className="text-sm text-gray-500 mb-6">Chụp ảnh rõ ràng để báo cáo được xử lý nhanh hơn</p>
-              
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleCapture}
-                className="hidden"
-              />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full py-3 bg-red-500 text-white rounded-xl font-semibold active:scale-95 transition-transform"
-              >
-                📷 Chụp ảnh / Chọn từ thư viện
-              </button>
-            </div>
-          )}
-
-          {/* Step 2: Details */}
-          {step === 'details' && (
-            <div className="space-y-4">
-              {/* Image preview */}
-              {imageBase64 && (
-                <div className="relative rounded-xl overflow-hidden">
-                  <img src={imageBase64} alt="Vi phạm" className="w-full h-48 object-cover" />
-                  <button 
-                    onClick={() => { setImageBase64(''); setStep('photo'); }}
-                    className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white text-sm"
-                  >
-                    ✕
-                  </button>
+        <div className="overflow-y-auto" style={{ maxHeight: 'calc(85vh - 56px)' }}>
+          <div className="p-4">
+            {/* Not logged in */}
+            {!user && step === 'photo' && (
+              <div className="text-center py-6">
+                <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-3xl">🔒</span>
                 </div>
-              )}
-
-              {/* Violation type */}
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">Loại vi phạm</label>
-                <div className="space-y-2">
-                  {VIOLATION_TYPES.map((type) => (
-                    <label
-                      key={type}
-                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                        violationType === type
-                          ? 'border-red-500 bg-red-50'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="violationType"
-                        value={type}
-                        checked={violationType === type}
-                        onChange={(e) => setViolationType(e.target.value)}
-                        className="accent-red-500"
-                      />
-                      <span className="text-sm text-gray-700">{type}</span>
-                    </label>
-                  ))}
-                </div>
+                <h3 className="text-sm font-semibold text-gray-800 mb-2">Cần đăng nhập</h3>
+                <p className="text-xs text-gray-500 mb-4">Đăng nhập Google để báo cáo vi phạm</p>
+                <button
+                  onClick={loginWithGoogle}
+                  className="px-6 py-2.5 bg-blue-500 text-white rounded-xl font-semibold text-sm active:scale-95 transition-transform"
+                >
+                  Đăng nhập với Google
+                </button>
               </div>
+            )}
 
-              {/* Description */}
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block">
-                  Mô tả thêm <span className="text-gray-400 font-normal">(tùy chọn)</span>
-                </label>
-                <textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value.slice(0, 200))}
-                  placeholder="Mô tả chi tiết tình trạng vi phạm..."
-                  rows={3}
-                  className="w-full p-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-red-500"
+            {/* Step 1: Photo */}
+            {user && step === 'photo' && (
+              <div className="text-center py-4">
+                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-3xl">📸</span>
+                </div>
+                <h3 className="text-sm font-semibold text-gray-800 mb-1">Chụp ảnh vi phạm</h3>
+                <p className="text-xs text-gray-500 mb-4">Chụp ảnh rõ ràng để báo cáo được xử lý nhanh hơn</p>
+                
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleCapture}
+                  className="hidden"
                 />
-                <p className="text-xs text-gray-400 text-right mt-1">{description.length}/200</p>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-2.5 bg-red-500 text-white rounded-xl font-semibold text-sm active:scale-95 transition-transform"
+                >
+                  📷 Chụp ảnh / Chọn từ thư viện
+                </button>
               </div>
+            )}
 
-              {/* Location info */}
-              <div className="bg-gray-50 rounded-xl p-3 flex items-center gap-2">
-                <span className="text-lg">📍</span>
+            {/* Step 2: Details */}
+            {step === 'details' && (
+              <div className="space-y-3">
+                {/* Image preview */}
+                {imageBase64 && (
+                  <div className="relative rounded-xl overflow-hidden">
+                    <img src={imageBase64} alt="Vi phạm" className="w-full h-36 object-cover" />
+                    <button 
+                      onClick={() => { setImageBase64(''); setStep('photo'); }}
+                      className="absolute top-2 right-2 w-7 h-7 bg-black/50 rounded-full flex items-center justify-center text-white text-xs"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
+                {/* Violation type - compact grid */}
                 <div>
-                  <p className="text-xs text-gray-500">Vị trí báo cáo</p>
-                  <p className="text-sm font-medium text-gray-700">{lat.toFixed(4)}, {lng.toFixed(4)}</p>
+                  <label className="text-xs font-semibold text-gray-700 mb-1.5 block">Loại vi phạm</label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {VIOLATION_TYPES.map((type) => (
+                      <label
+                        key={type}
+                        className={`flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition-all text-xs ${
+                          violationType === type
+                            ? 'border-red-500 bg-red-50 font-medium'
+                            : 'border-gray-200'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="violationType"
+                          value={type}
+                          checked={violationType === type}
+                          onChange={(e) => setViolationType(e.target.value)}
+                          className="accent-red-500 w-3 h-3"
+                        />
+                        <span className="text-gray-700 truncate">{type}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
+
+                {/* Description */}
+                <div>
+                  <label className="text-xs font-semibold text-gray-700 mb-1 block">
+                    Mô tả <span className="text-gray-400 font-normal">(tùy chọn)</span>
+                  </label>
+                  <textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value.slice(0, 200))}
+                    placeholder="Mô tả chi tiết..."
+                    rows={2}
+                    className="w-full p-2.5 border border-gray-200 rounded-xl text-xs resize-none focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                  <p className="text-[10px] text-gray-400 text-right">{description.length}/200</p>
+                </div>
+
+                {/* Location */}
+                <div className="bg-gray-50 rounded-xl p-2.5 flex items-center gap-2">
+                  <span className="text-sm">📍</span>
+                  <div>
+                    <p className="text-[10px] text-gray-500">Vị trí báo cáo</p>
+                    <p className="text-xs font-medium text-gray-700">{lat.toFixed(4)}, {lng.toFixed(4)}</p>
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="bg-red-50 text-red-600 p-2.5 rounded-xl text-xs">{error}</div>
+                )}
+
+                {/* Submit */}
+                <button
+                  onClick={handleSubmit}
+                  className="w-full py-2.5 bg-red-500 text-white rounded-xl font-semibold text-sm active:scale-95 transition-transform"
+                >
+                  Gửi báo cáo (+{POINTS.VIOLATION_REPORT} điểm)
+                </button>
               </div>
+            )}
 
-              {error && (
-                <div className="bg-red-50 text-red-600 p-3 rounded-xl text-sm">{error}</div>
-              )}
-
-              {/* Submit */}
-              <button
-                onClick={handleSubmit}
-                className="w-full py-3 bg-red-500 text-white rounded-xl font-semibold active:scale-95 transition-transform"
-              >
-                Gửi báo cáo (+{POINTS.VIOLATION_REPORT} điểm)
-              </button>
-            </div>
-          )}
-
-          {/* Step 3: Submitting */}
-          {step === 'submitting' && (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-gray-600 font-medium">Đang gửi báo cáo...</p>
-            </div>
-          )}
-
-          {/* Step 4: Done */}
-          {step === 'done' && (
-            <div className="text-center py-12">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <span className="text-4xl">✅</span>
+            {/* Step 3: Submitting */}
+            {step === 'submitting' && (
+              <div className="text-center py-10">
+                <div className="w-14 h-14 border-4 border-green-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-gray-600 font-medium text-sm">Đang gửi báo cáo...</p>
               </div>
-              <h3 className="text-lg font-bold text-gray-800 mb-2">Đã gửi thành công!</h3>
-              <p className="text-sm text-gray-500">Cảm ơn bạn đã góp phần bảo vệ môi trường</p>
-            </div>
-          )}
+            )}
+
+            {/* Step 4: Done */}
+            {step === 'done' && (
+              <div className="text-center py-10">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <span className="text-3xl">✅</span>
+                </div>
+                <h3 className="text-base font-bold text-gray-800 mb-1">Đã gửi thành công!</h3>
+                <p className="text-xs text-gray-500">Cảm ơn bạn đã góp phần bảo vệ môi trường</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

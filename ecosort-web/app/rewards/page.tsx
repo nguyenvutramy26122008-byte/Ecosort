@@ -62,7 +62,7 @@ export default function RewardsPage() {
             rank: rank++,
             name: data.displayName || 'Người dùng ẩn danh',
             points: data.totalPoints || 0,
-            avatar: data.photoURL || '\uD83D\uDC64',
+            avatar: data.photoURL || '👤',
             uid: data.uid
           });
         });
@@ -257,7 +257,7 @@ export default function RewardsPage() {
                           {user.photoURL ? (
                             <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
                           ) : (
-                            '\uD83D\uDC64'
+                            '👤'
                           )}
                         </div>
                         <div className="flex-1">
