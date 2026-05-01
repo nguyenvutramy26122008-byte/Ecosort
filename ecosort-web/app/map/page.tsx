@@ -72,9 +72,40 @@ export default function MapPage() {
     }
   }, []);
 
+  // Auto-request GPS location on mount
   useEffect(() => {
-    fetchViolations(mapCenter);
-  }, [fetchViolations, mapCenter]);
+    if (!navigator.geolocation) return;
+    setIsLocating(true);
+    // Get initial position with high accuracy
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+        setUserLocation(loc);
+        setMapCenter(loc);
+        setIsLocating(false);
+        fetchViolations(loc);
+      },
+      (err) => {
+        console.error('GPS error:', err);
+        setIsLocating(false);
+        // Fall back to default center
+        fetchViolations(DEFAULT_CENTER);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+
+    // Watch position for continuous updates
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const loc: [number, number] = [pos.coords.latitude, pos.coords.longitude];
+        setUserLocation(loc);
+      },
+      () => { /* silently ignore watch errors */ },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [fetchViolations]);
 
   const handleLocateMe = useCallback(() => {
     if (!navigator.geolocation) {
@@ -95,7 +126,7 @@ export default function MapPage() {
         alert('Không thể lấy vị trí. Vui lòng bật GPS.');
         setIsLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }, [fetchViolations]);
 

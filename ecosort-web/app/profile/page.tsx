@@ -13,8 +13,15 @@ import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCa
 import Badge from '@/components/ui/Badge';
 import { getSettings, saveSettings } from '@/services/settingsService';
 import { useAuth } from '@/hooks/useAuth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, collection, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
 import { db } from '@/services/firebaseConfig';
+
+interface PointsHistoryItem {
+  amount: number;
+  reason: string;
+  type: string;
+  createdAt: number;
+}
 
 type Tab = 'history' | 'points' | 'competitions';
 
@@ -107,6 +114,7 @@ export default function ProfilePage() {
 
   const { user, loginWithGoogle, logout, isAdmin } = useAuth();
   const [firebasePoints, setFirebasePoints] = useState<number | null>(null);
+  const [pointsHistory, setPointsHistory] = useState<PointsHistoryItem[]>([]);
 
   // Use Zustand store directly for scan history
   const scanHistory = useScanStore((s) => s.scanHistory);
@@ -118,18 +126,35 @@ export default function ProfilePage() {
   const totalPoints = firebasePoints !== null ? firebasePoints : localPoints;
   const stats = useGreenImpact();
 
-  // Listen to Firestore points
+  // Listen to Firestore points + pointsHistory
   useEffect(() => {
     if (!user) {
       setFirebasePoints(null);
+      setPointsHistory([]);
       return;
     }
-    const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
+    const unsub1 = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
       if (docSnap.exists() && docSnap.data().totalPoints !== undefined) {
         setFirebasePoints(docSnap.data().totalPoints);
       }
     });
-    return () => unsub();
+    const historyQuery = query(
+      collection(db, 'users', user.uid, 'pointsHistory'),
+      orderBy('createdAt', 'desc')
+    );
+    const unsub2 = onSnapshot(historyQuery, (snapshot) => {
+      const items: PointsHistoryItem[] = snapshot.docs.map((d) => {
+        const data = d.data();
+        return {
+          amount: data.amount || 0,
+          reason: data.reason || '',
+          type: data.type || '',
+          createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now(),
+        };
+      });
+      setPointsHistory(items);
+    });
+    return () => { unsub1(); unsub2(); };
   }, [user]);
 
   const monthlyStats = useMemo((): MonthlyStat[] => {
@@ -252,7 +277,7 @@ export default function ProfilePage() {
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* User Info Card */}
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white relative">
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-3xl overflow-hidden">
                 {user?.photoURL ? (
@@ -261,11 +286,11 @@ export default function ProfilePage() {
                   '👤'
                 )}
               </div>
-              <div className="flex-1">
-                <p className="text-lg font-bold">{user ? user.displayName : 'Người dùng Ẩn danh'}</p>
-                <p className="text-sm opacity-80">{user ? user.email : 'Chưa đăng nhập'}</p>
+              <div className="flex-1 min-w-0">
+                <p className="text-lg font-bold truncate">{user ? user.displayName : 'Người dùng Ẩn danh'}</p>
+                <p className="text-sm opacity-80 truncate">{user ? user.email : 'Chưa đăng nhập'}</p>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <p className="text-2xl font-bold">{totalPoints.toLocaleString()}</p>
                 <p className="text-xs opacity-80">điểm</p>
               </div>
@@ -281,12 +306,12 @@ export default function ProfilePage() {
             ) : (
               <button 
                 onClick={logout}
-                className="absolute top-4 right-4 p-1 opacity-80 hover:opacity-100 text-white"
-                title="Đăng xuất"
+                className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium transition-colors active:scale-95"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
+                Đăng xuất
               </button>
             )}
           </div>
@@ -534,8 +559,31 @@ export default function ProfilePage() {
           {/* Points History Tab */}
           {activeTab === 'points' && (
             <div id="tabpanel-points" role="tabpanel" aria-labelledby="tab-points">
-              <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng</h3>
-              {monthlyStats.length === 0 ? (
+              {/* Firestore Points History (violation rewards etc.) */}
+              {pointsHistory.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-base font-bold text-gray-800 mb-3">Lịch sử điểm thưởng</h3>
+                  <div className="space-y-2">
+                    {pointsHistory.map((item, i) => (
+                      <div key={i} className="bg-white rounded-xl p-3 shadow-sm flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
+                          {item.type === 'violation_resolved' ? '🏆' : '🎁'}
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-800">{item.reason}</p>
+                          <p className="text-xs text-gray-400">
+                            {new Date(item.createdAt).toLocaleString('vi-VN')}
+                          </p>
+                        </div>
+                        <span className="text-lg font-bold text-green-600">+{item.amount}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng (quét)</h3>
+              {monthlyStats.length === 0 && pointsHistory.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <p className="text-4xl mb-2" aria-hidden="true">💰</p>
                   <p className="mb-4">Chưa có dữ liệu điểm</p>
@@ -546,7 +594,7 @@ export default function ProfilePage() {
                     Bắt đầu quét để tích điểm
                   </Link>
                 </div>
-              ) : (
+              ) : monthlyStats.length === 0 ? null : (
                 <>
                   {/* Bar chart */}
                   <div className="bg-white rounded-xl p-4 shadow-sm mb-4">

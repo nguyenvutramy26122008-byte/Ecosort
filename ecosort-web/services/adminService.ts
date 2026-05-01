@@ -12,7 +12,9 @@ import {
   doc,
   updateDoc,
   deleteDoc,
+  addDoc,
   increment,
+  serverTimestamp,
   Timestamp,
   QueryDocumentSnapshot,
   DocumentData,
@@ -245,6 +247,13 @@ export async function awardPointsForViolation(
   const userRef = doc(db, 'users', userId);
   await updateDoc(userRef, {
     totalPoints: increment(points),
+  });
+  // Record in pointsHistory for the profile Điểm tab
+  await addDoc(collection(db, 'users', userId, 'pointsHistory'), {
+    amount: points,
+    reason: 'Vi phạm được duyệt',
+    type: 'violation_resolved',
+    createdAt: serverTimestamp(),
   });
 }
 

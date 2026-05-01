@@ -50,6 +50,8 @@ export default function AdminViolationsPage() {
 
   // Detail modal
   const [detailViolation, setDetailViolation] = useState<ViolationData | null>(null);
+  // Lightbox for photo preview
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fetchViolations = useCallback(
     async (reset = true) => {
@@ -424,7 +426,7 @@ export default function AdminViolationsPage() {
                       alt={`Ảnh vi phạm ${i + 1}`}
                       loading="lazy"
                       className="w-full max-h-[400px] object-contain rounded-xl bg-gray-50 cursor-pointer hover:opacity-90 transition-opacity"
-                      onClick={() => window.open(url, '_blank')}
+                      onClick={() => setLightboxUrl(url)}
                     />
                   ))}
                 </div>
@@ -495,6 +497,27 @@ export default function AdminViolationsPage() {
         }}
         isLoading={confirmLoading}
       />
+
+      {/* Photo Lightbox */}
+      {lightboxUrl && (
+        <div
+          className="fixed inset-0 z-[99999] bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <button
+            onClick={() => setLightboxUrl(null)}
+            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full text-white transition-colors"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <img
+            src={lightboxUrl}
+            alt="Xem ảnh"
+            className="max-w-full max-h-[90vh] object-contain rounded-lg"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }
