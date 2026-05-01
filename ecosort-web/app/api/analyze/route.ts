@@ -7,7 +7,9 @@ const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phâ
 {
   "detected": true/false,
   "waste_type": "tên loại rác bằng tiếng Việt",
-  "category": "recyclable|organic|general|hazardous|electronic|bulky|medical",
+  "category": "recyclable|organic|general|hazardous|electronic|medical",
+  "is_bulky": true/false,
+  "estimated_size": "small|medium|large",
   "confidence": 0-100,
   "bin_color": "màu thùng rác phù hợp",
   "bin_instruction": "bỏ vào thùng nào, mô tả ngắn",
@@ -21,9 +23,31 @@ const GEMINI_PROMPT = `Bạn là chuyên gia phân loại rác thải. Hãy phâ
   "examples": ["ví dụ 1", "ví dụ 2"]
 }
 
+HƯỚNG DẪN PHÂN LOẠI (6 nhóm chính):
+- recyclable: nhựa, giấy, kim loại, thủy tinh sạch → thùng VÀNG
+- organic: thức ăn thừa, rau củ, lá cây → thùng XANH LÁ
+- general: rác không tái chế và không nguy hại → thùng XÁM/ĐEN
+- hazardous: pin, hóa chất, thuốc, bóng đèn → thùng ĐỎ
+- electronic: thiết bị điện tử, dây cáp, sạc → thùng CAM
+- medical: khẩu trang y tế, băng gạc, kim tiêm, vỏ thuốc, găng tay y tế → thùng HỒNG Y TẾ
+
+TRƯỜNG is_bulky:
+- true: vật phẩm có kích thước lớn không vừa thùng rác thông thường (bàn ghế, tủ, sofa, xe đạp, tivi lớn, tủ lạnh, máy giặt)
+- false: vật phẩm kích thước bình thường
+
+TRƯỜNG estimated_size:
+- small: cầm tay được (chai, lon, giấy)
+- medium: vài kg (túi rác, hộp lớn)
+- large: phải 2 người mới di chuyển được
+
+VẬT CỒNG KỀNH vẫn phải có category chính:
+- Tủ lạnh → electronic + is_bulky: true
+- Bàn ghế gỗ → recyclable hoặc general + is_bulky: true
+- Sofa → general + is_bulky: true
+
 QUY TẮC QUAN TRỌNG VỀ RÁC Y TẾ (category = "medical"):
 - Kim tiêm, ống tiêm, lưỡi dao mổ → medical
-- Bông băng, gạc dính máu/dịch → medical  
+- Bông băng, gạc dính máu/dịch → medical
 - Găng tay y tế đã sử dụng → medical
 - Que test nhanh (COVID, thai, đường huyết) → medical
 - Thuốc hết hạn, thuốc thừa → medical

@@ -1,7 +1,9 @@
+import { WasteCategory } from '../constants/wasteCategories';
+
 export interface WasteAnalysisResult {
   detected: boolean;
   waste_type?: string;
-  category?: 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky' | 'medical';
+  category?: WasteCategory;
   confidence?: number;
   bin_color?: string;
   bin_instruction?: string;
@@ -9,6 +11,8 @@ export interface WasteAnalysisResult {
   recycle_tips?: string;
   environmental_impact?: string;
   examples?: string[];
+  is_bulky?: boolean;
+  estimated_size?: 'small' | 'medium' | 'large';
 }
 
 class GeminiService {
@@ -45,8 +49,8 @@ class GeminiService {
         const categoryValue = result.category as string;
         const normalizedCategory = categoryValue.toLowerCase();
 
-        // Validate category
-        const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky', 'medical'];
+        // Validate category — 6 categories only, no 'bulky'
+        const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'medical'];
         if (!validCategories.includes(normalizedCategory)) {
           // Try to map common variations including Vietnamese diacritical variants
           const categoryMap: Record<string, string> = {
@@ -60,19 +64,29 @@ class GeminiService {
             'hazardous': 'hazardous',
             'dien tu': 'electronic',
             'electronic': 'electronic',
-            'cong kenh': 'bulky',
-            'bulky': 'bulky',
+            // Legacy: map old 'bulky' to 'general' + isBulky flag
+            'cong kenh': 'general',
+            'bulky': 'general',
             'y te': 'medical',
             'medical': 'medical',
           };
           const mapped = categoryMap[normalizedCategory];
           if (mapped) {
+            // If old "bulky" category comes in, set isBulky flag
+            if (normalizedCategory === 'cong kenh' || normalizedCategory === 'bulky') {
+              result.is_bulky = true;
+            }
             result.category = mapped as WasteAnalysisResult['category'];
           } else {
             result.category = normalizedCategory as WasteAnalysisResult['category'];
           }
         } else {
           result.category = normalizedCategory as WasteAnalysisResult['category'];
+        }
+
+        // Ensure is_bulky defaults to false
+        if (result.is_bulky === undefined) {
+          result.is_bulky = false;
         }
       }
 

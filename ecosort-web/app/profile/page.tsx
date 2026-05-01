@@ -46,7 +46,6 @@ const categoryLabels: Record<WasteCategory, string> = {
   general: 'Thông thường',
   hazardous: 'Nguy hại',
   electronic: 'Điện tử',
-  bulky: 'Cồng kềnh',
   medical: 'Y tế',
 };
 

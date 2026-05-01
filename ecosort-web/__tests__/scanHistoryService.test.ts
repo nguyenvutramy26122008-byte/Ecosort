@@ -186,7 +186,7 @@ describe('clearScanHistory', () => {
 });
 
 describe('CO2_FACTORS', () => {
-  const allCategories: WasteCategory[] = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky'];
+  const allCategories: WasteCategory[] = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'medical'];
 
   it('has factors for all 6 waste categories', () => {
     allCategories.forEach((cat) => {
@@ -213,7 +213,7 @@ describe('CO2_FACTORS', () => {
 });
 
 describe('ESTIMATED_WEIGHTS', () => {
-  const allCategories: WasteCategory[] = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky'];
+  const allCategories: WasteCategory[] = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'medical'];
 
   it('has weights for all 6 waste categories', () => {
     allCategories.forEach((cat) => {
@@ -228,11 +228,11 @@ describe('ESTIMATED_WEIGHTS', () => {
     });
   });
 
-  it('bulky has heaviest estimated weight', () => {
+  it('electronic has heaviest estimated weight', () => {
     const maxCat = allCategories.reduce((a, b) =>
       ESTIMATED_WEIGHTS[a] > ESTIMATED_WEIGHTS[b] ? a : b
     );
-    expect(maxCat).toBe('bulky');
+    expect(maxCat).toBe('electronic');
   });
 
   it('CO2 saved calculation is weight * factor', () => {

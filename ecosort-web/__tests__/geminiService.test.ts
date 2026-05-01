@@ -83,7 +83,7 @@ describe('GeminiService.parseJsonResponse', () => {
 
   // --- All 6 valid categories ---
 
-  const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'bulky'] as const;
+  const validCategories = ['recyclable', 'organic', 'general', 'hazardous', 'electronic', 'medical'] as const;
   validCategories.forEach((cat) => {
     it(`accepts category "${cat}"`, () => {
       const input = JSON.stringify({
@@ -95,6 +95,18 @@ describe('GeminiService.parseJsonResponse', () => {
       const result = geminiService.parseJsonResponse(input);
       expect(result.category).toBe(cat);
     });
+  });
+
+  it('maps legacy "bulky" category to "general" with is_bulky flag', () => {
+    const input = JSON.stringify({
+      detected: true,
+      waste_type: 'Sofa cũ',
+      category: 'bulky',
+      confidence: 85,
+    });
+    const result = geminiService.parseJsonResponse(input);
+    expect(result.category).toBe('general');
+    expect(result.is_bulky).toBe(true);
   });
 
   // --- Error cases ---

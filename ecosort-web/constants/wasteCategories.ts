@@ -1,4 +1,4 @@
-export type WasteCategory = 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'bulky' | 'medical';
+export type WasteCategory = 'recyclable' | 'organic' | 'general' | 'hazardous' | 'electronic' | 'medical';
 
 export interface WasteType {
   id: WasteCategory;
@@ -17,33 +17,30 @@ export interface WasteType {
 }
 
 export const WASTE_COLORS: Record<WasteCategory, string> = {
-  recyclable: '#3B82F6',
+  recyclable: '#EAB308',
   organic: '#22C55E',
   general: '#6B7280',
   hazardous: '#EF4444',
   electronic: '#F97316',
-  bulky: '#8B5CF6',
   medical: '#BE185D',
 };
 
 export const CATEGORY_ICONS: Record<WasteCategory, string> = {
-  recyclable: '\u267B\uFE0F',
-  organic: '\uD83D\uDFE2',
-  general: '\u26AB',
-  hazardous: '\u2622\uFE0F',
-  electronic: '\uD83D\uDCF1',
-  bulky: '\uD83D\uDD35',
-  medical: '\uD83C\uDFE5',
+  recyclable: '♻️',
+  organic: '🌿',
+  general: '🗑️',
+  hazardous: '⚠️',
+  electronic: '📱',
+  medical: '🏥',
 };
 
 export const BIN_COLORS: Record<WasteCategory, string> = {
-  recyclable: 'Xanh dương',
+  recyclable: 'Vàng',
   organic: 'Xanh lá',
   general: 'Xám/Đen',
   hazardous: 'Đỏ',
   electronic: 'Cam',
-  bulky: 'Tím',
-  medical: 'Vàng y tế',
+  medical: 'Hồng y tế',
 };
 
 export const wasteCategories: WasteType[] = [
@@ -51,7 +48,7 @@ export const wasteCategories: WasteType[] = [
     id: 'recyclable',
     name: 'Rác tái chế',
     icon: '♻️',
-    color: '#3B82F6',
+    color: '#EAB308',
     shortDescription: 'Giấy, nhựa, kim loại, thủy tinh có thể tái chế',
     examples: [
       'Chai nhựa (nước giải khát, dầu ăn)',
@@ -70,12 +67,12 @@ export const wasteCategories: WasteType[] = [
     ],
     handlingSteps: [
       'Làm sạch và để khô trước khi bỏ (xả nước, lau khô)',
-      'Bỏ vào thùng rác màu xanh dương',
+      'Bỏ vào thùng rác màu vàng',
       'Không bỏ chung với rác hữu cơ',
       'Có thể gom lại bán cho cơ sở thu mua phế liệu',
     ],
     benefits:
-      'Tái chế giấy tiết kiệm 17 cây gỗ/tonn; tái chế nhựa giảm 66% năng lượng tiêu thụ; tái chế kim loại giảm 95% khí thải CO2',
+      'Tái chế giấy tiết kiệm 17 cây gỗ/tấn; tái chế nhựa giảm 66% năng lượng tiêu thụ; tái chế kim loại giảm 95% khí thải CO2',
     commonMistakes: [
       'Bỏ hộp nhựa dính thức ăn vào thùng tái chế',
       'Không tháo nắp chai nhựa trước khi bỏ',
@@ -87,7 +84,7 @@ export const wasteCategories: WasteType[] = [
   {
     id: 'organic',
     name: 'Rác hữu cơ',
-    icon: '🟢',
+    icon: '🌿',
     color: '#22C55E',
     shortDescription: 'Thức ăn thừa, rau củ, lá cây có thể ủ phân',
     examples: [
@@ -125,7 +122,7 @@ export const wasteCategories: WasteType[] = [
   {
     id: 'general',
     name: 'Rác thông thường',
-    icon: '⚫',
+    icon: '🗑️',
     color: '#6B7280',
     shortDescription: 'Rác không thể tái chế hoặc tái sử dụng',
     examples: [
@@ -134,7 +131,6 @@ export const wasteCategories: WasteType[] = [
       'Tàn thuốc lá',
       'Hộp xốp bẩn dính thức ăn',
       'Giấy bẩn, khăn giấy đã sử dụng',
-      'Khẩu trang đã dùng',
       'Tro tàn, than củi',
     ],
     identification: [
@@ -161,11 +157,11 @@ export const wasteCategories: WasteType[] = [
   {
     id: 'hazardous',
     name: 'Rác nguy hại',
-    icon: '☢️',
+    icon: '⚠️',
     color: '#EF4444',
     shortDescription: 'Rác chứa hóa chất độc hại cần xử lý đặc biệt',
     examples: [
-      'Pin các loại (pinAA, pinAAA, pin sạc)',
+      'Pin các loại (pin AA, pin AAA, pin sạc)',
       'Ắc quy cũ',
       'Thuốc hết hạn',
       'Hóa chất tẩy rửa (nước Javen, xăng)',
@@ -232,43 +228,6 @@ export const wasteCategories: WasteType[] = [
     ],
     specialNotes: 'Giá trị tái chế: 1 triệu điện thoại chứa 35kg vàng, 350kg bạc, 15kg palladium. Nhiều hãng có chương trình thu đổi máy cũ lấy giảm giá.',
     locations: 'Mang đến trung tâm bảo hành hoặc cửa hàng điện tử. Một số hãng (Apple, Samsung, Viettel) có chương trình thu đổi máy cũ.',
-  },
-  {
-    id: 'bulky',
-    name: 'Rác cồng kềnh',
-    icon: '🔵',
-    color: '#8B5CF6',
-    shortDescription: 'Đồ nội thất và thiết bị kích thước lớn',
-    examples: [
-      'Bàn ghế cũ, bàn làm việc',
-      'Giường ngủ, tủ quần áo',
-      'Sofa, ghế salon',
-      'Xe đạp hỏng không sửa được',
-      'Bình gas rỗng',
-      'Cửa gỗ, khung cửa',
-      'Khung sắt lớn',
-    ],
-    identification: [
-      'Kích thước lớn, không vừa thùng rác thông thường',
-      'Cần 2 người hoặc phương tiện để vận chuyển',
-      'Thường có trọng lượng trên 10kg',
-      'Không thể phân rã hay nén được',
-    ],
-    handlingSteps: [
-      'Liên hệ dịch vụ thu gom rác cồng kềnh của địa phương',
-      'Đặt đúng nơi quy định, không chặn lối đi công cộng',
-      'Đồ còn dùng được: đăng lên mạng cho/bán lại (Facebook, Chợ Tốt)',
-      'Tháo rời nếu có thể để dễ vận chuyển',
-    ],
-    benefits: 'Tái sử dụng đồ còn tốt giảm rác thải; bán đồ cũ có thêm thu nhập; quyên góp từ thiện giúp người có hoàn cảnh khó khăn',
-    commonMistakes: [
-      'Đặt rác cồng kềnh bừa bãi trên vỉa hè',
-      'Tự ý đốt hoặc chôn lấp đồ gỗ',
-      'Không liên hệ dịch vụ mà để tồn trong nhà',
-      'Vứt bình gas chưa rỗng vào thùng rác',
-    ],
-    specialNotes: 'Liên hệ UBND phường/xã nơi sinh sống để đặt lịch thu gom. Không tự ý đặt đồ cũ trước cửa nhà gây cản trở giao thông.',
-    locations: 'Liên hệ UBND phường/xã nơi sinh sống để đặt lịch thu gom rác cồng kềnh. Đồ còn dùng được nên bán/cho lại qua mạng.',
   },
   {
     id: 'medical',

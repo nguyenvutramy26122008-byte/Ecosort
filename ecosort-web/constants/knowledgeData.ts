@@ -21,24 +21,24 @@ export const quickTips: QuickTip[] = [
     id: 'recyclable',
     title: 'Rác tái chế',
     icon: '♻️',
-    color: '#3B82F6',
+    color: '#EAB308',
   },
   {
     id: 'organic',
     title: 'Rác hữu cơ',
-    icon: '🟢',
+    icon: '🌿',
     color: '#22C55E',
   },
   {
     id: 'general',
     title: 'Rác thông thường',
-    icon: '⚫',
+    icon: '🗑️',
     color: '#6B7280',
   },
   {
     id: 'hazardous',
     title: 'Rác nguy hại',
-    icon: '☢️',
+    icon: '⚠️',
     color: '#EF4444',
   },
   {
@@ -48,10 +48,10 @@ export const quickTips: QuickTip[] = [
     color: '#F97316',
   },
   {
-    id: 'bulky',
-    title: 'Rác cồng kềnh',
-    icon: '🔵',
-    color: '#8B5CF6',
+    id: 'medical',
+    title: 'Rác y tế',
+    icon: '🏥',
+    color: '#BE185D',
   },
 ];
 

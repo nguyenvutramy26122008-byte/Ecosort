@@ -13,7 +13,6 @@ const categoryLabels: Record<WasteCategory, string> = {
   general: 'Rác thông thường',
   hazardous: 'Rác nguy hại',
   electronic: 'Rác điện tử',
-  bulky: 'Rác cồng kềnh',
   medical: 'Rác y tế',
 };
 
@@ -26,11 +25,16 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
       {/* Header Image */}
       <div className="relative">
         <img src={imageUri} alt={`Scanned waste image: ${result.waste_type || 'unknown'}`} className="w-full h-48 object-cover" loading="lazy" />
-        <div className="absolute bottom-3 right-3">
+        <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
           <Badge
             text={result.category ? categoryLabels[result.category] : 'Không xác định'}
             color={categoryColor}
           />
+          {result.is_bulky && (
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-medium shadow-sm">
+              📦 Cồng kềnh
+            </div>
+          )}
         </div>
       </div>
 
@@ -68,6 +72,22 @@ export default function WasteResultCard({ result, imageUri }: WasteResultCardPro
         </div>
         <p className="text-sm text-gray-600">{result.bin_instruction || ''}</p>
       </div>
+
+      {/* Bulky item guidance */}
+      {result.is_bulky && (
+        <div className="mx-4 bg-purple-50 border border-purple-200 rounded-xl p-4 mb-4">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xl">📦</span>
+            <span className="font-bold text-purple-800 text-sm">Hướng dẫn xử lý rác cồng kềnh</span>
+          </div>
+          <ul className="text-sm text-purple-700 space-y-1.5 ml-1">
+            <li>• Liên hệ UBND phường/xã để đặt lịch thu gom</li>
+            <li>• Tháo rời nếu có thể để dễ vận chuyển</li>
+            <li>• Đặt đúng nơi quy định, không chặn lối đi</li>
+            <li>• Đồ còn dùng được: cân nhắc cho/bán lại</li>
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

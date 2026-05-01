@@ -101,7 +101,7 @@ describe('getStatsByCategory', () => {
 
   it('returns zero for non-existing category', () => {
     const stats = calculateGreenImpact([]);
-    const result = getStatsByCategory(stats, 'bulky');
+    const result = getStatsByCategory(stats, 'medical');
 
     expect(result.count).toBe(0);
     expect(result.weightKg).toBe(0);

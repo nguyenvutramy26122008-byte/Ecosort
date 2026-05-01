@@ -18,8 +18,7 @@ export const CO2_FACTORS: Record<WasteCategory, number> = {
   general: 0.03,
   hazardous: 0.30,
   electronic: 6.00,
-  bulky: 0.24,
-  medical: 1.50,
+  medical: 0.45,
 };
 
 /**
@@ -31,10 +30,22 @@ export const ESTIMATED_WEIGHTS: Record<WasteCategory, number> = {
   organic: 0.4,     // e.g., food waste, fruit peel
   general: 0.5,     // e.g., mixed waste bag
   hazardous: 0.2,   // e.g., battery, small item
-  electronic: 2.0,   // e.g., phone, small device
-  bulky: 15.0,      // e.g., furniture, large item
+  electronic: 2.0,  // e.g., phone, small device
   medical: 0.1,     // e.g., syringe, bandage, test kit
 };
+
+/**
+ * Calculate impact with bulky multiplier.
+ * Bulky items are ~5x heavier than normal items of the same category.
+ */
+export function calculateImpact(category: WasteCategory, isBulky: boolean) {
+  const baseWeight = ESTIMATED_WEIGHTS[category] ?? 0.5;
+  const finalWeight = isBulky ? baseWeight * 5 : baseWeight;
+  return {
+    weightKg: finalWeight,
+    co2SavedKg: finalWeight * (CO2_FACTORS[category] ?? 0.03),
+  };
+}
 
 export interface ScanHistoryItem {
   id: string;
@@ -47,11 +58,27 @@ export interface ScanHistoryItem {
   timestamp: number; // Unix timestamp ms
   estimatedWeightKg: number;
   co2SavedKg: number;
+  isBulky?: boolean;
+  estimatedSize?: 'small' | 'medium' | 'large';
   // Gemini extended fields
   handling_steps?: string[];
   recycle_tips?: string;
   environmental_impact?: string;
   examples?: string[];
+}
+
+/**
+ * Migrate legacy 'bulky' category to 'general' + isBulky flag
+ */
+function migrateOldData(item: ScanHistoryItem): ScanHistoryItem {
+  if ((item.category as string) === 'bulky') {
+    return {
+      ...item,
+      category: 'general' as WasteCategory,
+      isBulky: true,
+    };
+  }
+  return item;
 }
 
 /**
@@ -125,7 +152,7 @@ export function getScanHistory(): ScanHistoryItem[] {
       console.error('Invalid scan history: expected array');
       return [];
     }
-    return parsed.filter(isValidScanHistoryItem);
+    return parsed.filter(isValidScanHistoryItem).map(migrateOldData);
   } catch (error) {
     console.error('Failed to read scan history from localStorage:', error);
     return [];
@@ -152,11 +179,9 @@ export async function addScanItem(
     // Create thumbnail
     const thumbnailDataUrl = await createThumbnail(imageDataUrl);
 
-    // Estimate weight based on category
-    const estimatedWeightKg = ESTIMATED_WEIGHTS[result.category] ?? 0.5;
-
-    // Calculate CO2 saved
-    const co2SavedKg = estimatedWeightKg * CO2_FACTORS[result.category];
+    // Calculate impact with bulky multiplier
+    const isBulky = result.is_bulky || false;
+    const impact = calculateImpact(result.category, isBulky);
     const id = generateId();
 
     const newItem: ScanHistoryItem = {
@@ -168,8 +193,10 @@ export async function addScanItem(
       binColor: result.bin_color,
       binInstruction: result.bin_instruction || '',
       timestamp: Date.now(),
-      estimatedWeightKg,
-      co2SavedKg,
+      estimatedWeightKg: impact.weightKg,
+      co2SavedKg: impact.co2SavedKg,
+      isBulky,
+      estimatedSize: result.estimated_size,
       handling_steps: result.handling_steps,
       recycle_tips: result.recycle_tips,
       environmental_impact: result.environmental_impact,
@@ -200,7 +227,7 @@ export async function addScanItem(
         await setDoc(userRef, {
           totalPoints: increment(10), // 10 points per scan
           totalScans: increment(1),
-          totalCO2Saved: increment(co2SavedKg)
+          totalCO2Saved: increment(impact.co2SavedKg)
         }, { merge: true });
         
       } catch (fbError) {
