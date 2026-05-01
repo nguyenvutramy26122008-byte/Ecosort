@@ -162,14 +162,13 @@ export default function MapPage() {
       <TopBar title="Bản đồ" />
       <PointsToast />
       <div className="flex-1 flex flex-col relative" style={{ height: 'calc(100vh - 56px - 60px)' }}>
-        {/* Filter chips - scrollable */}
-        <div className="absolute top-3 left-3 right-14 z-[1000] overflow-x-auto no-scrollbar">
-          <div className="flex gap-2 w-max">
+        {/* Filter chips - 2x2 grid */}
+        <div className="absolute top-3 left-3 z-[1000] grid grid-cols-2 gap-1.5" style={{ maxWidth: '200px' }}>
             {FILTERS.map(f => (
               <button
                 key={f.key}
                 onClick={() => setActiveFilter(f.key)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shadow-md transition-all whitespace-nowrap ${
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold shadow-md transition-all whitespace-nowrap ${
                   activeFilter === f.key
                     ? 'bg-white text-green-600 ring-2 ring-green-500'
                     : 'bg-white/90 text-gray-600'
@@ -183,7 +182,6 @@ export default function MapPage() {
                 )}
               </button>
             ))}
-          </div>
         </div>
 
         {/* Map */}
