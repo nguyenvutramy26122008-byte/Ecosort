@@ -108,23 +108,27 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
       onClick={handleClose}
     >
       <div 
-        className="bg-white w-full max-w-lg rounded-t-2xl overflow-hidden"
-        style={{ maxHeight: '85vh' }}
+        className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[85vh] mb-[64px] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between">
-          <h2 className="text-base font-bold text-gray-800">📋 Báo cáo vi phạm</h2>
-          <button 
-            onClick={handleClose} 
-            className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 text-sm"
-          >
-            ✕
-          </button>
+        <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-800">📋 Báo cáo vi phạm</h2>
+            <button
+              onClick={handleClose}
+              className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-transform"
+              aria-label="Đóng"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <div className="overflow-y-auto" style={{ maxHeight: 'calc(85vh - 56px)' }}>
-          <div className="p-4">
+        <div className="flex-1 overflow-y-auto p-6 pb-[max(24px,env(safe-area-inset-bottom))]">
+          <div className="space-y-4">
             {/* Not logged in */}
             {!user && step === 'photo' && (
               <div className="text-center py-6">
