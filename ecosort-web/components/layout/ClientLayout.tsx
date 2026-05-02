@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import MobileContainer from '@/components/layout/MobileContainer';
 import BottomNav from '@/components/layout/BottomNav';
 import PointsToast from '@/components/ui/PointsToast';
+import GreenChatbot from '@/components/chat/GreenChatbot';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,6 +29,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       </div>
       <BottomNav />
       <PointsToast />
+      <GreenChatbot />
     </MobileContainer>
   );
 }
