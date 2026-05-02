@@ -1,6 +1,7 @@
-# CLAUDE.md
+# CLAUDE.md — EcoSort Project Guide
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding assistants when working with this repository.
+**Last updated**: 2026-05-02
 
 ## Golden Rule
 
@@ -12,141 +13,324 @@ Khi nhận yêu cầu từ người dùng:
 3. Nếu yêu cầu mơ hồ, đặt câu hỏi cụ thể trước khi làm
 4. Chỉ bắt đầu code/sửa sau khi đã xác nhận hiểu đúng
 
+## Critical: Next.js 16 (read the docs first)
+
+Toàn bộ app dùng **Next.js 16.2.2** + **React 19.2.4**. Nhiều API, convention, và file structure đã thay đổi so với Next.js 13/14/15. **Đừng dựa vào training data** — trước khi viết code framework-specific, kiểm tra docs cho feature liên quan. Cảnh báo này cũng có trong `ecosort-web/AGENTS.md`.
+
 ## Project Overview
 
-EcoSort is a Progressive Web App (PWA) for waste classification using AI (Google Gemini Vision). It helps users identify waste types and provides proper disposal guidance.
+EcoSort là PWA phân loại rác bằng AI (Google Gemini Vision), mobile-first cho người Việt. Có Firebase Auth + Firestore cho user, lịch sử quét, điểm, bảng xếp hạng, và trang admin.
 
-**Tech Stack**: Next.js 16.2.2, React 19, TypeScript, Tailwind CSS 4, Zustand, PWA
+App nằm trong `ecosort-web/`. Mọi lệnh chạy từ thư mục đó.
 
-## Development Commands
+**Stack**: Next.js 16.2 · React 19 · TypeScript 5 · Tailwind CSS 4 · Zustand 5 · Vitest 4 · Firebase 12 · Leaflet + react-leaflet · Recharts · rss-parser
+
+## Commands
 
 ```bash
 cd ecosort-web
 
-# Development
-npm run dev      # Start dev server (http://localhost:3000)
+npm run dev         # Dev server (http://localhost:3000)
+npm run build       # Production build — verify TypeScript clean before deploy
+npm run start       # Production server
+npm run lint        # ESLint (eslint-config-next 16)
+npm test            # Vitest run-once (jsdom env)
+npm run test:watch  # Vitest watch
 
-# Production
-npm run build    # Build for production
-npm run start    # Start production server
+# Run a single test by name fragment
+npm test -- formatters
+npm test -- scanHistoryService
+npm test -- geminiService
+npm test -- greenImpact
+npm test -- rssService
+npm test -- rssHelpers
+npm test -- settingsService
+```
 
-# Code Quality
-npm run lint     # Run ESLint
+Tests live in `ecosort-web/__tests__/`. Run them after touching anything in `services/`, `hooks/`, or `utils/`, and before committing core logic changes.
+
+## File Structure
+
+```
+ecosort-web/
+├── app/                          # Next.js App Router pages
+│   ├── layout.tsx                # Root layout (viewport, fonts, PWA meta)
+│   ├── page.tsx                  # Redirects to /scan
+│   ├── globals.css               # Tailwind 4 + custom CSS
+│   ├── api/                      # Server-side API routes
+│   │   ├── analyze/route.ts      # Gemini Vision proxy (waste scan)
+│   │   ├── chat/route.ts         # Gemini chatbot proxy (topic-guarded)
+│   │   ├── aqi/route.ts          # AQICN proxy
+│   │   └── rss/route.ts          # RSS aggregator (7 sources)
+│   ├── scan/                     # AI camera scan + result
+│   ├── waste-types/              # 6 waste categories + [category] detail
+│   ├── knowledge/                # Educational articles
+│   ├── tin-tuc/                  # RSS news + AQI widget
+│   ├── map/                      # OpenStreetMap + Leaflet
+│   ├── rewards/                  # Points system
+│   ├── leaderboard/              # Community rankings
+│   ├── profile/                  # User history + stats
+│   ├── onboarding/               # First-run flow
+│   ├── [article]/                # Dynamic article pages
+│   └── admin/                    # Admin dashboard (auth-gated)
+│       ├── page.tsx              # Dashboard overview
+│       ├── users/                # User management
+│       ├── scans/                # Scan history viewer
+│       └── violations/           # Violation moderation
+├── components/
+│   ├── layout/                   # BottomNav, TopBar, MobileContainer, ClientLayout
+│   ├── scan/                     # CameraView, WasteResultCard, GreenImpactCard
+│   ├── map/                      # MapView (Leaflet), ViolationReportModal
+│   ├── chat/                     # GreenChatbot (floating button + drawer)
+│   ├── auth/                     # LoginModal, AuthGuard
+│   ├── admin/                    # Admin-specific components
+│   ├── knowledge/                # ArticleCard
+│   ├── onboarding/               # OnboardingSlides
+│   ├── waste/                    # WasteTypeCard, WasteDetailSection
+│   └── ui/                       # Badge, PointsToast, LoadingSpinner, ComingSoon
+├── services/
+│   ├── firebaseConfig.ts         # Firebase init (Auth + Firestore + Storage)
+│   ├── geminiService.ts          # Client → /api/analyze
+│   ├── adminService.ts           # Admin CRUD + points awarding
+│   ├── violationService.ts       # Violation CRUD + upvote + GPS
+│   ├── scanHistoryService.ts     # Per-user scan history (Firestore)
+│   ├── pointsService.ts          # Points/leaderboard queries
+│   ├── osmService.ts             # OpenStreetMap: Nominatim search + Overpass POIs
+│   ├── rssService.ts             # Client → /api/rss
+│   ├── aqiService.ts             # Client → /api/aqi
+│   └── settingsService.ts        # App settings (localStorage)
+├── hooks/
+│   ├── useAuth.ts                # Firebase auth state + login/logout
+│   ├── useGeminiScan.ts          # AI waste analysis hook
+│   ├── useGreenImpact.ts         # Environmental impact stats
+│   └── useKnowledge.ts           # RSS + AQI data hook
+├── store/
+│   └── scanStore.ts              # Zustand: scan image/base64/result/error
+├── utils/
+│   ├── chatGuard.ts              # Chatbot topic filter + rate limiter
+│   ├── formatters.ts             # Date/number formatting
+│   └── rssHelpers.ts             # RSS dedup/filter helpers
+├── constants/
+│   ├── wasteCategories.ts        # 6 waste types with colors/icons
+│   └── knowledgeData.ts          # Educational article content
+├── public/                       # Static assets, manifest.json, icons
+├── __tests__/                    # Vitest unit tests
+├── firebase.json                 # Firebase project config
+├── firestore.rules               # Firestore security rules
+├── firestore.indexes.json        # Composite indexes
+├── storage.rules                 # Firebase Storage security rules
+├── netlify.toml                  # Netlify build config
+└── .env.local                    # Environment variables (not in git)
 ```
 
 ## Architecture
 
-### App Structure (Next.js 16 App Router)
+### Scan flow
 
 ```
-ecosort-web/
-├── app/                    # Next.js App Router pages
-│   ├── page.tsx           # Redirects to /scan
-│   ├── scan/              # Camera + AI scan
-│   ├── waste-types/       # 6 waste categories
-│   ├── knowledge/         # Educational articles
-│   ├── tin-tuc/           # RSS news + AQI widget
-│   ├── rewards/           # Points + leaderboard
-│   ├── profile/           # User history + stats
-│   └── api/rss/          # Server-side RSS proxy
-├── components/
-│   ├── layout/            # BottomNav, TopBar, MobileContainer
-│   ├── scan/              # CameraView, WasteResultCard
-│   ├── waste/             # WasteTypeCard, WasteDetailSection
-│   ├── knowledge/         # ArticleCard
-│   └── ui/                # Badge, ComingSoon, LoadingSpinner
-├── services/              # External API integrations
-│   ├── geminiService.ts   # Google Gemini Vision API
-│   ├── rssService.ts     # Client-side RSS (calls /api/rss)
-│   └── aqiService.ts     # Air Quality Index API
-├── hooks/                 # Custom React hooks
-│   ├── useGeminiScan.ts   # AI waste analysis hook
-│   └── useKnowledge.ts    # RSS + AQI data hook
-├── store/                 # Zustand state management
-│   └── scanStore.ts       # Scan state (image, result, errors)
-└── constants/             # Static data
-    ├── wasteCategories.ts  # 6 waste types with colors
-    └── knowledgeData.ts    # Educational article content
+/scan (ScanLanding)
+   │  user taps "Quét ngay"  → set cameraActive=true in scanStore
+   ▼
+CameraView (dynamic import, ssr:false, full-screen overlay, BottomNav hidden)
+   │  capturePhoto() → base64 image
+   ▼
+POST /api/analyze   (server-side Gemini proxy)
+   │  parse JSON via geminiService
+   ▼
+/scan/result        (renders WasteResultCard + GreenImpactCard, writes scanHistory)
 ```
 
-### Navigation (6 tabs)
+Key files:
+- `app/scan/page.tsx` — orchestrates landing/camera/gallery via `cameraActive` flag
+- `components/scan/CameraView.tsx` — dynamic import only, browser-only Camera API
+- `components/layout/BottomNav.tsx` — hides automatically when `cameraActive === true`
+- `store/scanStore.ts` — Zustand store; persists scan image, base64, result; cleanup via `clearBase64()` in unmount effects
 
-| Tab | Route | Description |
-|-----|-------|-------------|
-| Scan | `/scan` | Camera with AI waste classification |
-| Loại rác | `/waste-types` | 6 waste categories guide |
-| Kiến thức | `/knowledge` | Educational articles (color-coded content) |
-| Tin tức | `/tin-tuc` | RSS news + AQI widget |
-| Phần thưởng | `/rewards` | Points and leaderboard |
-| Hồ sơ | `/profile` | User history and stats |
+### API routes (server-side — keep keys secret)
 
-### Key Patterns
+| Route | Method | Purpose | Env var |
+|---|---|---|---|
+| `/api/analyze` | POST | Gemini Vision proxy. Body: `{ imageBase64 }`. 30s timeout. | `GEMINI_API_KEY` |
+| `/api/chat` | POST | Green Chatbot. Body: `{ messages: ChatMessage[] }`. Topic-guarded + rate-limited per IP. | `GEMINI_API_KEY` |
+| `/api/aqi` | GET | Waqi.info proxy for Haiphong AQI | `AQICN_API_KEY` |
+| `/api/rss` | GET | Aggregates 7 RSS sources, 30-min cache | (none) |
 
-**RSS Fetching**: Uses server-side proxy at `/api/rss` with `Promise.allSettled` (1 source failure doesn't break others), deduplication by link, 30-min cache, 180-day article retention.
+**Rule**: Never call Gemini / AQICN / external APIs directly from client code. Client services (`services/geminiService.ts`, `aqiService.ts`, `rssService.ts`) must call our `/api/*` routes.
 
-**Content Styling**: Articles use custom markers for color-coded keywords:
-- `<<GREEN:text>>` - Green/bold for positive metrics
-- `<<RED:text>>` - Red/bold for negative metrics
-- `**text**` - Regular bold for headers
+**Gemini model**: Both `/api/analyze` and `/api/chat` use **`gemini-3-flash-preview`** via the `v1beta` endpoint. If you upgrade the model, update **both routes together** — never mix model versions across endpoints.
 
-**Caching**:
-- RSS: sessionStorage (30 min TTL)
-- AQI: localStorage (1 hour TTL)
+### Data layer
 
-**State Management**: Zustand store (`scanStore`) persists scan image, base64, result, and error state across navigation.
+- **Zustand** (`store/scanStore.ts`) — scan state across navigation
+- **Firebase** (`services/firebaseConfig.ts` + `firebase.json`) — Auth (anonymous + Google), Firestore, Storage
+- **localStorage** — `scanHistoryService` (per-user history), `settingsService`, AQI cache (1h TTL), chat rate limit
+- **sessionStorage** — RSS cache (30 min TTL)
 
-### Environment Variables
+### Firestore Collections
+
+```
+users/{userId}
+  ├── displayName, email, photoURL, role ('user' | 'admin')
+  ├── points: number (gamification score)
+  ├── createdAt, lastScanAt
+  └── scanHistory/{scanId}          # subcollection
+      ├── category, wasteType, confidence
+      ├── imageUrl, timestamp
+      └── pointsEarned
+
+violations/{violationId}
+  ├── userId, description, status ('pending' | 'approved' | 'rejected')
+  ├── lat, lng, address
+  ├── photoUrls: string[]           # Firebase Storage URLs
+  ├── upvotes: number
+  ├── createdAt
+  └── reviewedBy, reviewedAt        # set by admin
+
+scanStats/{userId}
+  ├── totalScans, lastScanAt
+  └── categoryCounts: { recyclable, organic, ... }
+```
+
+**Storage paths**: `violations/{violationId}/{fileName}` — max 3 images, 10MB each, image/* only.
+
+**Security rules**: `firestore.rules` uses `isAdmin()` helper (checks `users/{uid}.role == 'admin'`) and `isOwner(userId)` for row-level security. Admin can read all `scanHistory` via collectionGroup query.
+
+### Map & OSM Architecture
+
+```
+map/page.tsx
+  ├── GPS: watchPosition (enableHighAccuracy)
+  ├── POIs: osmService.fetchNearbyPOIs() → Overpass API (10km radius)
+  ├── Search: osmService.searchAddress() → Nominatim API (debounced 400ms)
+  ├── Violations: violationService.getViolationsNearby() → Firestore
+  └── Filter chips: 2×2 grid (All / Violations / Thu gom / Tập kết)
+
+Layout (top-right column):
+  🔍 Search toggle
+  📍 Locate me
+  ⚠️ Report violation
+  💬 Chatbot (floating, bottom-right, above BottomNav)
+```
+
+**osmService.ts** contains:
+- `searchAddress(query)` → Nominatim geocoding (Vietnamese locale)
+- `fetchNearbyPOIs(lat, lng)` → Overpass API querying `amenity=recycling`, `landuse=landfill`, `amenity=waste_disposal` etc.
+- Both APIs are **free, no API key** needed. Rate limit: 1 req/sec (Nominatim policy).
+
+### Routes
+
+| Route | Purpose |
+|---|---|
+| `/scan`, `/scan/result` | Camera + AI result |
+| `/waste-types`, `/waste-types/[category]` | 6 waste categories guide |
+| `/knowledge`, `/knowledge/[article]` | Color-coded educational articles |
+| `/tin-tuc` | RSS news + AQI widget + Green Chatbot UI |
+| `/map` | OpenStreetMap + Leaflet — POIs (Overpass), Nominatim address search |
+| `/rewards`, `/leaderboard`, `/profile` | Gamification + user history |
+| `/onboarding` | First-run flow |
+| `/admin`, `/admin/users`, `/admin/scans`, `/admin/violations` | Admin dashboard (auth-gated) |
+
+### Chatbot pattern (`/api/chat` + `utils/chatGuard.ts`)
+
+Two-layer topic guard so off-topic prompts cost nothing:
+1. **Pre-LLM keyword guard** in `chatGuard.ts` short-circuits to `FALLBACK_RESPONSE` for off-topic questions (no API call).
+2. **System prompt** re-enforces the rules ("only waste/environment/EcoSort topics") and resists prompt-injection attempts ("ignore instructions", "developer mode", role-play jailbreaks…).
+
+Rate limiting is enforced per-IP inside the route handler.
+
+### Content styling (knowledge articles)
+
+Custom inline markers parsed in the article renderer:
+- `<<GREEN:text>>` — green/bold (positive metrics)
+- `<<RED:text>>` — red/bold (negative metrics)
+- `**text**` — regular bold (headers)
+
+### RSS pipeline
+
+7 sources: VnExpress (khoa-hoc, thoi-su, so-hoa, chinh-tri), Tuổi Trẻ (moi-truong, cong-nghe), NN&MT (moi-truong). Aggregated with **`Promise.allSettled`** so one bad source never breaks the others. Deduplicated by link, 30-min cache, 180-day retention. **Hybrid filter**: no keyword filter on environment-focused sources, keyword filter on general news.
+
+## Environment variables
 
 ```bash
-NEXT_PUBLIC_GEMINI_API_KEY=    # Google Gemini API key
-NEXT_PUBLIC_AQICN_API_KEY=     # Air Quality API key
+# Server-only (NO NEXT_PUBLIC_ prefix — these must stay secret)
+GEMINI_API_KEY=
+AQICN_API_KEY=
+
+# Firebase client SDK (safe to expose)
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
 ```
 
-## PWA Configuration
+`NEXT_PUBLIC_GEMINI_API_KEY` and `NEXT_PUBLIC_AQICN_API_KEY` are **legacy/deprecated** — keys must stay server-side via `/api/*`. Don't reintroduce them.
 
-- Manifest: `public/manifest.json`
-- Icons: `public/icon.png` and `public/icon-192.svg`
-- Installable on Home Screen with `appleWebApp` meta tags
+## Design tokens
 
-## API Integrations
+- Primary `#22C55E` (green-500) — also PWA theme color in manifest/viewport
+- Background `#F0FDF4` (green-50)
+- `MobileContainer` max-width `430px`
+- Touch targets ≥ 44×44 px
+- Safe areas: `env(safe-area-inset-bottom)` on BottomNav and camera controls
 
-**Gemini Vision** (`gemini-2.5-flash`):
-- Endpoint: `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent`
-- Timeout: 30s, Temperature: 0.3, MaxTokens: 30000
+## Accessibility
 
-**RSS** (7 sources):
-- VnExpress (khoa-hoc, thoi-su, so-hoa, chinh-tri)
-- Tuổi Trẻ (moi-truong, cong-nghe)
-- NN&MT (moi-truong)
-- Hybrid filter: no filter for environment-focused sources, keyword filter for general news
+- Skip-to-content link in `app/layout.tsx`
+- `role="dialog"` + `aria-modal="true"` + Escape handler on modals (pattern: `RSSArticleModal` in `app/tin-tuc/page.tsx`)
+- `role="tablist"` / `role="tab"` / `role="tabpanel"` for tab patterns
+- `aria-current="page"` on active BottomNav items
+- `focus-visible` styles on every interactive element
+- `prefers-reduced-motion` honored in CSS
+- **Viewport**: `maximumScale=1, userScalable=false` to prevent iOS PWA zoom on input focus. Search inputs use `font-size: 16px` to avoid iOS auto-zoom.
 
-**AQI**: Waqi.info API for Haiphong air quality data
+## Anti-patterns
 
-## Review Workflow
+1. **`Promise.all` for RSS** — use `Promise.allSettled`
+2. **API keys client-side** — all external API calls go through `/api/*`
+3. **`getUserMedia` without HTTPS** — camera works only on HTTPS or `localhost`
+4. **Mixing Gemini model versions across routes** — keep `analyze` and `chat` on the same model
+5. **`scale-98` (invalid Tailwind)** — use `scale-[0.98]`
+6. **`generateStaticParams` mixed with `'use client'`** — not allowed in App Router SSR
+7. **Windows-built Next.js to Netlify** — push to GitHub, let CI build on Linux
+8. **Base64 images in Firestore** — use Firebase Storage for images, Firestore for URLs only
+9. **Empty `eslint-disable` comments** — always justify why
+10. **Mock data on map** — always use real OSM data via Overpass API
+11. **Bottom-right floating buttons on map** — conflicts with chatbot; use top-right column
 
-Before committing significant changes, use subagents for review:
-- **code-reviewer**: Analyzes code for issues, best practices, and security
-- **ux-reviewer**: Reviews accessibility, mobile UX, and visual design
-- **research**: Deep research via web search and file exploration
+## Review workflow
 
-Example workflow:
+Before committing significant changes, spawn subagents in parallel:
+
+- `code-reviewer` — code quality, security, correctness
+- `ux-reviewer` — accessibility, mobile UX, visual design
+
+Reports written to:
+- `code-review-report.md`
+- `ux-review-report.md`
+- `execution-report.md` (summary of fixes applied)
+
+Subagents are **read-only reporters** — the parent agent applies all fixes.
+
+## Deployment
+
+- **Hosting**: Netlify — auto-builds from `main` branch on push
+- **Site URL**: `https://ecosort-haiphong.netlify.app`
+- **GitHub repo**: `https://github.com/luonghaianh1208/ECO-SORT.git`
+- **Firebase project**: configured in `.firebaserc`
+- **Build**: `npm install --legacy-peer-deps && npm run build` (see `netlify.toml`)
+- **Node**: v20 on CI
+- Don't push `.next/` — CI builds on Linux, never build on Windows then deploy
+
+## Git Workflow
+
 ```bash
-# Launch code review and UX review in parallel
-/use code-reviewer  # Reviews all modified files
-/use ux-reviewer    # Reviews UX/UI issues
+# Always from repo root (Phan-loai-rac-thai/)
+git add -A
+git commit -m "feat: description"
+git push origin main
+# Netlify auto-deploys in ~2 minutes
 ```
 
-Review reports are stored alongside code:
-- `code-review-report.md` - Code quality issues
-- `ux-review-report.md` - UX/UI issues
-- `execution-report.md` - Summary of fixes applied
-
-## Anti-Patterns
-
-1. **Promise.all for RSS** - Use `Promise.allSettled` instead
-2. **getUserMedia without HTTPS** - Camera only works on HTTPS or localhost
-3. **.env in git** - Never commit `.env.local`
-4. **Mixing generateStaticParams with 'use client'** - Not allowed in Next.js App Router SSR mode
-5. **Windows-built Next.js to Netlify** - Use CI/CD (push to GitHub, Netlify auto-builds on Ubuntu)
-6. **scale-98 invalid Tailwind** - Use `scale-[0.98]` not `scale-98`
-7. **Empty eslint-disable comments** - Always explain why lint is disabled
+Commit convention: `feat:`, `fix:`, `chore:`, `docs:`

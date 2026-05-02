@@ -161,7 +161,7 @@ ecosort-web/
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS 4
 - **State Management**: Zustand
-- **AI**: Google Gemini Vision API (gemini-2.0-flash)
+- **AI**: Google Gemini Vision API (gemini-3-flash-preview)
 - **Camera**: Web Camera API (getUserMedia)
 - **PWA**: Next.js PWA support
 

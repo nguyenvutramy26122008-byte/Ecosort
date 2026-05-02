@@ -52,7 +52,7 @@
 
 ### 🔍 Quét & Nhận diện rác
 - **Chụp ảnh trực tiếp** qua camera hoặc **tải ảnh từ thư viện**
-- Phân tích bằng **Google Gemini AI** (gemini-2.5-flash), nhận diện 6 loại rác:
+- Phân tích bằng **Google Gemini AI** (gemini-3-flash-preview), nhận diện 6 loại rác:
   - ♻️ Tái chế (xanh dương)
   - 🌱 Hữu cơ (xanh lá)
   - 🗑️ Thông thường (xám)
@@ -127,7 +127,7 @@ ecosort-web/
 | TypeScript | 5 | Type safety |
 | Tailwind CSS | 4 | Styling |
 | Zustand | 5 | State management |
-| Google Gemini AI | gemini-2.5-flash | Nhận diện rác thải |
+| Google Gemini AI | gemini-3-flash-preview | Nhận diện rác thải + chatbot |
 | AQICN API | — | Chất lượng không khí |
 | Netlify | — | Hosting + Deploy |
 
