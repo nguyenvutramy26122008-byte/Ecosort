@@ -1,16 +1,21 @@
 import { useState, useEffect } from 'react';
-import { auth, googleProvider } from '../services/firebaseConfig';
-import { 
-  signInWithPopup, 
-  signOut, 
-  onAuthStateChanged, 
-  User 
-} from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp, collection, getDocs, limit, query } from 'firebase/firestore';
-import { db } from '../services/firebaseConfig';
+import { auth, db, googleProvider } from '../services/firebaseConfig';
+import { signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import {
+  getLocalScanHistory,
+  loadScanHistory,
+  migrateLocalScansToFirestore,
+} from '../services/scanHistoryService';
+import { getPublicProfileRef } from '../services/publicProfileService';
+import { useScanStore } from '../store/scanStore';
 
 export interface AuthUser extends User {
   role?: 'admin' | 'user';
+}
+
+interface AuthActionResult {
+  error?: string;
 }
 
 export function useAuth() {
@@ -19,20 +24,15 @@ export function useAuth() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      // Create/update Firestore profile for Google users
       if (currentUser && !currentUser.isAnonymous) {
         try {
           const userRef = doc(db, 'users', currentUser.uid);
+          const publicProfileRef = getPublicProfileRef(currentUser.uid);
           const userSnap = await getDoc(userRef);
-          
+          const batch = writeBatch(db);
+
           if (!userSnap.exists()) {
-            // Check if this is the first user
-            const usersRef = collection(db, 'users');
-            const q = query(usersRef, limit(1));
-            const usersSnapshot = await getDocs(q);
-            const isFirstUser = usersSnapshot.empty;
-            
-            await setDoc(userRef, {
+            batch.set(userRef, {
               uid: currentUser.uid,
               displayName: currentUser.displayName,
               email: currentUser.email,
@@ -41,45 +41,87 @@ export function useAuth() {
               totalPoints: 0,
               totalScans: 0,
               totalCO2Saved: 0,
-              role: isFirstUser ? 'admin' : 'user',
+              role: 'user',
               createdAt: serverTimestamp(),
-              lastActive: serverTimestamp()
+              lastActive: serverTimestamp(),
             });
-
-            // Set user with role
-            const authUser = currentUser as AuthUser;
-            authUser.role = isFirstUser ? 'admin' : 'user';
-            setUser(authUser);
+            batch.set(
+              publicProfileRef,
+              {
+                uid: currentUser.uid,
+                displayName: currentUser.displayName || 'Ẩn danh',
+                photoURL: currentUser.photoURL || '',
+                totalPoints: 0,
+                totalScans: 0,
+              },
+              { merge: true }
+            );
           } else {
-            await setDoc(userRef, {
-              displayName: currentUser.displayName,
-              photoURL: currentUser.photoURL,
-              lastActive: serverTimestamp()
-            }, { merge: true });
-
-            // Read role from Firestore document
-            const authUser = currentUser as AuthUser;
-            authUser.role = userSnap.data().role || 'user';
-            setUser(authUser);
+            batch.set(
+              userRef,
+              {
+                displayName: currentUser.displayName,
+                email: currentUser.email,
+                photoURL: currentUser.photoURL,
+                lastActive: serverTimestamp(),
+              },
+              { merge: true }
+            );
+            batch.set(
+              publicProfileRef,
+              {
+                uid: currentUser.uid,
+                displayName: currentUser.displayName || 'Ẩn danh',
+                photoURL: currentUser.photoURL || '',
+              },
+              { merge: true }
+            );
           }
+
+          await batch.commit();
+
+          const latestUserSnap = await getDoc(userRef);
+          const latestUserData = latestUserSnap.data();
+          const firebasePoints =
+            typeof latestUserData?.totalPoints === 'number' ? latestUserData.totalPoints : 0;
+
+          if (firebasePoints === 0 && getLocalScanHistory().length > 0) {
+            await migrateLocalScansToFirestore(currentUser.uid);
+          }
+
+          const authUser = currentUser as AuthUser;
+          authUser.role = latestUserData?.role === 'admin' ? 'admin' : 'user';
+          setUser(authUser);
+          useScanStore.getState().setScanHistory(await loadScanHistory());
         } catch (error) {
-          console.error("Error updating user document:", error);
+          console.error('Error updating user document:', error);
           setUser(currentUser as AuthUser);
         }
       } else {
         setUser(currentUser as AuthUser);
+        useScanStore.getState().setScanHistory(getLocalScanHistory());
       }
+
       setIsLoading(false);
     });
 
     return unsubscribe;
   }, []);
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (): Promise<AuthActionResult | void> => {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
-      console.error("Lỗi đăng nhập Google:", error);
+      console.error('Lỗi đăng nhập Google:', error);
+      const code = (error as { code?: string }).code ?? 'unknown';
+
+      if (code === 'auth/popup-blocked') {
+        return { error: 'Trình duyệt đã chặn popup. Vui lòng cho phép popup và thử lại.' };
+      }
+      if (code === 'auth/cancelled-popup-request') {
+        return { error: 'Đăng nhập đã bị huỷ.' };
+      }
+      return { error: 'Đăng nhập thất bại. Thử lại nhé!' };
     }
   };
 
@@ -87,7 +129,7 @@ export function useAuth() {
     try {
       await signOut(auth);
     } catch (error) {
-      console.error("Lỗi đăng xuất:", error);
+      console.error('Lỗi đăng xuất:', error);
     }
   };
 
@@ -97,6 +139,6 @@ export function useAuth() {
     isLoggedIn: !!user,
     isAdmin: user?.role === 'admin',
     loginWithGoogle,
-    logout
+    logout,
   };
 }

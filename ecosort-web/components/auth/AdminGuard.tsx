@@ -1,30 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2, ShieldAlert } from 'lucide-react';
 
 export default function AdminGuard({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, isLoggedIn, isAdmin } = useAuth();
+  const { isLoading, isLoggedIn, isAdmin } = useAuth();
   const router = useRouter();
-  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
 
-    if (!isLoggedIn) {
-      setRedirecting(true);
+    if (!isLoggedIn || !isAdmin) {
       router.push('/');
-      return;
     }
-
-    if (!isAdmin) {
-      setRedirecting(true);
-      router.push('/');
-      return;
-    }
-  }, [user, isLoading, isLoggedIn, isAdmin, router]);
+  }, [isLoading, isLoggedIn, isAdmin, router]);
 
   if (isLoading) {
     return (
@@ -37,7 +28,7 @@ export default function AdminGuard({ children }: { children: React.ReactNode }) 
     );
   }
 
-  if (redirecting || !isLoggedIn || !isAdmin) {
+  if (!isLoggedIn || !isAdmin) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center space-y-4">

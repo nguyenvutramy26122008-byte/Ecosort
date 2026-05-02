@@ -2,6 +2,7 @@
 
 const CACHE_KEY = 'eco_rss_cache';
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
 export type NewsCategory = 'all' | 'moi-truong' | 'chuyen-doi-xanh' | 'cong-nghe' | 'chinh-sach';
 
@@ -87,12 +88,12 @@ function getRelativeTime(dateStr: string): string {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 0) return 'Just now';
-  if (diffMins < 60) return `${diffMins} min ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays === 1) return 'yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString('vi-VN');
+  if (diffMins < 1) return 'Vừa xong';
+  if (diffMins < 60) return `${diffMins} phút trước`;
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  if (diffDays === 1) return 'hôm qua';
+  if (diffDays < 7) return `${diffDays} ngày trước`;
+  return date.toLocaleDateString('vi-VN', { timeZone: VIETNAM_TIMEZONE });
 }
 
 // --- Cache helpers ---

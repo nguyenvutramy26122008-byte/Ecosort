@@ -49,6 +49,17 @@ const RSS_SOURCES: RSSSource[] = [
   },
 ];
 
+function normalizeUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid']
+      .forEach((param) => parsed.searchParams.delete(param));
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 
 
 
@@ -63,7 +74,7 @@ export async function GET() {
         const feedItem = item as RSSFeedItem;
         const title = feedItem.title || '';
         const description = feedItem.contentSnippet || feedItem.content || '';
-        const link = feedItem.link || '';
+        const link = normalizeUrl(feedItem.link || '');
         const pubDate = feedItem.pubDate || feedItem.isoDate || new Date().toISOString();
 
         if (!title || !link) continue;

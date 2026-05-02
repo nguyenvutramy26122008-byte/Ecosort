@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isTopicAllowed, FALLBACK_RESPONSE } from '@/utils/chatGuard';
+import { checkRateLimit } from '@/lib/rateLimiter';
 
 const GEMINI_API_URL =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
@@ -41,19 +42,33 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const { allowed } = checkRateLimit(request, 20);
+    if (!allowed) {
+      return NextResponse.json(
+        { text: 'Há»‡ thá»‘ng báº­n, thá»­ láº¡i sau 1 giá» ðŸ™' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const { messages } = body as { messages: ChatMessage[] };
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    if (!messages || !Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
       return NextResponse.json(
         { error: 'Missing or invalid messages' },
         { status: 400 }
       );
     }
 
-    // Get last user message for topic check
-    const lastUserMsg = messages[messages.length - 1];
-    if (lastUserMsg.role !== 'user' || !lastUserMsg.content.trim()) {
+    const userOnlyMessages = messages
+      .filter((message): message is ChatMessage => message.role === 'user' && typeof message.content === 'string')
+      .map((message) => ({
+        role: 'user' as const,
+        content: message.content.slice(0, 2000),
+      }));
+
+    const lastUserMsg = userOnlyMessages[userOnlyMessages.length - 1];
+    if (!lastUserMsg || !lastUserMsg.content.trim()) {
       return NextResponse.json(
         { error: 'Last message must be from user' },
         { status: 400 }
@@ -71,9 +86,9 @@ export async function POST(request: NextRequest) {
       { role: 'user', parts: [{ text: SYSTEM_PROMPT }] },
       { role: 'model', parts: [{ text: 'Tôi hiểu. Tôi là Trợ lý Xanh EcoSort, chỉ tư vấn về rác thải và môi trường.' }] },
       // Real chat history (last 10 messages)
-      ...messages.slice(-10).map((m: ChatMessage) => ({
-        role: m.role,
-        parts: [{ text: m.content }],
+      ...userOnlyMessages.slice(-10).map((message) => ({
+        role: 'user',
+        parts: [{ text: `<user>${message.content}</user>` }],
       })),
     ];
 
@@ -99,8 +114,8 @@ export async function POST(request: NextRequest) {
     clearTimeout(timeoutId);
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Gemini Chat API error:', response.status, errorText);
+      await response.text();
+      console.error('Gemini Chat API error:', response.status);
 
       if (response.status === 429) {
         return NextResponse.json(

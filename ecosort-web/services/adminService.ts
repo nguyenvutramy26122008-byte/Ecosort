@@ -20,6 +20,7 @@ import {
   DocumentData,
 } from 'firebase/firestore';
 import { WasteCategory } from '../constants/wasteCategories';
+import { syncPublicProfileTotals } from './publicProfileService';
 
 const PAGE_SIZE = 50;
 
@@ -128,7 +129,6 @@ export async function getAllUsers(
     constraints.push(startAfter(lastVisible));
   }
 
-  // @ts-ignore - Firestore query overloads
   const q = query(usersRef, ...constraints);
   const snapshot = await getDocs(q);
 
@@ -196,7 +196,6 @@ export async function getAllViolations(
     constraints.push(startAfter(lastVisible));
   }
 
-  // @ts-ignore - Firestore query overloads
   const q = query(violationsRef, ...constraints);
   const snapshot = await getDocs(q);
 
@@ -248,6 +247,7 @@ export async function awardPointsForViolation(
   await updateDoc(userRef, {
     totalPoints: increment(points),
   });
+  await syncPublicProfileTotals(userId, { pointsDelta: points });
   // Record in pointsHistory for the profile Điểm tab
   await addDoc(collection(db, 'users', userId, 'pointsHistory'), {
     amount: points,
@@ -277,7 +277,6 @@ export async function getAllScans(
     constraints.push(startAfter(lastVisible));
   }
 
-  // @ts-ignore - Firestore query overloads
   const q = query(scansRef, ...constraints);
   const snapshot = await getDocs(q);
 

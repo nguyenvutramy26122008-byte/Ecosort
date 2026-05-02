@@ -23,6 +23,10 @@ describe('isRecentArticle', () => {
     expect(isRecentArticle(date180DaysAgo.toISOString(), now)).toBe(true);
   });
 
+  it('returns true for article slightly in the future because of feed clock skew', () => {
+    expect(isRecentArticle('2026-04-08T18:00:00Z', now)).toBe(true);
+  });
+
   it('returns false for article published 181 days ago', () => {
     const date181DaysAgo = new Date(now.getTime() - 181 * 24 * 60 * 60 * 1000);
     expect(isRecentArticle(date181DaysAgo.toISOString(), now)).toBe(false);
@@ -151,5 +155,12 @@ describe('extractImageUrl', () => {
       enclosure: { url: 'data:image/png;base64,xxx' },
     };
     expect(extractImageUrl(item)).toBeUndefined();
+  });
+
+  it('normalizes protocol-relative image URLs', () => {
+    const item: RSSFeedItem = {
+      enclosure: { url: '//example.com/image.jpg' },
+    };
+    expect(extractImageUrl(item)).toBe('https://example.com/image.jpg');
   });
 });

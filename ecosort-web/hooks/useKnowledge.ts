@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { fetchRSSNews, clearRSSCache, type RSSArticle, type NewsCategory, NEWS_CATEGORIES } from '@/services/rssService';
+import { fetchRSSNews, type RSSArticle, type NewsCategory, NEWS_CATEGORIES } from '@/services/rssService';
 import { fetchAQIData, clearAQICache, type AQIData } from '@/services/aqiService';
 
 const INITIAL_VISIBLE_COUNT = 6;
@@ -22,9 +22,6 @@ export function useKnowledge() {
 
   const loadRSS = useCallback(async (forceRefresh = false) => {
     if (isFetchingRef.current && !forceRefresh) return;
-    if (forceRefresh) {
-      clearRSSCache();
-    }
 
     isFetchingRef.current = true;
     setIsLoadingRSS(true);
@@ -59,7 +56,6 @@ export function useKnowledge() {
   }, []);
 
   const refresh = useCallback(() => {
-    clearRSSCache();
     clearAQICache();
     loadRSS(true);
     loadAQI();
@@ -90,17 +86,20 @@ export function useKnowledge() {
 
   // Get article counts per category
   const categoryCounts = useMemo(() => {
-    const counts: Record<NewsCategory, number> = {
+    const counts: Record<NewsCategory | 'other', number> = {
       'all': articles.length,
       'moi-truong': 0,
       'chuyen-doi-xanh': 0,
       'cong-nghe': 0,
       'chinh-sach': 0,
+      'other': 0,
     };
 
     articles.forEach((article) => {
       if (counts[article.category] !== undefined) {
         counts[article.category]++;
+      } else {
+        counts.other++;
       }
     });
 

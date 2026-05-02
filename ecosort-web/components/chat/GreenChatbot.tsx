@@ -42,6 +42,19 @@ export default function GreenChatbot() {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isLoading) return;
@@ -133,6 +146,9 @@ export default function GreenChatbot() {
             className="relative w-full max-w-[430px] bg-white rounded-t-2xl shadow-2xl flex flex-col animate-slide-up"
             style={{ maxHeight: '70vh', marginBottom: '60px' }}
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Trợ lý Xanh EcoSort"
           >
             {/* Header */}
             <div className="shrink-0 bg-gradient-to-r from-green-500 to-emerald-600 rounded-t-2xl px-4 py-3 flex items-center gap-3">

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 const AQICN_API_URL = 'https://api.waqi.info/feed/haiphong/';
 
 export async function GET() {
-  const apiKey = process.env.AQICN_API_KEY || process.env.NEXT_PUBLIC_AQICN_API_KEY;
+  const apiKey = process.env.AQICN_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json(

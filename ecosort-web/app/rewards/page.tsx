@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/services/firebaseConfig';
-import { collection, query, orderBy, limit, getDocs, doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { getLeaderboard } from '@/services/pointsService';
 
 type Tab = 'rewards' | 'leaderboard';
 
@@ -50,23 +51,15 @@ export default function RewardsPage() {
     const fetchLeaderboard = async () => {
       try {
         setIsLoadingLeaderboard(true);
-        const usersRef = collection(db, 'users');
-        const q = query(usersRef, orderBy('totalPoints', 'desc'), limit(10));
-        const querySnapshot = await getDocs(q);
-        
-        const fetchedLeaderboard: LeaderboardUser[] = [];
-        let rank = 1;
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          fetchedLeaderboard.push({
-            rank: rank++,
-            name: data.displayName || 'Người dùng ẩn danh',
-            points: data.totalPoints || 0,
-            avatar: data.photoURL || '👤',
-            uid: data.uid
-          });
-        });
-        
+        const entries = await getLeaderboard(10);
+        const fetchedLeaderboard: LeaderboardUser[] = entries.map((entry, index) => ({
+          rank: index + 1,
+          name: entry.displayName || 'Người dùng ẩn danh',
+          points: entry.totalPoints || 0,
+          avatar: entry.photoURL || '👤',
+          uid: entry.uid,
+        }));
+
         setLeaderboard(fetchedLeaderboard);
       } catch (error) {
         console.error("Error fetching leaderboard:", error);

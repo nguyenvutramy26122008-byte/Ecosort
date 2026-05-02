@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, ChevronDown, Shield, User, Loader2, Users as UsersIcon, RefreshCw } from 'lucide-react';
 import {
   getAllUsers,
@@ -11,15 +11,18 @@ import {
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserData[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lastVisible, setLastVisible] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
   const [filterRole, setFilterRole] = useState<'admin' | 'user' | ''>('');
+  const lastVisibleRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
 
   // Confirm dialog state
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -29,16 +32,17 @@ export default function AdminUsersPage() {
   const fetchUsers = useCallback(async (reset = true) => {
     if (reset) {
       setLoading(true);
-      setLastVisible(null);
+      lastVisibleRef.current = null;
     } else {
       setLoadingMore(true);
     }
     setError(null);
 
     try {
+      const cursor = reset ? null : lastVisibleRef.current;
       const result: PaginatedResult<UserData> = await getAllUsers(
-        reset ? null : lastVisible,
-        searchQuery || undefined,
+        cursor,
+        appliedSearchQuery || undefined,
         filterRole || undefined
       );
 
@@ -47,7 +51,7 @@ export default function AdminUsersPage() {
       } else {
         setUsers((prev) => [...prev, ...result.data]);
       }
-      setLastVisible(result.lastVisible);
+      lastVisibleRef.current = result.lastVisible;
       setHasMore(result.hasMore);
     } catch (err) {
       console.error('Failed to fetch users:', err);
@@ -56,15 +60,19 @@ export default function AdminUsersPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [lastVisible, searchQuery, filterRole]);
+  }, [appliedSearchQuery, filterRole]);
 
   useEffect(() => {
     fetchUsers(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterRole]);
+  }, [fetchUsers]);
 
   const handleSearch = () => {
-    fetchUsers(true);
+    const nextSearch = searchQuery.trim();
+    if (nextSearch === appliedSearchQuery) {
+      fetchUsers(true);
+      return;
+    }
+    setAppliedSearchQuery(nextSearch);
   };
 
   const handleRoleChange = (userId: string, name: string, newRole: 'admin' | 'user') => {
@@ -98,6 +106,7 @@ export default function AdminUsersPage() {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
+      timeZone: VIETNAM_TIMEZONE,
     });
   };
 
@@ -150,6 +159,12 @@ export default function AdminUsersPage() {
           Tìm kiếm
         </button>
       </div>
+
+      {appliedSearchQuery && (
+        <p className="text-xs text-amber-600 -mt-1">
+          Chỉ tìm trong {users.length} người dùng đã tải. Xóa từ khóa tìm kiếm để tiếp tục tải thêm.
+        </p>
+      )}
 
       {/* Error */}
       {error && (
@@ -282,7 +297,7 @@ export default function AdminUsersPage() {
             <div className="p-4 text-center border-t border-gray-100">
               <button
                 onClick={() => fetchUsers(false)}
-                disabled={loadingMore}
+                disabled={loadingMore || !!appliedSearchQuery}
                 className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50"
               >
                 {loadingMore ? (

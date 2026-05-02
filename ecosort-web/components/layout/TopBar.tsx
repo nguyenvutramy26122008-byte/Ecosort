@@ -42,7 +42,12 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
             />
           ) : (
             <button
-              onClick={loginWithGoogle}
+              onClick={async () => {
+                const result = await loginWithGoogle();
+                if (result?.error) {
+                  alert(result.error);
+                }
+              }}
               className="px-3 py-1 bg-green-50 text-green-600 rounded-full text-sm font-semibold border border-green-200"
             >
               Đăng nhập

@@ -86,7 +86,7 @@ export async function fetchAQIData(): Promise<AQIData | null> {
     }
 
     // Handle AQI value that might be string or number
-    let aqiValue = typeof result.data.aqi === 'string'
+    const aqiValue = typeof result.data.aqi === 'string'
       ? parseInt(result.data.aqi, 10)
       : result.data.aqi;
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit } from '@/lib/rateLimiter';
 
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
 
@@ -67,6 +68,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const { allowed } = checkRateLimit(request, 30);
+    if (!allowed) {
+      return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
+    }
+
     const body = await request.json();
     const { imageBase64 } = body;
 
@@ -74,6 +80,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Missing or invalid imageBase64' },
         { status: 400 }
+      );
+    }
+
+    if (imageBase64.length > 7_000_000) {
+      return NextResponse.json(
+        { error: 'Image too large (max ~5MB)' },
+        { status: 413 }
+      );
+    }
+
+    if (!/^(\/9j\/|iVBOR|UklG)/.test(imageBase64)) {
+      return NextResponse.json(
+        { error: 'Invalid image format' },
+        { status: 415 }
       );
     }
 
@@ -112,8 +132,8 @@ export async function POST(request: NextRequest) {
     clearTimeout(timeoutId);
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Gemini API error:', response.status, errorText);
+      await response.text();
+      console.error('Gemini API error:', response.status);
 
       if (response.status === 401) {
         return NextResponse.json({ error: 'API key is invalid' }, { status: 401 });

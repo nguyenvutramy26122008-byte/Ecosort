@@ -6,9 +6,10 @@ import dynamic from 'next/dynamic';
 import TopBar from '@/components/layout/TopBar';
 import ScanLanding from '@/components/scan/ScanLanding';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import { useAuth } from '@/hooks/useAuth';
 import { useGeminiScan } from '@/hooks/useGeminiScan';
 import { useScanStore } from '@/store/scanStore';
-import { getScanHistory } from '@/services/scanHistoryService';
+import { loadScanHistory } from '@/services/scanHistoryService';
 import { shouldShowOnboarding } from '@/components/onboarding/OnboardingScreen';
 
 const CameraView = dynamic(() => import('@/components/scan/CameraView'), {
@@ -30,33 +31,46 @@ interface PendingImage {
 
 export default function ScanPage() {
   const router = useRouter();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const { isScanning, analyzeWaste, error } = useGeminiScan();
   const cameraActive = useScanStore((s) => s.cameraActive);
   const setCameraActive = useScanStore((s) => s.setCameraActive);
+  const setError = useScanStore((s) => s.setError);
+  const setScanHistory = useScanStore((s) => s.setScanHistory);
   const quickScan = useScanStore((s) => s.quickScan);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    // Load scan history from localStorage on mount
-    const history = getScanHistory();
-    useScanStore.getState().setScanHistory(history);
+    if (isAuthLoading) return;
 
-    // Check if onboarding should be shown (only for new users without scan history)
-    if (shouldShowOnboarding()) {
-      router.replace('/onboarding');
-      return;
-    }
-    setChecked(true);
+    let cancelled = false;
+
+    const initializePage = async () => {
+      const history = await loadScanHistory();
+      if (cancelled) return;
+
+      setScanHistory(history);
+
+      if (shouldShowOnboarding() && history.length === 0) {
+        router.replace('/onboarding');
+        return;
+      }
+
+      setChecked(true);
+    };
+
+    initializePage();
 
     return () => {
+      cancelled = true;
       const store = useScanStore.getState();
       store.clearBase64();
       store.setCameraActive(false);
     };
-  }, [router]);
+  }, [isAuthLoading, router, setScanHistory, user?.uid]);
 
-  if (!checked) {
+  if (!checked || isAuthLoading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-green-50">
         <div className="text-center">
@@ -83,6 +97,16 @@ export default function ScanPage() {
   };
 
   const handleUploadFromGallery = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setError('Chá»‰ cháº¥p nháº­n file áº£nh (JPG, PNG, WebP)');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      setError('áº¢nh khÃ´ng Ä‘Æ°á»£c vÆ°á»£t quÃ¡ 10MB');
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const dataUrl = event.target?.result as string;

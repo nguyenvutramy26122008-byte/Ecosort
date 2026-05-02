@@ -41,7 +41,7 @@ describe('formatCO2Value', () => {
   });
 
   it('formats zero', () => {
-    expect(formatCO2Value(0)).toBe('< 0.01');
+    expect(formatCO2Value(0)).toBe('0.00');
   });
 });
 

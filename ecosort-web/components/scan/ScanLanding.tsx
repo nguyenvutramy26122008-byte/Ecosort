@@ -1,11 +1,10 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useScanStore } from '@/store/scanStore';
 import { ScanHistoryItem } from '@/services/scanHistoryService';
 import { WASTE_COLORS, CATEGORY_ICONS } from '@/constants/wasteCategories';
-import { isQuickScanEnabled } from '@/services/settingsService';
 
 interface ScanLandingProps {
   onStartCamera: () => void;
@@ -19,11 +18,6 @@ export default function ScanLanding({ onStartCamera, onUploadFromGallery }: Scan
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const setRevisitItem = useScanStore((s) => s.setRevisitItem);
   const scanHistory = useScanStore((s) => s.scanHistory);
-
-  useEffect(() => {
-    const quickScan = isQuickScanEnabled();
-    useScanStore.getState().setQuickScan(quickScan);
-  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

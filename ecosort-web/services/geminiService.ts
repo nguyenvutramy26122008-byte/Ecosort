@@ -20,7 +20,7 @@ class GeminiService {
     let jsonStr = text.trim();
 
     // Remove markdown code blocks if present
-    const jsonMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const jsonMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*)\s*```/);
     if (jsonMatch) {
       jsonStr = jsonMatch[1];
     }
@@ -34,6 +34,14 @@ class GeminiService {
 
     try {
       const result = JSON.parse(jsonStr) as WasteAnalysisResult;
+
+      if (result.handling_steps && !Array.isArray(result.handling_steps)) {
+        result.handling_steps = undefined;
+      }
+
+      if (result.examples && !Array.isArray(result.examples)) {
+        result.examples = undefined;
+      }
 
       // Validate required fields
       if (typeof result.detected !== 'boolean') {

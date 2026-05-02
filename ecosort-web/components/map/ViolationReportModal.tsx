@@ -26,6 +26,10 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewsRef = useRef<string[]>([]);
+  const isMountedRef = useRef(true);
+  const isOpenRef = useRef(isOpen);
+  const gpsRequestIdRef = useRef(0);
 
   // Self-managed GPS
   const [gpsLat, setGpsLat] = useState<number>(lat);
@@ -35,18 +39,39 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
   const requestGPS = () => {
     if (!navigator.geolocation) return;
+    const requestId = ++gpsRequestIdRef.current;
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!isMountedRef.current || !isOpenRef.current || requestId !== gpsRequestIdRef.current) {
+          return;
+        }
         setGpsLat(pos.coords.latitude);
         setGpsLng(pos.coords.longitude);
         setGpsAccuracy(Math.round(pos.coords.accuracy));
         setGpsLoading(false);
       },
-      () => { setGpsLoading(false); },
+      () => {
+        if (!isMountedRef.current || !isOpenRef.current || requestId !== gpsRequestIdRef.current) {
+          return;
+        }
+        setGpsLoading(false);
+      },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
   };
+
+  useEffect(() => {
+    previewsRef.current = previews;
+  }, [previews]);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+    if (!isOpen) {
+      gpsRequestIdRef.current += 1;
+      setGpsLoading(false);
+    }
+  }, [isOpen]);
 
   // Request GPS every time modal opens
   useEffect(() => {
@@ -62,9 +87,9 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   // Cleanup blob URLs on unmount
   useEffect(() => {
     return () => {
-      previews.forEach((url) => URL.revokeObjectURL(url));
+      isMountedRef.current = false;
+      previewsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!isOpen) return null;
@@ -206,7 +231,12 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
                 <h3 className="text-sm font-semibold text-gray-800 mb-2">Cần đăng nhập</h3>
                 <p className="text-xs text-gray-500 mb-4">Đăng nhập Google để báo cáo vi phạm</p>
                 <button
-                  onClick={loginWithGoogle}
+                  onClick={async () => {
+                    const result = await loginWithGoogle();
+                    if (result?.error) {
+                      alert(result.error);
+                    }
+                  }}
                   className="px-6 py-2.5 bg-blue-500 text-white rounded-xl font-semibold text-sm active:scale-95 transition-transform"
                 >
                   Đăng nhập với Google

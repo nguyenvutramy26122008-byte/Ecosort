@@ -1,3 +1,5 @@
+import { useScanStore } from '../store/scanStore';
+
 const SETTINGS_KEY = 'ecosort_settings';
 
 interface AppSettings {
@@ -9,6 +11,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export function getSettings(): AppSettings {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   try {
     const data = localStorage.getItem(SETTINGS_KEY);
     if (!data) return DEFAULT_SETTINGS;
@@ -19,12 +22,12 @@ export function getSettings(): AppSettings {
 }
 
 export function saveSettings(settings: Partial<AppSettings>): void {
+  if (typeof window === 'undefined') return;
   try {
     const current = getSettings();
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({ ...current, ...settings })
-    );
+    const nextSettings = { ...current, ...settings };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+    useScanStore.getState().setQuickScan(nextSettings.quickScan);
   } catch {
     console.error('Failed to save settings');
   }

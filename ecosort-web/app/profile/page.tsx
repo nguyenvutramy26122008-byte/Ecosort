@@ -11,10 +11,11 @@ import { clearScanHistory, deleteScanItems, ScanHistoryItem } from '@/services/s
 import { useScanStore } from '@/store/scanStore';
 import { WASTE_COLORS, CATEGORY_ICONS, WasteCategory } from '@/constants/wasteCategories';
 import Badge from '@/components/ui/Badge';
-import { getSettings, saveSettings } from '@/services/settingsService';
 import { useAuth } from '@/hooks/useAuth';
 import { doc, collection, query, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
 import { db } from '@/services/firebaseConfig';
+
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
 interface PointsHistoryItem {
   amount: number;
@@ -107,8 +108,8 @@ export default function ProfilePage() {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [quickScan, setQuickScanState] = useState(() => getSettings().quickScan);
   const setQuickScan = useScanStore((s) => s.setQuickScan);
+  const quickScan = useScanStore((s) => s.quickScan);
   const [activeModal, setActiveModal] = useState<'intro' | 'faq' | 'privacy' | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -123,16 +124,12 @@ export default function ProfilePage() {
   const setLastResult = useScanStore((s) => s.setLastResult);
   const setLastImageUri = useScanStore((s) => s.setLastImageUri);
   const localPoints = scanHistory.length * 10;
-  const totalPoints = firebasePoints !== null ? firebasePoints : localPoints;
+  const totalPoints = user ? (firebasePoints ?? 0) : localPoints;
   const stats = useGreenImpact();
 
   // Listen to Firestore points + pointsHistory
   useEffect(() => {
-    if (!user) {
-      setFirebasePoints(null);
-      setPointsHistory([]);
-      return;
-    }
+    if (!user) return;
     const unsub1 = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
       if (docSnap.exists() && docSnap.data().totalPoints !== undefined) {
         setFirebasePoints(docSnap.data().totalPoints);
@@ -184,8 +181,6 @@ export default function ProfilePage() {
   const maxMonthlyPoints = Math.max(...monthlyStats.map((m) => m.points), 1);
 
   const handleToggleQuickScan = (enabled: boolean) => {
-    setQuickScanState(enabled);
-    saveSettings({ quickScan: enabled });
     setQuickScan(enabled);
   };
 
@@ -298,7 +293,12 @@ export default function ProfilePage() {
             
             {!user ? (
               <button 
-                onClick={loginWithGoogle}
+                onClick={async () => {
+                  const result = await loginWithGoogle();
+                  if (result?.error) {
+                    alert(result.error);
+                  }
+                }}
                 className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
               >
                 Đăng nhập với Google
@@ -541,7 +541,7 @@ export default function ProfilePage() {
                           />
                         </div>
                         <p className="text-xs text-gray-500">
-                          {new Date(item.timestamp).toLocaleString('vi-VN')}
+                          {new Date(item.timestamp).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
                         </p>
                       </div>
                       {!isSelecting && (
@@ -572,7 +572,7 @@ export default function ProfilePage() {
                         <div className="flex-1">
                           <p className="text-sm font-medium text-gray-800">{item.reason}</p>
                           <p className="text-xs text-gray-400">
-                            {new Date(item.createdAt).toLocaleString('vi-VN')}
+                            {new Date(item.createdAt).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
                           </p>
                         </div>
                         <span className="text-lg font-bold text-green-600">+{item.amount}</span>
@@ -838,7 +838,7 @@ export default function ProfilePage() {
         >
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
             <h2 id="clear-confirm-title" className="text-lg font-bold text-gray-800 mb-2">
-              {selectedIds.size > 0 ? `Xóa ${selectedIds.size} item đã chọn?` : 'Xóa toàn bộ lịch sử?'}
+              {selectedIds.size > 0 ? `Xóa ${selectedIds.size} item đã chọn?` : 'Xóa lịch sử trên thiết bị này?'}
             </h2>
             <p className="text-sm text-gray-500 mb-6">
               Hành động này không thể hoàn tác.
@@ -1027,7 +1027,7 @@ export default function ProfilePage() {
                 <li>Trạng thái onboarding</li>
               </ul>
               <p className="text-sm text-gray-600 leading-relaxed mb-6">
-                Bạn có thể xóa toàn bộ dữ liệu này bất cứ lúc nào trong mục Hồ sơ → Xóa lịch sử.
+                Bạn có thể xóa dữ liệu này bất cứ lúc nào trong mục Hồ sơ → Xóa lịch sử trên thiết bị này.
               </p>
 
               <h3 className="text-sm font-bold text-gray-800 mb-2">XỬ LÝ ẢNH</h3>

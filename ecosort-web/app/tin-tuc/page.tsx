@@ -5,6 +5,8 @@ import TopBar from '@/components/layout/TopBar';
 import { useKnowledge } from '@/hooks/useKnowledge';
 import { getRelativeTime, type RSSArticle, NEWS_CATEGORIES, type NewsCategory } from '@/services/rssService';
 
+const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
 function SkeletonGridCard() {
   return (
     <div className="bg-white rounded-xl overflow-hidden">
@@ -83,7 +85,7 @@ function RSSArticleModal({
               {article.source}
             </span>
             <span className="text-xs text-gray-400">
-              {new Date(article.pubDate).toLocaleString('vi-VN')}
+              {new Date(article.pubDate).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
             </span>
           </div>
           <h2 className="text-lg font-bold text-gray-800 mb-3">{article.title}</h2>
@@ -281,7 +283,7 @@ export default function TinTucPage() {
                 <div className="flex-1">
                   <p className="text-sm text-gray-500">Chất lượng không khí - Hải Phòng</p>
                   <p className="text-xs text-gray-400">
-                    Cập nhật: {new Date(aqi.updatedAt).toLocaleString('vi-VN')}
+                    Cập nhật: {new Date(aqi.updatedAt).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
                   </p>
                 </div>
               </div>

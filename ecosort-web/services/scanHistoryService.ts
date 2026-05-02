@@ -1,8 +1,9 @@
 import { WasteAnalysisResult } from './geminiService';
 import { WasteCategory } from '../constants/wasteCategories';
 import { auth, db, storage } from './firebaseConfig';
-import { doc, setDoc, deleteDoc, writeBatch, increment, collection } from 'firebase/firestore';
+import { doc, setDoc, writeBatch, increment, collection, getDocs, orderBy, query } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
+import { getPublicProfileRef } from './publicProfileService';
 
 const STORAGE_KEY = 'ecosort_scan_history';
 const MAX_ITEMS = 200;
@@ -143,7 +144,7 @@ function isValidScanHistoryItem(item: unknown): item is ScanHistoryItem {
 /**
  * Get all scan history items from localStorage with runtime validation
  */
-export function getScanHistory(): ScanHistoryItem[] {
+export function getLocalScanHistory(): ScanHistoryItem[] {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     if (!data) return [];
@@ -159,9 +160,94 @@ export function getScanHistory(): ScanHistoryItem[] {
   }
 }
 
+export function getScanHistory(): ScanHistoryItem[] {
+  return getLocalScanHistory();
+}
+
+export function clearLocalScanHistory(): void {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+export async function loadScanHistory(): Promise<ScanHistoryItem[]> {
+  const user = auth.currentUser;
+  const localHistory = getLocalScanHistory();
+
+  if (!user || user.isAnonymous) {
+    return localHistory;
+  }
+
+  try {
+    const historyQuery = query(
+      collection(db, 'users', user.uid, 'scanHistory'),
+      orderBy('timestamp', 'desc')
+    );
+    const snapshot = await getDocs(historyQuery);
+    const remoteHistory = snapshot.docs
+      .map((docSnap) => {
+        const raw = docSnap.data();
+        const candidate = {
+          ...raw,
+          id: typeof raw.id === 'string' ? raw.id : docSnap.id,
+        };
+        return isValidScanHistoryItem(candidate) ? migrateOldData(candidate) : null;
+      })
+      .filter((item): item is ScanHistoryItem => item !== null);
+
+    return remoteHistory.length > 0 ? remoteHistory : localHistory;
+  } catch (error) {
+    console.error('Failed to load scan history from Firestore:', error);
+    return localHistory;
+  }
+}
+
 export function getItemByWasteType(category: WasteCategory): ScanHistoryItem | undefined {
-  const history = getScanHistory();
+  const history = getLocalScanHistory();
   return history.find((item) => item.category === category);
+}
+
+export async function migrateLocalScansToFirestore(uid: string): Promise<void> {
+  const localHistory = getLocalScanHistory();
+  if (!localHistory.length) return;
+
+  const existingSnapshot = await getDocs(collection(db, 'users', uid, 'scanHistory'));
+  const existingIds = new Set(existingSnapshot.docs.map((docSnap) => docSnap.id));
+  const itemsToMigrate = localHistory.filter((item) => !existingIds.has(item.id));
+
+  if (itemsToMigrate.length === 0) {
+    clearLocalScanHistory();
+    return;
+  }
+
+  const batch = writeBatch(db);
+  let totalCO2Saved = 0;
+
+  for (const item of itemsToMigrate) {
+    totalCO2Saved += item.co2SavedKg;
+    const scanRef = doc(db, 'users', uid, 'scanHistory', item.id);
+    batch.set(scanRef, item, { merge: true });
+  }
+
+  batch.set(
+    doc(db, 'users', uid),
+    {
+      totalPoints: increment(itemsToMigrate.length * 10),
+      totalScans: increment(itemsToMigrate.length),
+      totalCO2Saved: increment(totalCO2Saved),
+    },
+    { merge: true }
+  );
+  batch.set(
+    getPublicProfileRef(uid),
+    {
+      uid,
+      totalPoints: increment(itemsToMigrate.length * 10),
+      totalScans: increment(itemsToMigrate.length),
+    },
+    { merge: true }
+  );
+
+  await batch.commit();
+  clearLocalScanHistory();
 }
 
 /**
@@ -206,7 +292,7 @@ export async function addScanItem(
     const user = auth.currentUser;
     
     // Sync to Firebase if user is logged in
-    if (user) {
+    if (user && !user.isAnonymous) {
       try {
         // Upload thumbnail to Storage
         const storageRef = ref(storage, `users/${user.uid}/scans/${id}.jpg`);
@@ -229,6 +315,11 @@ export async function addScanItem(
           totalScans: increment(1),
           totalCO2Saved: increment(impact.co2SavedKg)
         }, { merge: true });
+        await setDoc(getPublicProfileRef(user.uid), {
+          uid: user.uid,
+          totalPoints: increment(10),
+          totalScans: increment(1),
+        }, { merge: true });
         
       } catch (fbError) {
         console.error('Failed to sync scan item to Firebase:', fbError);
@@ -246,7 +337,7 @@ export async function addScanItem(
 
 function addItemWithQuotaManagement(newItem: ScanHistoryItem): ScanHistoryItem | null {
   try {
-    const history = getScanHistory();
+    const history = getLocalScanHistory();
     history.unshift(newItem); // Add to beginning
 
     // Keep only MAX_ITEMS
@@ -257,7 +348,7 @@ function addItemWithQuotaManagement(newItem: ScanHistoryItem): ScanHistoryItem |
     // Quota exceeded - try to free space
     if (error instanceof DOMException && error.name === 'QuotaExceededError') {
       try {
-        const history = getScanHistory();
+        const history = getLocalScanHistory();
         // Delete 50 oldest items
         const trimmed = history.slice(50);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
@@ -284,10 +375,10 @@ export async function clearScanHistory(): Promise<void> {
   try {
     const user = auth.currentUser;
     // Clear local storage
-    localStorage.removeItem(STORAGE_KEY);
+    clearLocalScanHistory();
     
     // Clear Firebase
-    if (user) {
+    if (user && !user.isAnonymous) {
       // Note: A full deletion of a collection from a client is not recommended. 
       // But for small history, we can query and delete in chunks.
       // This implementation avoids complex batch deletes for simplicity, 
@@ -305,11 +396,11 @@ export async function clearScanHistory(): Promise<void> {
 export async function deleteScanItems(ids: string[]): Promise<void> {
   try {
     const user = auth.currentUser;
-    const history = getScanHistory();
+    const history = getLocalScanHistory();
     const filtered = history.filter((item) => !ids.includes(item.id));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
 
-    if (user) {
+    if (user && !user.isAnonymous) {
       const batchOp = writeBatch(db);
       for (const id of ids) {
         // Delete document from Firestore
@@ -334,6 +425,6 @@ export async function deleteScanItems(ids: string[]): Promise<void> {
  * Get recent scan items
  */
 export function getRecentScans(count: number = 5): ScanHistoryItem[] {
-  const history = getScanHistory();
+  const history = getLocalScanHistory();
   return history.slice(0, count);
 }

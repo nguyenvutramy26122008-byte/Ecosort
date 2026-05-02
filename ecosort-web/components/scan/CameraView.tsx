@@ -19,6 +19,8 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   const [showPreview, setShowPreview] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [hasCaptured, setHasCaptured] = useState(false);
+  const [isSubmittingPreview, setIsSubmittingPreview] = useState(false);
   const [flashMode, setFlashMode] = useState<'off' | 'on'>('off');
   const [flashSupported, setFlashSupported] = useState(false);
 
@@ -29,6 +31,8 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   const startCamera = useCallback(async () => {
     try {
       setPermissionDenied(false);
+      setHasCaptured(false);
+      setIsSubmittingPreview(false);
 
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
@@ -70,10 +74,68 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   }, [facingMode]);
 
   useEffect(() => {
-    startCamera();
+    let cancelled = false;
+    let localStream: MediaStream | null = null;
+
+    const startCameraWithCleanup = async () => {
+      try {
+        setPermissionDenied(false);
+        setHasCaptured(false);
+        setIsSubmittingPreview(false);
+        setFlashSupported(false);
+
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((track) => track.stop());
+          streamRef.current = null;
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
+
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        localStream = stream;
+        streamRef.current = stream;
+
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack) {
+          const capabilities = videoTrack.getCapabilities?.() as Record<string, unknown> | undefined;
+          setFlashSupported(!!capabilities?.torch);
+        }
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.onloadedmetadata = () => {
+            if (cancelled) return;
+            videoRef.current?.play();
+            setIsStreaming(true);
+          };
+        }
+      } catch (err) {
+        if (cancelled) return;
+        console.error('Camera error:', err);
+        const error = err as DOMException;
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+          setPermissionDenied(true);
+        } else {
+          onErrorRef.current?.('KhÃ´ng thá»ƒ truy cáº­p camera. Vui lÃ²ng kiá»ƒm tra thiáº¿t bá»‹.');
+        }
+      }
+    };
+
+    startCameraWithCleanup();
     return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
+      cancelled = true;
+      localStream?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === localStream) {
         streamRef.current = null;
       }
       setIsStreaming(false);
@@ -81,7 +143,9 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   }, [facingMode]);
 
   const capturePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return;
+    if (hasCaptured || !videoRef.current || !canvasRef.current) return;
+
+    setHasCaptured(true);
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -105,6 +169,9 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   };
 
   const confirmCapture = () => {
+    if (isSubmittingPreview || !previewImage) return;
+
+    setIsSubmittingPreview(true);
     if (previewImage) {
       const base64 = previewImage.split(',')[1];
       onCapture(base64, previewImage);
@@ -114,6 +181,8 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
   const cancelCapture = () => {
     setPreviewImage(null);
     setShowPreview(false);
+    setHasCaptured(false);
+    setIsSubmittingPreview(false);
   };
 
   const toggleCamera = () => {
@@ -200,8 +269,9 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
             </button>
             <button
               onClick={confirmCapture}
+              disabled={isSubmittingPreview}
               aria-label="Phan tich anh da chup"
-              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+              className="flex-1 py-3 rounded-full bg-green-500 text-white font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Phân tích
             </button>
@@ -320,7 +390,7 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
 
         <button
           onClick={capturePhoto}
-          disabled={!isStreaming}
+          disabled={!isStreaming || hasCaptured}
           aria-label="Chup anh"
           className="w-20 h-20 rounded-full bg-white flex items-center justify-center active:scale-95 transition-transform shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50 disabled:cursor-not-allowed"
         >
@@ -349,6 +419,18 @@ export default function CameraView({ onCapture, onError, onClose, quickScan = fa
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) {
+                if (!file.type.startsWith('image/')) {
+                  onErrorRef.current?.('Chá»‰ cháº¥p nháº­n file áº£nh (JPG, PNG, WebP)');
+                  e.target.value = '';
+                  return;
+                }
+
+                if (file.size > 10 * 1024 * 1024) {
+                  onErrorRef.current?.('áº¢nh khÃ´ng Ä‘Æ°á»£c vÆ°á»£t quÃ¡ 10MB');
+                  e.target.value = '';
+                  return;
+                }
+
                 const reader = new FileReader();
                 reader.onload = (event) => {
                   const dataUrl = event.target?.result as string;

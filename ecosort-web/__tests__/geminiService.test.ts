@@ -48,6 +48,21 @@ describe('GeminiService.parseJsonResponse', () => {
     expect(result.category).toBe('hazardous');
   });
 
+  it('drops malformed array fields instead of crashing', () => {
+    const input = JSON.stringify({
+      detected: true,
+      waste_type: 'Chai nhá»±a',
+      category: 'recyclable',
+      confidence: 92,
+      handling_steps: 'Rá»­a sáº¡ch',
+      examples: 'Chai nÆ°á»›c',
+    });
+
+    const result = geminiService.parseJsonResponse(input);
+    expect(result.handling_steps).toBeUndefined();
+    expect(result.examples).toBeUndefined();
+  });
+
   // --- Extra text handling ---
 
   it('handles extra text before/after JSON', () => {

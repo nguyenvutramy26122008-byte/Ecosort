@@ -9,7 +9,7 @@ export function isRecentArticle(pubDate: string, now?: Date): boolean {
     const articleDate = new Date(pubDate);
     const reference = now || new Date();
     const diffDays = (reference.getTime() - articleDate.getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays >= 0 && diffDays <= MAX_ARTICLE_AGE_DAYS;
+    return diffDays >= -1 && diffDays <= MAX_ARTICLE_AGE_DAYS;
   } catch {
     return false;
   }
@@ -54,7 +54,12 @@ export function extractImageUrl(item: RSSFeedItem): string | undefined {
     })(),
   ];
   for (const url of candidates) {
-    if (url && typeof url === 'string' && url.startsWith('http')) return url;
+    if (!url || typeof url !== 'string') continue;
+    if (url.startsWith('//')) return `https:${url}`;
+    if (url.startsWith('http')) return url;
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn('[RSS] no image for', item.link || item.title || 'unknown item');
   }
   return undefined;
 }

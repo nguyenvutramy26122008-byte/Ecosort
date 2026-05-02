@@ -22,6 +22,9 @@ export const useGeminiScan = (): UseGeminiScanReturn => {
 
   const analyzeWaste = useCallback(async (base64: string, uri: string): Promise<WasteAnalysisResult | null> => {
     const store = useScanStore.getState();
+    if (store.isScanning) {
+      return null;
+    }
     store.setIsScanning(true);
     store.setError(null);
     store.setLastResult(null);

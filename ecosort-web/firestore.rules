@@ -14,9 +14,33 @@ service cloud.firestore {
 
     // Users collection
     match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+                    && request.resource.data.role == 'user';
+      allow update: if (isOwner(userId)
+                      && request.resource.data.role == resource.data.role)
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId}/public/{docId} {
       allow read: if true;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) || isAdmin();
+      allow create, update: if (
+        isOwner(userId) || isAdmin()
+      )
+      && docId == 'profile'
+      && request.resource.data.uid == userId
+      && request.resource.data.displayName is string
+      && (request.resource.data.photoURL is string || request.resource.data.photoURL == null)
+      && request.resource.data.totalPoints is number
+      && request.resource.data.totalScans is number
+      && request.resource.data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'photoURL',
+        'totalPoints',
+        'totalScans'
+      ]);
       allow delete: if isAdmin();
     }
 
@@ -32,8 +56,19 @@ service cloud.firestore {
 
     // Violations
     match /violations/{violationId} {
-      allow read: if true;
-      allow create: if request.auth != null;
+      allow read: if request.auth != null
+                  && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if request.auth != null
+                    && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.description is string
+                    && request.resource.data.description.size() < 1000
+                    && request.resource.data.lat is number
+                    && request.resource.data.lat >= -90
+                    && request.resource.data.lat <= 90
+                    && request.resource.data.lng is number
+                    && request.resource.data.lng >= -180
+                    && request.resource.data.lng <= 180;
       allow update: if (request.auth != null
                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']))
                     || isAdmin();

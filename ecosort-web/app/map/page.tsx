@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import ViolationReportModal from '@/components/map/ViolationReportModal';
 import PointsToast from '@/components/ui/PointsToast';
-import { getViolationsNearby, upvoteViolation, hasVoted, Violation } from '@/services/violationService';
 import { searchAddress, fetchNearbyPOIs, SearchResult } from '@/services/osmService';
 import dynamic from 'next/dynamic';
 
@@ -33,15 +32,13 @@ export interface CollectionPoint {
   phone?: string;
 }
 
-type FilterType = 'all' | 'violations' | 'recycling' | 'waste_station';
+type FilterType = 'all' | 'recycling' | 'waste_station';
 
 export default function MapPage() {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
-  const [violations, setViolations] = useState<Violation[]>([]);
   const [showReportModal, setShowReportModal] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
-  const [loadingViolations, setLoadingViolations] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
 
   // Real POI data from Overpass
@@ -54,18 +51,6 @@ export default function MapPage() {
   const [showSearch, setShowSearch] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const fetchViolations = useCallback(async (center: [number, number]) => {
-    setLoadingViolations(true);
-    try {
-      const data = await getViolationsNearby(center[0], center[1], 10);
-      setViolations(data);
-    } catch (err) {
-      console.error('Error fetching violations:', err);
-    } finally {
-      setLoadingViolations(false);
-    }
-  }, []);
 
   const fetchPOIs = useCallback(async (center: [number, number]) => {
     setLoadingPOIs(true);
@@ -82,7 +67,6 @@ export default function MapPage() {
   // Auto-request GPS + fetch data on mount
   useEffect(() => {
     if (!navigator.geolocation) {
-      fetchViolations(DEFAULT_CENTER);
       fetchPOIs(DEFAULT_CENTER);
       return;
     }
@@ -93,12 +77,10 @@ export default function MapPage() {
         setUserLocation(loc);
         setMapCenter(loc);
         setIsLocating(false);
-        fetchViolations(loc);
         fetchPOIs(loc);
       },
       () => {
         setIsLocating(false);
-        fetchViolations(DEFAULT_CENTER);
         fetchPOIs(DEFAULT_CENTER);
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -112,7 +94,7 @@ export default function MapPage() {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
     );
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [fetchViolations, fetchPOIs]);
+  }, [fetchPOIs]);
 
   const handleLocateMe = useCallback(() => {
     if (!navigator.geolocation) {
@@ -126,7 +108,6 @@ export default function MapPage() {
         setUserLocation(loc);
         setMapCenter(loc);
         setIsLocating(false);
-        fetchViolations(loc);
         fetchPOIs(loc);
       },
       () => {
@@ -135,7 +116,7 @@ export default function MapPage() {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
-  }, [fetchViolations, fetchPOIs]);
+  }, [fetchPOIs]);
 
   // Debounced search
   const handleSearchChange = (value: string) => {
@@ -159,17 +140,7 @@ export default function MapPage() {
     setSearchQuery('');
     setSearchResults([]);
     setShowSearch(false);
-    fetchViolations(loc);
     fetchPOIs(loc);
-  };
-
-  const handleUpvote = async (violationId: string) => {
-    const success = await upvoteViolation(violationId);
-    if (success) {
-      setViolations(prev => prev.map(v =>
-        v.id === violationId ? { ...v, upvotes: v.upvotes + 1 } : v
-      ));
-    }
   };
 
   // Filter data
@@ -181,11 +152,8 @@ export default function MapPage() {
     ? realPOIs.filter(p => p.type === 'waste_station')
     : [];
 
-  const filteredViolations = activeFilter === 'violations' || activeFilter === 'all' ? violations : [];
-
   const FILTERS: { key: FilterType; label: string; count?: number }[] = [
     { key: 'all', label: '🗺️ Tất cả' },
-    { key: 'violations', label: '⚠️ Vi phạm', count: violations.length },
     { key: 'recycling', label: '♻️ Thu gom', count: realPOIs.filter(p => p.type === 'recycling' || p.type === 'collection').length },
     { key: 'waste_station', label: '🏭 Tập kết', count: realPOIs.filter(p => p.type === 'waste_station').length },
   ];
@@ -313,13 +281,11 @@ export default function MapPage() {
         <MapView
           center={mapCenter}
           userLocation={userLocation}
-          violations={filteredViolations}
           collectionPoints={filteredPoints}
-          onUpvote={handleUpvote}
         />
 
         {/* Loading indicator */}
-        {(loadingViolations || loadingPOIs) && (
+        {loadingPOIs && (
           <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[1000] bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow text-xs text-gray-500 flex items-center gap-2">
             <div className="w-3 h-3 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
             {loadingPOIs ? 'Đang tải điểm thu gom...' : 'Đang tải...'}
@@ -342,10 +308,6 @@ export default function MapPage() {
             <span className="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
             <span className="text-gray-600">Thu gom cộng đồng</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded-full bg-red-500 inline-block"></span>
-            <span className="text-gray-600">Vi phạm</span>
-          </div>
         </div>
       </div>
 
@@ -354,7 +316,6 @@ export default function MapPage() {
         onClose={() => setShowReportModal(false)}
         lat={userLocation?.[0] || mapCenter[0]}
         lng={userLocation?.[1] || mapCenter[1]}
-        onCreated={() => fetchViolations(userLocation || mapCenter)}
       />
     </>
   );

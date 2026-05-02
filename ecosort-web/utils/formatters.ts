@@ -19,6 +19,7 @@ export function formatWeight(kg: number): string {
  * @returns formatted string like "1.50"
  */
 export function formatCO2Value(kg: number): string {
+  if (kg === 0) return '0.00';
   if (kg < 0.01) return '< 0.01';
   return kg.toFixed(2);
 }

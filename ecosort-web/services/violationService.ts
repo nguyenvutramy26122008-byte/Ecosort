@@ -32,8 +32,8 @@ export interface Violation {
   photoURLs: string[];
   /** @deprecated kept for backward compat with old docs */
   imageBase64?: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   address: string;
   status: 'new' | 'processing' | 'resolved';
   upvotes: number;
@@ -50,6 +50,15 @@ const VIOLATION_TYPES = [
 ];
 
 export { VIOLATION_TYPES };
+
+function getStoredVotes(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem('ecosort_voted_violations') || '[]');
+  } catch {
+    return [];
+  }
+}
 
 // ─── Upload helpers ───────────────────────────────────────────
 
@@ -141,8 +150,8 @@ function docToViolation(docSnap: { id: string; data: () => Record<string, unknow
     description: (d.description as string) || '',
     photoURLs,
     imageBase64: imageBase64 || undefined,
-    lat: (d.lat as number) || 0,
-    lng: (d.lng as number) || 0,
+    lat: typeof d.lat === 'number' ? d.lat : undefined,
+    lng: typeof d.lng === 'number' ? d.lng : undefined,
     address: (d.address as string) || '',
     status: ((d.status as string) || 'new') as Violation['status'],
     upvotes: (d.upvotes as number) || 0,
@@ -160,38 +169,44 @@ export async function getViolationsNearby(
   lng: number, 
   radiusKm: number = 5
 ): Promise<Violation[]> {
-  // Simple bounding box — roughly 1 degree = 111km
-  const latDelta = radiusKm / 111;
-  const lngDelta = radiusKm / (111 * Math.cos(lat * Math.PI / 180));
+  try {
+    // Simple bounding box — roughly 1 degree = 111km
+    const latDelta = radiusKm / 111;
+    const lngDelta = radiusKm / (111 * Math.cos(lat * Math.PI / 180));
 
-  const violationsRef = collection(db, 'violations');
-  const q = query(
-    violationsRef,
-    where('lat', '>=', lat - latDelta),
-    where('lat', '<=', lat + latDelta),
-    orderBy('lat')
-  );
+    const violationsRef = collection(db, 'violations');
+    const q = query(
+      violationsRef,
+      where('lat', '>=', lat - latDelta),
+      where('lat', '<=', lat + latDelta),
+      orderBy('lat')
+    );
 
-  const snapshot = await getDocs(q);
-  const results: Violation[] = [];
-  
-  snapshot.forEach((docSnap) => {
-    const data = docSnap.data();
-    // Filter by longitude in-memory (Firestore can only range-query one field)
-    if (data.lng >= lng - lngDelta && data.lng <= lng + lngDelta) {
-      results.push(docToViolation(docSnap));
-    }
-  });
+    const snapshot = await getDocs(q);
+    const results: Violation[] = [];
 
-  return results;
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      // Filter by longitude in-memory (Firestore can only range-query one field)
+      if (data.lng >= lng - lngDelta && data.lng <= lng + lngDelta) {
+        results.push(docToViolation(docSnap));
+      }
+    });
+
+    return results;
+  } catch (error) {
+    console.error('[violationService] Query failed. Cần tạo Firestore index:', error);
+    return [];
+  }
 }
 
 /**
  * Upvote a violation. Uses localStorage to prevent duplicate votes.
  */
 export async function upvoteViolation(violationId: string): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
   const storageKey = 'ecosort_voted_violations';
-  const voted: string[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
+  const voted = getStoredVotes();
   
   if (voted.includes(violationId)) {
     return false; // Already voted
@@ -211,9 +226,7 @@ export async function upvoteViolation(violationId: string): Promise<boolean> {
  * Check if user has already voted for a violation
  */
 export function hasVoted(violationId: string): boolean {
-  const storageKey = 'ecosort_voted_violations';
-  const voted: string[] = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  return voted.includes(violationId);
+  return getStoredVotes().includes(violationId);
 }
 
 /**
