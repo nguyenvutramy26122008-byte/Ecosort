@@ -152,7 +152,7 @@ ecosort-web/
 │   └── scanStore.ts            # Zustand store
 └── public/
     ├── manifest.json           # PWA manifest
-    └── icon-192.svg           # PWA icon
+    └── icon-192.png           # PWA icon
 ```
 
 ## Công nghệ sử dụng

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useRef, useMemo, useEffect } from 'react';
 import Link from 'next/link';
@@ -49,12 +49,12 @@ interface ContestMonth {
 }
 
 const categoryLabels: Record<WasteCategory, string> = {
-  recyclable: 'Tái chế',
-  organic: 'Hữu cơ',
-  general: 'Thông thường',
-  hazardous: 'Nguy hại',
-  electronic: 'Điện tử',
-  medical: 'Y tế',
+  recyclable: 'TÃ¡i cháº¿',
+  organic: 'Há»¯u cÆ¡',
+  general: 'ThÃ´ng thÆ°á»ng',
+  hazardous: 'Nguy háº¡i',
+  electronic: 'Äiá»‡n tá»­',
+  medical: 'Y táº¿',
 };
 
 // Computed monthly stats from user's actual scan history
@@ -63,39 +63,39 @@ const categoryLabels: Record<WasteCategory, string> = {
 // Contest data for Jan/Feb/Mar 2026 with realistic Vietnamese names
 const contestData: ContestMonth[] = [
   {
-    month: 'Tháng 1',
+    month: 'ThÃ¡ng 1',
     year: 2026,
     status: 'completed',
     contestants: [
-      { rank: 1, name: 'Nguyễn Minh Anh', points: 380, avatar: '👨‍🌾' },
-      { rank: 2, name: 'Trần Đức Khôi', points: 320, avatar: '👨‍💻' },
-      { rank: 3, name: 'Lê Hoàng Sơn', points: 290, avatar: '👨‍🏫' },
-      { rank: 4, name: 'Phạm Thị Lan', points: 250, avatar: '👩‍🌾' },
-      { rank: 5, name: 'Bạch Quốc Việt', points: 220, avatar: '👨‍🚀' },
+      { rank: 1, name: 'Nguyá»…n Minh Anh', points: 380, avatar: 'ðŸ‘¨â€ðŸŒ¾' },
+      { rank: 2, name: 'Tráº§n Äá»©c KhÃ´i', points: 320, avatar: 'ðŸ‘¨â€ðŸ’»' },
+      { rank: 3, name: 'LÃª HoÃ ng SÆ¡n', points: 290, avatar: 'ðŸ‘¨â€ðŸ«' },
+      { rank: 4, name: 'Pháº¡m Thá»‹ Lan', points: 250, avatar: 'ðŸ‘©â€ðŸŒ¾' },
+      { rank: 5, name: 'Báº¡ch Quá»‘c Viá»‡t', points: 220, avatar: 'ðŸ‘¨â€ðŸš€' },
     ],
   },
   {
-    month: 'Tháng 2',
+    month: 'ThÃ¡ng 2',
     year: 2026,
     status: 'completed',
     contestants: [
-      { rank: 1, name: 'Nguyễn Minh Anh', points: 420, avatar: '👨‍🌾' },
-      { rank: 2, name: 'Lê Hoàng Sơn', points: 385, avatar: '👨‍🏫' },
-      { rank: 3, name: 'Vũ Thị Hương', points: 340, avatar: '👩‍🎨' },
-      { rank: 4, name: 'Trần Đức Khôi', points: 310, avatar: '👨‍💻' },
-      { rank: 5, name: 'Đặng Nam Trung', points: 280, avatar: '👨‍🔧' },
+      { rank: 1, name: 'Nguyá»…n Minh Anh', points: 420, avatar: 'ðŸ‘¨â€ðŸŒ¾' },
+      { rank: 2, name: 'LÃª HoÃ ng SÆ¡n', points: 385, avatar: 'ðŸ‘¨â€ðŸ«' },
+      { rank: 3, name: 'VÅ© Thá»‹ HÆ°Æ¡ng', points: 340, avatar: 'ðŸ‘©â€ðŸŽ¨' },
+      { rank: 4, name: 'Tráº§n Äá»©c KhÃ´i', points: 310, avatar: 'ðŸ‘¨â€ðŸ’»' },
+      { rank: 5, name: 'Äáº·ng Nam Trung', points: 280, avatar: 'ðŸ‘¨â€ðŸ”§' },
     ],
   },
   {
-    month: 'Tháng 3',
+    month: 'ThÃ¡ng 3',
     year: 2026,
     status: 'ongoing',
     contestants: [
-      { rank: 1, name: 'Lê Hoàng Sơn', points: 180, avatar: '👨‍🏫' },
-      { rank: 2, name: 'Nguyễn Minh Anh', points: 155, avatar: '👨‍🌾' },
-      { rank: 3, name: 'Phạm Thị Lan', points: 130, avatar: '👩‍🌾' },
-      { rank: 4, name: 'Trần Đức Khôi', points: 110, avatar: '👨‍💻' },
-      { rank: 5, name: 'Hoàng Văn Minh', points: 95, avatar: '👨‍💼' },
+      { rank: 1, name: 'LÃª HoÃ ng SÆ¡n', points: 180, avatar: 'ðŸ‘¨â€ðŸ«' },
+      { rank: 2, name: 'Nguyá»…n Minh Anh', points: 155, avatar: 'ðŸ‘¨â€ðŸŒ¾' },
+      { rank: 3, name: 'Pháº¡m Thá»‹ Lan', points: 130, avatar: 'ðŸ‘©â€ðŸŒ¾' },
+      { rank: 4, name: 'Tráº§n Äá»©c KhÃ´i', points: 110, avatar: 'ðŸ‘¨â€ðŸ’»' },
+      { rank: 5, name: 'HoÃ ng VÄƒn Minh', points: 95, avatar: 'ðŸ‘¨â€ðŸ’¼' },
     ],
   },
 ];
@@ -165,8 +165,8 @@ export default function ProfilePage() {
       groups[key].points += 10;
       groups[key].scans += 1;
     });
-    const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
-                        'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    const monthNames = ['ThÃ¡ng 1', 'ThÃ¡ng 2', 'ThÃ¡ng 3', 'ThÃ¡ng 4', 'ThÃ¡ng 5', 'ThÃ¡ng 6',
+                        'ThÃ¡ng 7', 'ThÃ¡ng 8', 'ThÃ¡ng 9', 'ThÃ¡ng 10', 'ThÃ¡ng 11', 'ThÃ¡ng 12'];
     return Object.entries(groups)
       .map(([key, { points, scans }]) => {
         const [year, monthIndex] = key.split('-').map(Number);
@@ -268,7 +268,7 @@ export default function ProfilePage() {
 
   return (
     <>
-      <TopBar title="Hồ sơ" />
+      <TopBar title="Há»“ sÆ¡" />
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* User Info Card */}
@@ -278,16 +278,16 @@ export default function ProfilePage() {
                 {user?.photoURL ? (
                   <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
-                  '👤'
+                  'ðŸ‘¤'
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-lg font-bold truncate">{user ? user.displayName : 'Người dùng Ẩn danh'}</p>
-                <p className="text-sm opacity-80 truncate">{user ? user.email : 'Chưa đăng nhập'}</p>
+                <p className="text-lg font-bold truncate">{user ? user.displayName : 'NgÆ°á»i dÃ¹ng áº¨n danh'}</p>
+                <p className="text-sm opacity-80 truncate">{user ? user.email : 'ChÆ°a Ä‘Äƒng nháº­p'}</p>
               </div>
               <div className="text-right shrink-0">
                 <p className="text-2xl font-bold">{totalPoints.toLocaleString()}</p>
-                <p className="text-xs opacity-80">điểm</p>
+                <p className="text-xs opacity-80">Ä‘iá»ƒm</p>
               </div>
             </div>
             
@@ -301,7 +301,7 @@ export default function ProfilePage() {
                 }}
                 className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
               >
-                Đăng nhập với Google
+                ÄÄƒng nháº­p vá»›i Google
               </button>
             ) : (
               <button 
@@ -311,7 +311,7 @@ export default function ProfilePage() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
-                Đăng xuất
+                ÄÄƒng xuáº¥t
               </button>
             )}
           </div>
@@ -331,8 +331,8 @@ export default function ProfilePage() {
                 </svg>
               </div>
               <div className="flex-1">
-                <p className="text-sm font-bold">Quản trị hệ thống</p>
-                <p className="text-xs text-gray-400">Truy cập trang Admin Dashboard</p>
+                <p className="text-sm font-bold">Quáº£n trá»‹ há»‡ thá»‘ng</p>
+                <p className="text-xs text-gray-400">Truy cáº­p trang Admin Dashboard</p>
               </div>
               <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -342,7 +342,7 @@ export default function ProfilePage() {
 
           {/* Settings */}
           <div className="bg-white rounded-xl p-4 mb-4 border border-gray-100">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Cài đặt</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-3">CÃ i Ä‘áº·t</h3>
 
             {/* Scan nhanh toggle */}
             <div className="flex items-center justify-between py-2">
@@ -351,13 +351,13 @@ export default function ProfilePage() {
                   Scan nhanh
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Bỏ qua bước xem trước ảnh, phân tích ngay sau khi chụp
+                  Bá» qua bÆ°á»›c xem trÆ°á»›c áº£nh, phÃ¢n tÃ­ch ngay sau khi chá»¥p
                 </p>
               </div>
               <button
                 role="switch"
                 aria-checked={quickScan}
-                aria-label="Bật tắt chế độ scan nhanh"
+                aria-label="Báº­t táº¯t cháº¿ Ä‘á»™ scan nhanh"
                 onClick={() => handleToggleQuickScan(!quickScan)}
                 className={`relative w-12 h-6 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 ${quickScan ? 'bg-green-500' : 'bg-gray-300'}`}
               >
@@ -370,12 +370,12 @@ export default function ProfilePage() {
           {stats.totalScans > 0 && (
             <div className="mb-6">
               {(() => {
-                const shareText = `🌍 EcoSort - Tác động xanh của tôi\n🌿 Tổng cộng: ${stats.totalCO2Saved.toFixed(2)} kg CO₂ tiết kiệm từ ${stats.totalScans} lần scan!\n🌱 Tương đương ${stats.treesEquivalent.toFixed(1)} cây xanh hoặc ${stats.kmDrivingSaved.toFixed(1)} km lái xe.\n#EcoSort #PhanLoaiRac #MoiTruong`;
+                const shareText = `ðŸŒ EcoSort - TÃ¡c Ä‘á»™ng xanh cá»§a tÃ´i\nðŸŒ¿ Tá»•ng cá»™ng: ${stats.totalCO2Saved.toFixed(2)} kg COâ‚‚ tiáº¿t kiá»‡m tá»« ${stats.totalScans} láº§n scan!\nðŸŒ± TÆ°Æ¡ng Ä‘Æ°Æ¡ng ${stats.treesEquivalent.toFixed(1)} cÃ¢y xanh hoáº·c ${stats.kmDrivingSaved.toFixed(1)} km lÃ¡i xe.\n#EcoSort #PhanLoaiRac #MoiTruong`;
                 return (
                   <ShareButton
                     shareText={shareText}
                     variant="secondary"
-                    ariaLabel="Chia sẻ tác động xanh của bạn"
+                    ariaLabel="Chia sáº» tÃ¡c Ä‘á»™ng xanh cá»§a báº¡n"
                     className="w-full justify-center"
                   />
                 );
@@ -384,7 +384,7 @@ export default function ProfilePage() {
           )}
 
           {/* Tab Switcher */}
-          <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Hồ sơ">
+          <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Há»“ sÆ¡">
             <button
               onClick={() => setActiveTab('history')}
               role="tab"
@@ -395,7 +395,7 @@ export default function ProfilePage() {
                 activeTab === 'history' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              <span aria-hidden="true">&#x1F4F7;</span> Lịch sử
+              <span aria-hidden="true">&#x1F4F7;</span> Lá»‹ch sá»­
             </button>
             <button
               onClick={() => setActiveTab('points')}
@@ -407,7 +407,7 @@ export default function ProfilePage() {
                 activeTab === 'points' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              <span aria-hidden="true">&#x1F4B0;</span> Điểm
+              <span aria-hidden="true">&#x1F4B0;</span> Äiá»ƒm
             </button>
             <button
               onClick={() => setActiveTab('competitions')}
@@ -419,7 +419,7 @@ export default function ProfilePage() {
                 activeTab === 'competitions' ? 'bg-white text-green-600 shadow' : 'text-gray-500'
               }`}
             >
-              <span aria-hidden="true">&#x1F3C6;</span> Thi đấu
+              <span aria-hidden="true">&#x1F3C6;</span> Thi Ä‘áº¥u
             </button>
           </div>
 
@@ -436,33 +436,33 @@ export default function ProfilePage() {
                       }}
                       className="text-sm text-gray-600 hover:text-gray-800 font-medium"
                     >
-                      Hủy
+                      Há»§y
                     </button>
                     <div className="flex gap-2">
                       <button
                         onClick={handleSelectAll}
                         className="text-sm text-green-600 hover:text-green-700 font-medium"
                       >
-                        {selectedIds.size === scanHistory.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                        {selectedIds.size === scanHistory.length ? 'Bá» chá»n táº¥t cáº£' : 'Chá»n táº¥t cáº£'}
                       </button>
                       <button
                         onClick={() => setShowClearConfirm(true)}
                         disabled={selectedIds.size === 0}
                         className={`text-sm font-medium ${selectedIds.size > 0 ? 'text-red-500 hover:text-red-600' : 'text-gray-300 cursor-not-allowed'}`}
                       >
-                        Xóa ({selectedIds.size})
+                        XÃ³a ({selectedIds.size})
                       </button>
                     </div>
                   </>
                 ) : (
                   <>
-                    <h3 className="text-base font-bold text-gray-800">Lịch sử quét gần đây</h3>
+                    <h3 className="text-base font-bold text-gray-800">Lá»‹ch sá»­ quÃ©t gáº§n Ä‘Ã¢y</h3>
                     {scanHistory.length > 0 && (
                       <button
                         onClick={() => setIsSelecting(true)}
                         className="text-xs text-green-600 hover:text-green-700 font-medium"
                       >
-                        Chọn nhiều
+                        Chá»n nhiá»u
                       </button>
                     )}
                   </>
@@ -471,7 +471,7 @@ export default function ProfilePage() {
               {scanHistory.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <p className="text-4xl mb-2" aria-hidden="true">&#x1F4F7;</p>
-                  <p className="mb-4">Chưa có lịch sử quét</p>
+                  <p className="mb-4">ChÆ°a cÃ³ lá»‹ch sá»­ quÃ©t</p>
                   <Link
                     href="/scan"
                     className="inline-flex items-center gap-2 px-6 py-3 bg-green-500 text-white rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
@@ -480,7 +480,7 @@ export default function ProfilePage() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    Bắt đầu quét
+                    Báº¯t Ä‘áº§u quÃ©t
                   </Link>
                 </div>
               ) : (
@@ -529,14 +529,14 @@ export default function ProfilePage() {
                           />
                         ) : null}
                         <span className={item.imageDataUrl ? 'hidden' : ''}>
-                          {CATEGORY_ICONS[item.category] || '📷'}
+                          {CATEGORY_ICONS[item.category] || 'ðŸ“·'}
                         </span>
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-gray-800">{item.wasteType}</p>
                           <Badge
-                            text={item.category ? categoryLabels[item.category] : 'Không xác định'}
+                            text={item.category ? categoryLabels[item.category] : 'KhÃ´ng xÃ¡c Ä‘á»‹nh'}
                             color={item.category ? WASTE_COLORS[item.category] : '#6B7280'}
                           />
                         </div>
@@ -562,36 +562,48 @@ export default function ProfilePage() {
               {/* Firestore Points History (violation rewards etc.) */}
               {pointsHistory.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="text-base font-bold text-gray-800 mb-3">Lịch sử điểm thưởng</h3>
+                  <h3 className="text-base font-bold text-gray-800 mb-3">Lá»‹ch sá»­ Ä‘iá»ƒm thÆ°á»Ÿng</h3>
                   <div className="space-y-2">
-                    {pointsHistory.map((item, i) => (
-                      <div key={i} className="bg-white rounded-xl p-3 shadow-sm flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">
-                          {item.type === 'violation_resolved' ? '🏆' : '🎁'}
+                    {pointsHistory.map((item, i) => {
+                      const isNegative = item.amount < 0;
+                      const icon = item.type === 'violation_resolved'
+                        ? '🏆'
+                        : item.type === 'reward_redeem'
+                          ? '🛍️'
+                          : '🎁';
+                      const iconTone = isNegative ? 'bg-red-100 text-red-600' : 'bg-amber-100 text-amber-600';
+                      const amountTone = isNegative ? 'text-red-600' : 'text-green-600';
+                      const amountLabel = `${isNegative ? '-' : '+'}${Math.abs(item.amount)}`;
+
+                      return (
+                        <div key={i} className="bg-white rounded-xl p-3 shadow-sm flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${iconTone}`}>
+                            {icon}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-gray-800">{item.reason}</p>
+                            <p className="text-xs text-gray-400">
+                              {new Date(item.createdAt).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
+                            </p>
+                          </div>
+                          <span className={`text-lg font-bold ${amountTone}`}>{amountLabel}</span>
                         </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-gray-800">{item.reason}</p>
-                          <p className="text-xs text-gray-400">
-                            {new Date(item.createdAt).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
-                          </p>
-                        </div>
-                        <span className="text-lg font-bold text-green-600">+{item.amount}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
-              <h3 className="text-base font-bold text-gray-800 mb-4">Điểm theo tháng (quét)</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-4">Äiá»ƒm theo thÃ¡ng (quÃ©t)</h3>
               {monthlyStats.length === 0 && pointsHistory.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  <p className="text-4xl mb-2" aria-hidden="true">💰</p>
-                  <p className="mb-4">Chưa có dữ liệu điểm</p>
+                  <p className="text-4xl mb-2" aria-hidden="true">ðŸ’°</p>
+                  <p className="mb-4">ChÆ°a cÃ³ dá»¯ liá»‡u Ä‘iá»ƒm</p>
                   <Link
                     href="/scan"
                     className="inline-flex items-center gap-2 px-6 py-3 bg-green-500 text-white rounded-full font-semibold active:scale-95 transition-transform"
                   >
-                    Bắt đầu quét để tích điểm
+                    Báº¯t Ä‘áº§u quÃ©t Ä‘á»ƒ tÃ­ch Ä‘iá»ƒm
                   </Link>
                 </div>
               ) : monthlyStats.length === 0 ? null : (
@@ -611,7 +623,7 @@ export default function ProfilePage() {
                               />
                             </div>
                             <span className="text-xs text-gray-600">{item.month}</span>
-                            <span className="text-[10px] text-gray-400">{item.scans} quét</span>
+                            <span className="text-[10px] text-gray-400">{item.scans} quÃ©t</span>
                           </div>
                         );
                       })}
@@ -624,16 +636,16 @@ export default function ProfilePage() {
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center">
-                              💰
+                              ðŸ’°
                             </div>
                             <div>
                               <p className="font-semibold text-gray-800">{item.month} {item.year}</p>
-                              <p className="text-xs text-gray-500">{item.scans} lần quét</p>
+                              <p className="text-xs text-gray-500">{item.scans} láº§n quÃ©t</p>
                             </div>
                           </div>
                           <div className="text-right">
                             <p className="text-xl font-bold text-green-600">{item.points}</p>
-                            <p className="text-xs text-gray-400">điểm</p>
+                            <p className="text-xs text-gray-400">Ä‘iá»ƒm</p>
                           </div>
                         </div>
                         <div className="w-full bg-gray-100 rounded-full h-2">
@@ -653,7 +665,7 @@ export default function ProfilePage() {
           {/* Competitions Tab */}
           {activeTab === 'competitions' && (
             <div id="tabpanel-competitions" role="tabpanel" aria-labelledby="tab-competitions">
-              <h3 className="text-base font-bold text-gray-800 mb-4">Bảng xếp hạng</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-4">Báº£ng xáº¿p háº¡ng</h3>
               <div className="space-y-6">
                 {contestData.map((contest, contestIndex) => (
                   <div key={contestIndex} className="bg-white rounded-xl p-4 shadow-sm">
@@ -664,7 +676,7 @@ export default function ProfilePage() {
                           contest.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
                           'bg-gray-100 text-gray-600'
                         }`}>
-                          {contest.status === 'completed' ? '✅' : contest.status === 'ongoing' ? '🔥' : '📅'}
+                          {contest.status === 'completed' ? 'âœ…' : contest.status === 'ongoing' ? 'ðŸ”¥' : 'ðŸ“…'}
                         </div>
                         <div>
                           <p className="font-semibold text-gray-800">{contest.month} {contest.year}</p>
@@ -673,8 +685,8 @@ export default function ProfilePage() {
                             contest.status === 'ongoing' ? 'bg-blue-100 text-blue-600' :
                             'bg-gray-100 text-gray-600'
                           }`}>
-                            {contest.status === 'completed' ? 'Đã kết thúc' :
-                             contest.status === 'ongoing' ? 'Đang diễn ra' : 'Sắp tới'}
+                            {contest.status === 'completed' ? 'ÄÃ£ káº¿t thÃºc' :
+                             contest.status === 'ongoing' ? 'Äang diá»…n ra' : 'Sáº¯p tá»›i'}
                           </span>
                         </div>
                       </div>
@@ -685,34 +697,34 @@ export default function ProfilePage() {
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-lg mb-1">{contest.contestants[1]?.avatar}</span>
                         <div className="w-full bg-gray-200 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '60px' }}>
-                          <span className="text-lg">🥈</span>
+                          <span className="text-lg">ðŸ¥ˆ</span>
                           <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
                             {contest.contestants[1]?.name.split(' ').pop()}
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-gray-600">{contest.contestants[1]?.points} đ</span>
+                        <span className="text-sm font-bold text-gray-600">{contest.contestants[1]?.points} Ä‘</span>
                       </div>
                       {/* 1st place */}
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-xl mb-1">{contest.contestants[0]?.avatar}</span>
                         <div className="w-full bg-yellow-400 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '80px' }}>
-                          <span className="text-2xl">🥇</span>
+                          <span className="text-2xl">ðŸ¥‡</span>
                           <span className="text-xs font-bold text-yellow-900 truncate w-full text-center px-1">
                             {contest.contestants[0]?.name.split(' ').pop()}
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-yellow-600">{contest.contestants[0]?.points} đ</span>
+                        <span className="text-sm font-bold text-yellow-600">{contest.contestants[0]?.points} Ä‘</span>
                       </div>
                       {/* 3rd place */}
                       <div className="flex-1 flex flex-col items-center">
                         <span className="text-lg mb-1">{contest.contestants[2]?.avatar}</span>
                         <div className="w-full bg-orange-300 rounded-t-lg flex flex-col items-center justify-center py-2" style={{ height: '45px' }}>
-                          <span className="text-lg">🥉</span>
+                          <span className="text-lg">ðŸ¥‰</span>
                           <span className="text-xs font-medium text-gray-700 truncate w-full text-center px-1">
                             {contest.contestants[2]?.name.split(' ').pop()}
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-orange-600">{contest.contestants[2]?.points} đ</span>
+                        <span className="text-sm font-bold text-orange-600">{contest.contestants[2]?.points} Ä‘</span>
                       </div>
                     </div>
                     {/* Rest of leaderboard */}
@@ -724,7 +736,7 @@ export default function ProfilePage() {
                           </span>
                           <span className="text-lg">{person.avatar}</span>
                           <span className="flex-1 font-medium text-gray-700">{person.name}</span>
-                          <span className="font-bold text-gray-600">{person.points} đ</span>
+                          <span className="font-bold text-gray-600">{person.points} Ä‘</span>
                         </div>
                       ))}
                     </div>
@@ -734,11 +746,11 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {/* Về EcoSort */}
+          {/* Vá» EcoSort */}
           <div className="bg-white rounded-xl p-4 mt-6 border border-gray-100">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Về EcoSort</h3>
+            <h3 className="text-sm font-semibold text-gray-800 mb-3">Vá» EcoSort</h3>
             <div className="flex flex-col divide-y divide-gray-100">
-              {/* Giới thiệu */}
+              {/* Giá»›i thiá»‡u */}
               <button
                 onClick={() => setActiveModal('intro')}
                 className="flex items-center gap-3 py-3 text-left active:bg-gray-50 -mx-4 px-4 focus-visible:outline-none focus-visible:bg-gray-50"
@@ -746,7 +758,7 @@ export default function ProfilePage() {
                 <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span className="flex-1 text-sm text-gray-700">Giới thiệu</span>
+                <span className="flex-1 text-sm text-gray-700">Giá»›i thiá»‡u</span>
                 <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -759,12 +771,12 @@ export default function ProfilePage() {
                 <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <span className="flex-1 text-sm text-gray-700">Câu hỏi thường gặp</span>
+                <span className="flex-1 text-sm text-gray-700">CÃ¢u há»i thÆ°á»ng gáº·p</span>
                 <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-              {/* Chính sách bảo mật */}
+              {/* ChÃ­nh sÃ¡ch báº£o máº­t */}
               <button
                 onClick={() => setActiveModal('privacy')}
                 className="flex items-center gap-3 py-3 text-left active:bg-gray-50 -mx-4 px-4 focus-visible:outline-none focus-visible:bg-gray-50"
@@ -772,21 +784,21 @@ export default function ProfilePage() {
                 <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
-                <span className="flex-1 text-sm text-gray-700">Chính sách bảo mật</span>
+                <span className="flex-1 text-sm text-gray-700">ChÃ­nh sÃ¡ch báº£o máº­t</span>
                 <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
               </button>
-              {/* Bản quyền */}
+              {/* Báº£n quyá»n */}
               <div className="py-3 -mx-4 px-4">
                 <div className="flex items-center gap-3">
                   <svg className="w-5 h-5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                   </svg>
                   <div>
-                    <p className="text-xs text-gray-500">© 2026 EcoSort</p>
-                    <p className="text-xs text-gray-400">Phiên bản 3.2.1</p>
-                    <p className="text-xs text-gray-400">Phát triển bởi Lương Hải Anh - Giáo viên trường THPT Chuyên Nguyễn Trãi</p>
+                    <p className="text-xs text-gray-500">Â© 2026 EcoSort</p>
+                    <p className="text-xs text-gray-400">PhiÃªn báº£n 3.2.1</p>
+                    <p className="text-xs text-gray-400">PhÃ¡t triá»ƒn bá»Ÿi LÆ°Æ¡ng Háº£i Anh - GiÃ¡o viÃªn trÆ°á»ng THPT ChuyÃªn Nguyá»…n TrÃ£i</p>
                   </div>
                 </div>
               </div>
@@ -805,23 +817,23 @@ export default function ProfilePage() {
         >
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
             <h2 id="delete-one-title" className="text-lg font-bold text-gray-800 mb-2">
-              Xóa item này?
+              XÃ³a item nÃ y?
             </h2>
             <p className="text-sm text-gray-500 mb-6">
-              Hành động này không thể hoàn tác.
+              HÃ nh Ä‘á»™ng nÃ y khÃ´ng thá»ƒ hoÃ n tÃ¡c.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDeleteOneConfirm(null)}
                 className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               >
-                Hủy
+                Há»§y
               </button>
               <button
                 onClick={() => handleDeleteOne(showDeleteOneConfirm)}
                 className="flex-1 py-3 bg-red-500 text-white rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
-                Xóa
+                XÃ³a
               </button>
             </div>
           </div>
@@ -838,10 +850,10 @@ export default function ProfilePage() {
         >
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full">
             <h2 id="clear-confirm-title" className="text-lg font-bold text-gray-800 mb-2">
-              {selectedIds.size > 0 ? `Xóa ${selectedIds.size} item đã chọn?` : 'Xóa lịch sử trên thiết bị này?'}
+              {selectedIds.size > 0 ? `XÃ³a ${selectedIds.size} item Ä‘Ã£ chá»n?` : 'XÃ³a lá»‹ch sá»­ trÃªn thiáº¿t bá»‹ nÃ y?'}
             </h2>
             <p className="text-sm text-gray-500 mb-6">
-              Hành động này không thể hoàn tác.
+              HÃ nh Ä‘á»™ng nÃ y khÃ´ng thá»ƒ hoÃ n tÃ¡c.
             </p>
             <div className="flex gap-3">
               <button
@@ -854,13 +866,13 @@ export default function ProfilePage() {
                 }}
                 className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
               >
-                Hủy
+                Há»§y
               </button>
               <button
                 onClick={handleDeleteSelected}
                 className="flex-1 py-3 bg-red-500 text-white rounded-full font-semibold active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               >
-                Xóa
+                XÃ³a
               </button>
             </div>
           </div>
@@ -879,11 +891,11 @@ export default function ProfilePage() {
           >
             <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-800">Giới thiệu về EcoSort</h2>
+                <h2 className="text-lg font-bold text-gray-800">Giá»›i thiá»‡u vá» EcoSort</h2>
                 <button
                   onClick={() => setActiveModal(null)}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-transform"
-                  aria-label="Đóng"
+                  aria-label="ÄÃ³ng"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -893,13 +905,13 @@ export default function ProfilePage() {
             </div>
             <div className="flex-1 overflow-y-auto p-6 pb-[max(24px,env(safe-area-inset-bottom))]">
               <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                EcoSort là ứng dụng phân loại rác thải thông minh sử dụng AI, được phát triển nhằm góp phần thực hiện mục tiêu chuyển đổi xanh của thành phố Hải Phòng giai đoạn 2026–2030.
+                EcoSort lÃ  á»©ng dá»¥ng phÃ¢n loáº¡i rÃ¡c tháº£i thÃ´ng minh sá»­ dá»¥ng AI, Ä‘Æ°á»£c phÃ¡t triá»ƒn nháº±m gÃ³p pháº§n thá»±c hiá»‡n má»¥c tiÃªu chuyá»ƒn Ä‘á»•i xanh cá»§a thÃ nh phá»‘ Háº£i PhÃ²ng giai Ä‘oáº¡n 2026â€“2030.
               </p>
               <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                Chỉ cần chụp ảnh rác thải, AI sẽ nhận diện loại rác và hướng dẫn bạn phân loại, xử lý đúng cách — giúp giảm thiểu ô nhiễm và bảo vệ môi trường cho thế hệ tương lai.
+                Chá»‰ cáº§n chá»¥p áº£nh rÃ¡c tháº£i, AI sáº½ nháº­n diá»‡n loáº¡i rÃ¡c vÃ  hÆ°á»›ng dáº«n báº¡n phÃ¢n loáº¡i, xá»­ lÃ½ Ä‘Ãºng cÃ¡ch â€” giÃºp giáº£m thiá»ƒu Ã´ nhiá»…m vÃ  báº£o vá»‡ mÃ´i trÆ°á»ng cho tháº¿ há»‡ tÆ°Æ¡ng lai.
               </p>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Mỗi lần bạn phân loại đúng là một hành động nhỏ tạo nên sự thay đổi lớn cho Hải Phòng xanh.
+                Má»—i láº§n báº¡n phÃ¢n loáº¡i Ä‘Ãºng lÃ  má»™t hÃ nh Ä‘á»™ng nhá» táº¡o nÃªn sá»± thay Ä‘á»•i lá»›n cho Háº£i PhÃ²ng xanh.
               </p>
             </div>
           </div>
@@ -918,11 +930,11 @@ export default function ProfilePage() {
           >
             <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-800">Câu hỏi thường gặp</h2>
+                <h2 className="text-lg font-bold text-gray-800">CÃ¢u há»i thÆ°á»ng gáº·p</h2>
                 <button
                   onClick={() => setActiveModal(null)}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-transform"
-                  aria-label="Đóng"
+                  aria-label="ÄÃ³ng"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -933,28 +945,28 @@ export default function ProfilePage() {
             <div className="flex-1 overflow-y-auto p-4 pb-[max(24px,env(safe-area-inset-bottom))]">
               {[
                 {
-                  q: 'EcoSort có miễn phí không?',
-                  a: 'Hoàn toàn miễn phí. EcoSort không thu phí người dùng ở bất kỳ tính năng nào.',
+                  q: 'EcoSort cÃ³ miá»…n phÃ­ khÃ´ng?',
+                  a: 'HoÃ n toÃ n miá»…n phÃ­. EcoSort khÃ´ng thu phÃ­ ngÆ°á»i dÃ¹ng á»Ÿ báº¥t ká»³ tÃ­nh nÄƒng nÃ o.',
                 },
                 {
-                  q: 'Dữ liệu của tôi được lưu ở đâu?',
-                  a: 'Toàn bộ dữ liệu (lịch sử scan, điểm tích lũy, cài đặt) được lưu trực tiếp trên thiết bị của bạn. EcoSort không lưu thông tin cá nhân lên bất kỳ máy chủ nào.',
+                  q: 'Dá»¯ liá»‡u cá»§a tÃ´i Ä‘Æ°á»£c lÆ°u á»Ÿ Ä‘Ã¢u?',
+                  a: 'ToÃ n bá»™ dá»¯ liá»‡u (lá»‹ch sá»­ scan, Ä‘iá»ƒm tÃ­ch lÅ©y, cÃ i Ä‘áº·t) Ä‘Æ°á»£c lÆ°u trá»±c tiáº¿p trÃªn thiáº¿t bá»‹ cá»§a báº¡n. EcoSort khÃ´ng lÆ°u thÃ´ng tin cÃ¡ nhÃ¢n lÃªn báº¥t ká»³ mÃ¡y chá»§ nÃ o.',
                 },
                 {
-                  q: 'AI nhận diện rác có chính xác không?',
-                  a: 'EcoSort sử dụng Gemini AI của Google — một trong những mô hình AI tiên tiến nhất hiện nay. Độ chính xác phụ thuộc vào chất lượng ảnh chụp. Để kết quả tốt nhất, hãy chụp rõ nét và đủ sáng.',
+                  q: 'AI nháº­n diá»‡n rÃ¡c cÃ³ chÃ­nh xÃ¡c khÃ´ng?',
+                  a: 'EcoSort sá»­ dá»¥ng Gemini AI cá»§a Google â€” má»™t trong nhá»¯ng mÃ´ hÃ¬nh AI tiÃªn tiáº¿n nháº¥t hiá»‡n nay. Äá»™ chÃ­nh xÃ¡c phá»¥ thuá»™c vÃ o cháº¥t lÆ°á»£ng áº£nh chá»¥p. Äá»ƒ káº¿t quáº£ tá»‘t nháº¥t, hÃ£y chá»¥p rÃµ nÃ©t vÃ  Ä‘á»§ sÃ¡ng.',
                 },
                 {
-                  q: 'Ảnh tôi chụp có bị lưu lại không?',
-                  a: 'Không. Ảnh chỉ được gửi đến Gemini AI để phân tích trong thời gian thực và không được lưu trữ trên bất kỳ máy chủ nào.',
+                  q: 'áº¢nh tÃ´i chá»¥p cÃ³ bá»‹ lÆ°u láº¡i khÃ´ng?',
+                  a: 'KhÃ´ng. áº¢nh chá»‰ Ä‘Æ°á»£c gá»­i Ä‘áº¿n Gemini AI Ä‘á»ƒ phÃ¢n tÃ­ch trong thá»i gian thá»±c vÃ  khÃ´ng Ä‘Æ°á»£c lÆ°u trá»¯ trÃªn báº¥t ká»³ mÃ¡y chá»§ nÃ o.',
                 },
                 {
-                  q: 'Điểm tích lũy dùng được gì?',
-                  a: 'Điểm tích lũy có thể đổi lấy voucher và quà tặng trong mục Phần thưởng. Tính năng đổi quà thực tế đang được phát triển trong giai đoạn tiếp.',
+                  q: 'Äiá»ƒm tÃ­ch lÅ©y dÃ¹ng Ä‘Æ°á»£c gÃ¬?',
+                  a: 'Äiá»ƒm tÃ­ch lÅ©y cÃ³ thá»ƒ Ä‘á»•i láº¥y voucher vÃ  quÃ  táº·ng trong má»¥c Pháº§n thÆ°á»Ÿng. TÃ­nh nÄƒng Ä‘á»•i quÃ  thá»±c táº¿ Ä‘ang Ä‘Æ°á»£c phÃ¡t triá»ƒn trong giai Ä‘oáº¡n tiáº¿p.',
                 },
                 {
-                  q: 'Tại sao cần phân loại rác tại nguồn?',
-                  a: 'Phân loại rác tại nguồn giúp tăng tỉ lệ tái chế, giảm lượng rác chôn lấp và tiết kiệm chi phí xử lý. Hải Phòng đặt mục tiêu 80% hộ dân phân loại rác tại nguồn vào năm 2030.',
+                  q: 'Táº¡i sao cáº§n phÃ¢n loáº¡i rÃ¡c táº¡i nguá»“n?',
+                  a: 'PhÃ¢n loáº¡i rÃ¡c táº¡i nguá»“n giÃºp tÄƒng tá»‰ lá»‡ tÃ¡i cháº¿, giáº£m lÆ°á»£ng rÃ¡c chÃ´n láº¥p vÃ  tiáº¿t kiá»‡m chi phÃ­ xá»­ lÃ½. Háº£i PhÃ²ng Ä‘áº·t má»¥c tiÃªu 80% há»™ dÃ¢n phÃ¢n loáº¡i rÃ¡c táº¡i nguá»“n vÃ o nÄƒm 2030.',
                 },
               ].map((item, index) => (
                 <div key={index} className="border-b border-gray-100 last:border-0">
@@ -996,11 +1008,11 @@ export default function ProfilePage() {
           >
             <div className="bg-white px-6 pt-6 pb-4 border-b border-gray-100 shrink-0">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-800">Chính sách bảo mật</h2>
+                <h2 className="text-lg font-bold text-gray-800">ChÃ­nh sÃ¡ch báº£o máº­t</h2>
                 <button
                   onClick={() => setActiveModal(null)}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-transform"
-                  aria-label="Đóng"
+                  aria-label="ÄÃ³ng"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1009,35 +1021,35 @@ export default function ProfilePage() {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto p-6 pb-[max(24px,env(safe-area-inset-bottom))]">
-              <p className="text-xs text-gray-400 mb-6">Cập nhật lần cuối: tháng 4 năm 2026</p>
+              <p className="text-xs text-gray-400 mb-6">Cáº­p nháº­t láº§n cuá»‘i: thÃ¡ng 4 nÄƒm 2026</p>
 
-              <h3 className="text-sm font-bold text-gray-800 mb-2">THU THẬP DỮ LIỆU</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-2">THU THáº¬P Dá»® LIá»†U</h3>
               <p className="text-sm text-gray-600 leading-relaxed mb-6">
-                EcoSort không thu thập, lưu trữ hoặc chia sẻ thông tin cá nhân của người dùng.
+                EcoSort khÃ´ng thu tháº­p, lÆ°u trá»¯ hoáº·c chia sáº» thÃ´ng tin cÃ¡ nhÃ¢n cá»§a ngÆ°á»i dÃ¹ng.
               </p>
 
-              <h3 className="text-sm font-bold text-gray-800 mb-2">LƯU TRỮ CỤC BỘ</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-2">LÆ¯U TRá»® Cá»¤C Bá»˜</h3>
               <p className="text-sm text-gray-600 leading-relaxed mb-2">
-                Các dữ liệu sau được lưu trên thiết bị của bạn thông qua localStorage:
+                CÃ¡c dá»¯ liá»‡u sau Ä‘Æ°á»£c lÆ°u trÃªn thiáº¿t bá»‹ cá»§a báº¡n thÃ´ng qua localStorage:
               </p>
               <ul className="text-sm text-gray-600 leading-relaxed mb-4 pl-4 list-disc space-y-1">
-                <li>Lịch sử quét rác (ảnh thumbnail, kết quả AI)</li>
-                <li>Điểm tích lũy và Green Impact Score</li>
-                <li>Cài đặt ứng dụng (chế độ Scan nhanh)</li>
-                <li>Trạng thái onboarding</li>
+                <li>Lá»‹ch sá»­ quÃ©t rÃ¡c (áº£nh thumbnail, káº¿t quáº£ AI)</li>
+                <li>Äiá»ƒm tÃ­ch lÅ©y vÃ  Green Impact Score</li>
+                <li>CÃ i Ä‘áº·t á»©ng dá»¥ng (cháº¿ Ä‘á»™ Scan nhanh)</li>
+                <li>Tráº¡ng thÃ¡i onboarding</li>
               </ul>
               <p className="text-sm text-gray-600 leading-relaxed mb-6">
-                Bạn có thể xóa dữ liệu này bất cứ lúc nào trong mục Hồ sơ → Xóa lịch sử trên thiết bị này.
+                Báº¡n cÃ³ thá»ƒ xÃ³a dá»¯ liá»‡u nÃ y báº¥t cá»© lÃºc nÃ o trong má»¥c Há»“ sÆ¡ â†’ XÃ³a lá»‹ch sá»­ trÃªn thiáº¿t bá»‹ nÃ y.
               </p>
 
-              <h3 className="text-sm font-bold text-gray-800 mb-2">XỬ LÝ ẢNH</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-2">Xá»¬ LÃ áº¢NH</h3>
               <p className="text-sm text-gray-600 leading-relaxed mb-4">
-                Ảnh bạn chụp được gửi đến Gemini AI (Google) để phân tích và nhận diện loại rác. Ảnh không được lưu trữ sau khi phân tích xong. Xem chính sách bảo mật của Google tại: policies.google.com
+                áº¢nh báº¡n chá»¥p Ä‘Æ°á»£c gá»­i Ä‘áº¿n Gemini AI (Google) Ä‘á»ƒ phÃ¢n tÃ­ch vÃ  nháº­n diá»‡n loáº¡i rÃ¡c. áº¢nh khÃ´ng Ä‘Æ°á»£c lÆ°u trá»¯ sau khi phÃ¢n tÃ­ch xong. Xem chÃ­nh sÃ¡ch báº£o máº­t cá»§a Google táº¡i: policies.google.com
               </p>
 
-              <h3 className="text-sm font-bold text-gray-800 mb-2">QUYỀN TRUY CẬP</h3>
+              <h3 className="text-sm font-bold text-gray-800 mb-2">QUYá»€N TRUY Cáº¬P</h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                EcoSort chỉ yêu cầu quyền truy cập camera để chụp ảnh rác thải. Không yêu cầu quyền vị trí, danh bạ hay bất kỳ thông tin cá nhân nào khác.
+                EcoSort chá»‰ yÃªu cáº§u quyá»n truy cáº­p camera Ä‘á»ƒ chá»¥p áº£nh rÃ¡c tháº£i. KhÃ´ng yÃªu cáº§u quyá»n vá»‹ trÃ­, danh báº¡ hay báº¥t ká»³ thÃ´ng tin cÃ¡ nhÃ¢n nÃ o khÃ¡c.
               </p>
             </div>
           </div>

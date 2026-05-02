@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper function — kiểm tra admin
+    // Helper function - kiem tra admin
     function isAdmin() {
       return request.auth != null &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
@@ -44,12 +44,41 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ScanHistory subcollection — owner can read/write
+    // Scan history
     match /users/{userId}/scanHistory/{scanId} {
       allow read, write: if isOwner(userId);
     }
 
-    // CollectionGroup rule cho admin đọc toàn bộ scanHistory
+    match /users/{userId}/pointsHistory/{entryId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if (isOwner(userId) || isAdmin())
+                    && request.resource.data.amount is number
+                    && request.resource.data.reason is string
+                    && request.resource.data.reason.size() <= 200
+                    && request.resource.data.type is string
+                    && request.resource.data.createdAt is timestamp;
+      allow update, delete: if isAdmin();
+    }
+
+    match /users/{userId}/rewardRedemptions/{redemptionId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+                    && request.resource.data.rewardId is string
+                    && request.resource.data.title is string
+                    && request.resource.data.imageSrc is string
+                    && request.resource.data.category is string
+                    && request.resource.data.quantity is int
+                    && request.resource.data.quantity > 0
+                    && request.resource.data.quantity <= 5
+                    && request.resource.data.unitPoints is number
+                    && request.resource.data.totalPointsSpent is number
+                    && request.resource.data.totalPointsSpent > 0
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt is timestamp;
+      allow update, delete: if isAdmin();
+    }
+
+    // CollectionGroup rule cho admin doc toan bo scanHistory
     match /{path=**}/scanHistory/{scanId} {
       allow read: if isAdmin();
     }
@@ -75,7 +104,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || resource.data.userId == request.auth.uid;
     }
 
-    // ScanStats
+    // Scan stats
     match /scanStats/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow write: if isOwner(userId);

@@ -21,8 +21,12 @@ export const metadata: Metadata = {
   applicationName: "EcoSort",
   keywords: ["garbage", "waste", "classification", "AI", "Vietnam", "Haiphong", "environment"],
   icons: {
-    icon: "/icon.png",
-    apple: "/icon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32", type: "image/x-icon" },
+      { url: "/icon.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
   },
 };
 
@@ -42,8 +46,9 @@ export default function RootLayout({
   return (
     <html lang="vi" className={geist.variable}>
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/icon.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/icon.png" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body className="min-h-full bg-gray-100">
         {/* Skip to main content link for keyboard users */}
