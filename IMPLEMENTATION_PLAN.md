@@ -563,7 +563,7 @@ console.error('Gemini API error:', response.status); // không log response body
 | 4.1 ✅ | L1 — `getRelativeTime` text tiếng Anh | `services/rssService.ts` | Đổi `'Just now'→'Vừa xong'`, `'min ago'→'phút trước'`, `'h ago'→'giờ trước'`, `'yesterday'→'hôm qua'`, `'days ago'→'ngày trước'` |
 | 4.2 ✅ | L2 — `formatCO2Value(0)` trả `'< 0.01'` | `utils/formatters.ts` | Thêm `if (kg === 0) return '0.00';` trước check `< 0.01` |
 | 4.3 ✅ | L3 — Chatbot drawer thiếu ARIA | `components/chat/GreenChatbot.tsx` | Thêm `role="dialog"`, `aria-modal="true"`, Escape handler (copy pattern từ `RSSArticleModal`) |
-| 4.4 ✅ | L4 — `quickScan` 2 source of truth | `app/profile/page.tsx` + `services/settingsService.ts` | Dùng Zustand persist middleware làm single source |
+| 4.4 ✅ | L4 — `quickScan` 2 source of truth | `app/profile/page.tsx` + `services/settingsService.ts` + `store/scanStore.ts` | Dùng Zustand persist middleware làm single source |
 | 4.5 ✅ | L5 — `console.log` ở production | `services/pointsService.ts:36` | Wrap `if (process.env.NODE_ENV !== 'production')` |
 | 4.6 ✅ | L6 — `RecenterMap` ref lưu reference | `components/map/MapView.tsx` | Đổi `prevCenter.current = center` → `prevCenter.current = [...center]` |
 | 4.7 ✅ | L9 — `clearScanHistory` chỉ xoá local | `services/scanHistoryService.ts` | Đổi UI text: "Xóa lịch sử trên thiết bị này" thay vì "Xóa toàn bộ". Hoặc implement chunked batch delete Firestore. |

@@ -1,6 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
+import type { ReactNode } from 'react';
 import { MessageCircle, Send, X } from 'lucide-react';
 import {
   isTopicAllowed,
@@ -10,6 +12,87 @@ import {
   RATE_LIMIT_MESSAGE,
 } from '@/utils/chatGuard';
 
+// Lightweight markdown renderer — handles **bold**, bullet lists, numbered lists
+function renderInline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={i} className="font-semibold text-green-700 bg-green-50 px-0.5 rounded-sm">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part || null;
+  });
+}
+
+function renderBotMessage(text: string): ReactNode {
+  const lines = text.split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  let key = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Bullet list (- or *)
+    if (/^[-*]\s+/.test(line)) {
+      const bullets: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        bullets.push(lines[i].replace(/^[-*]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={key++} className="my-1.5 space-y-1">
+          {bullets.map((b, j) => (
+            <li key={j} className="flex gap-1.5 items-start">
+              <span className="text-green-500 shrink-0 mt-0.5 text-xs">●</span>
+              <span>{renderInline(b)}</span>
+            </li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Numbered list (1. 2. 3.)
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={key++} className="my-1.5 space-y-1">
+          {items.map((item, j) => (
+            <li key={j} className="flex gap-1.5 items-start">
+              <span className="text-green-600 shrink-0 font-medium min-w-[1.1rem]">{j + 1}.</span>
+              <span>{renderInline(item)}</span>
+            </li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Empty line → thin spacer
+    if (line.trim() === '') {
+      blocks.push(<div key={key++} className="h-1" />);
+      i++;
+      continue;
+    }
+
+    // Regular paragraph
+    blocks.push(
+      <p key={key++} className="leading-relaxed">
+        {renderInline(line)}
+      </p>
+    );
+    i++;
+  }
+
+  return <div className="space-y-0.5 text-sm">{blocks}</div>;
+}
 interface ChatMessage {
   role: 'user' | 'model';
   content: string;
@@ -21,6 +104,8 @@ const SUGGESTED_QUESTIONS = [
   '🌿 Cách ủ phân tại nhà?',
   '📋 Quy định rác thải Hải Phòng?',
 ];
+
+const CHATBOT_AVATAR = '/chatbot-avatar.png';
 
 export default function GreenChatbot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -123,10 +208,22 @@ export default function GreenChatbot() {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-[80px] right-4 z-40 w-14 h-14 bg-green-500 rounded-full shadow-lg flex items-center justify-center text-white hover:bg-green-600 active:scale-95 transition-all"
+          className="fixed bottom-[80px] right-4 z-40 w-14 h-14 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full shadow-lg flex items-center justify-center text-white hover:from-green-600 hover:to-emerald-700 active:scale-95 transition-all"
           aria-label="Mở trợ lý xanh"
         >
-          <MessageCircle className="w-6 h-6" />
+          <div className="absolute inset-0 rounded-full overflow-hidden">
+            <Image
+              src={CHATBOT_AVATAR}
+              alt="Avatar Trợ lý Xanh EcoSort"
+              width={56}
+              height={56}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <span className="absolute inset-0 rounded-full ring-2 ring-white/25" />
+          <span className="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-white flex items-center justify-center shadow-sm">
+            <MessageCircle className="w-2.5 h-2.5 text-green-600" />
+          </span>
           {/* Pulse animation */}
           <span className="absolute inset-0 rounded-full bg-green-400 animate-ping opacity-20" />
         </button>
@@ -152,8 +249,14 @@ export default function GreenChatbot() {
           >
             {/* Header */}
             <div className="shrink-0 bg-gradient-to-r from-green-500 to-emerald-600 rounded-t-2xl px-4 py-3 flex items-center gap-3">
-              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-xl">
-                🌿
+              <div className="w-10 h-10 bg-white/15 rounded-full overflow-hidden ring-2 ring-white/25 shrink-0">
+                <Image
+                  src={CHATBOT_AVATAR}
+                  alt="Avatar Trợ lý Xanh EcoSort"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div className="flex-1">
                 <h3 className="text-white font-bold text-sm">Trợ lý Xanh</h3>
@@ -200,13 +303,13 @@ export default function GreenChatbot() {
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[85%] px-4 py-2.5 ${
                       msg.role === 'user'
-                        ? 'bg-green-500 text-white rounded-2xl rounded-br-sm'
-                        : 'bg-green-50 text-green-900 rounded-2xl rounded-tl-sm'
+                        ? 'text-sm leading-relaxed whitespace-pre-wrap bg-green-500 text-white rounded-2xl rounded-br-sm'
+                        : 'text-green-900 bg-green-50 rounded-2xl rounded-tl-sm'
                     }`}
                   >
-                    {msg.content}
+                    {msg.role === 'user' ? msg.content : renderBotMessage(msg.content)}
                   </div>
                 </div>
               ))}
