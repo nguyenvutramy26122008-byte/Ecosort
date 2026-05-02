@@ -206,7 +206,8 @@ export default function MapPage() {
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Tìm địa chỉ, phường, quận..."
-                  className="flex-1 px-3 py-2.5 text-sm bg-transparent focus:outline-none"
+                  className="flex-1 px-3 py-2.5 bg-transparent focus:outline-none"
+                  style={{ fontSize: '16px' }}
                   autoFocus
                 />
                 <button
@@ -277,6 +278,37 @@ export default function MapPage() {
           </button>
         )}
 
+        {/* Locate + Report buttons — below search, top-right */}
+        {!showSearch && (
+          <div className="absolute top-[60px] right-3 flex flex-col gap-2 z-[1000]">
+            <button
+              onClick={handleLocateMe}
+              disabled={isLocating}
+              className="w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform disabled:opacity-50"
+              title="Vị trí của tôi"
+            >
+              {isLocating ? (
+                <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              )}
+            </button>
+
+            <button
+              onClick={() => setShowReportModal(true)}
+              className="w-10 h-10 bg-red-500 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform text-white"
+              title="Báo cáo vi phạm"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </button>
+          </div>
+        )}
+
         {/* Map */}
         <MapView
           center={mapCenter}
@@ -294,34 +326,7 @@ export default function MapPage() {
           </div>
         )}
 
-        {/* Floating buttons */}
-        <div className="absolute bottom-4 right-3 flex flex-col gap-3 z-[1000]">
-          <button
-            onClick={handleLocateMe}
-            disabled={isLocating}
-            className="w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform disabled:opacity-50"
-            title="Vị trí của tôi"
-          >
-            {isLocating ? (
-              <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            )}
-          </button>
 
-          <button
-            onClick={() => setShowReportModal(true)}
-            className="w-12 h-12 bg-red-500 rounded-full shadow-lg flex items-center justify-center active:scale-95 transition-transform text-white"
-            title="Báo cáo vi phạm"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-            </svg>
-          </button>
-        </div>
 
         {/* Legend */}
         <div className="absolute bottom-4 left-3 z-[1000] bg-white/95 backdrop-blur rounded-xl shadow-md p-2 text-[10px] space-y-1">
