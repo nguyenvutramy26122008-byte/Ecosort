@@ -57,6 +57,7 @@ export function useAuth() {
               { merge: true }
             );
           } else {
+            const existingData = userSnap.data();
             batch.set(
               userRef,
               {
@@ -73,6 +74,9 @@ export function useAuth() {
                 uid: currentUser.uid,
                 displayName: currentUser.displayName || 'Ẩn danh',
                 photoURL: currentUser.photoURL || '',
+                totalPoints: existingData.totalPoints ?? 0,
+                totalScans: existingData.totalScans ?? 0,
+                currentStreak: existingData.currentStreak ?? 0,
               },
               { merge: true }
             );
