@@ -62,7 +62,7 @@ function RSSArticleModal({
 
   return (
     <div
-      className="absolute inset-0 z-[100] flex items-end sm:items-center justify-center"
+      className="absolute inset-0 z-[100] flex items-end sm:items-center justify-center pb-20"
       role="dialog"
       aria-modal="true"
       aria-label={article.title}

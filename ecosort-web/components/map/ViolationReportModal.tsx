@@ -203,11 +203,11 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
   return (
     <div 
-      className="absolute inset-0 bg-black/60 z-[9999] flex items-end justify-center" 
+      className="absolute inset-0 bg-black/60 z-[9999] flex items-end justify-center pb-20" 
       onClick={handleClose}
     >
       <div 
-        className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[85vh] mb-[64px] flex flex-col"
+        className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[85vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

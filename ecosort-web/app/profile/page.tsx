@@ -410,7 +410,7 @@ export default function ProfilePage() {
 
       {activeModal === 'intro' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -465,7 +465,7 @@ export default function ProfilePage() {
 
       {activeModal === 'faq' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -538,7 +538,7 @@ export default function ProfilePage() {
 
       {activeModal === 'privacy' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div
