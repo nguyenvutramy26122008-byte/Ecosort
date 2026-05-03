@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   getHighestReachedStreakMilestone,
   getNextStreakMilestone,
@@ -162,16 +163,17 @@ export default function StreakCard({
         </div>
       </div>
 
-      {isDetailOpen && (
+      {isDetailOpen && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="fixed inset-0 z-[200] flex items-end justify-center bg-black/50"
           onClick={() => setIsDetailOpen(false)}
         >
           <div
-            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white shadow-2xl mb-[60px]"
+            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-gray-50 shadow-2xl mb-[60px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+            <div className="sticky top-0 z-10 rounded-t-3xl border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-300" />
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-600">
@@ -192,50 +194,53 @@ export default function StreakCard({
               </div>
             </div>
 
-            <div className="space-y-5 p-5">
-              <div className="rounded-[28px] bg-gradient-to-r from-green-500 to-emerald-600 p-5 text-white shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white/15 p-2 ring-1 ring-white/20">
+            <div className="space-y-4 p-4">
+              <div className="rounded-[28px] bg-white p-5 shadow-sm ring-1 ring-gray-100">
+                <div className="flex items-center gap-5">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-green-50 p-1 ring-2 ring-green-200">
                     <Image
                       src={highestReachedMilestone?.imageSrc ?? nextMilestone.imageSrc}
                       alt={highestReachedMilestone?.badge ?? nextMilestone.badge}
                       fill
                       className="object-contain p-2"
-                      sizes="80px"
+                      sizes="96px"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-green-50/90">
+                    <p className="text-xs font-semibold text-green-600">
                       {highestReachedMilestone ? 'Badge cao nhất đã đạt' : 'Badge đang hướng tới'}
                     </p>
-                    <h4 className="mt-1 text-2xl font-bold">
+                    <h4 className="mt-1 text-2xl font-bold text-gray-900">
                       {highestReachedMilestone?.badge ?? nextMilestone.badge}
                     </h4>
-                    <p className="mt-1 text-sm text-green-50/90">
+                    <p className="mt-1 text-sm text-gray-500">
                       {highestReachedMilestone?.description ?? nextMilestone.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl bg-white/12 p-4">
-                    <p className="text-xs text-green-100/80">Streak hiện tại</p>
-                    <p className="mt-2 text-2xl font-black">{currentStreak} ngày</p>
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-green-50 p-3 text-center">
+                    <p className="text-[10px] font-medium text-green-700/70">Streak</p>
+                    <p className="mt-1 text-lg font-black text-green-800">{currentStreak}</p>
+                    <p className="text-[10px] text-green-700/70">ngày</p>
                   </div>
-                  <div className="rounded-2xl bg-white/12 p-4">
-                    <p className="text-xs text-green-100/80">Hạng hiện tại</p>
-                    <p className="mt-2 text-2xl font-black">
+                  <div className="rounded-2xl bg-blue-50 p-3 text-center">
+                    <p className="text-[10px] font-medium text-blue-700/70">Hạng</p>
+                    <p className="mt-1 text-lg font-black text-blue-800">
                       {currentRank ? `#${currentRank}` : '—'}
                     </p>
+                    <p className="text-[10px] text-blue-700/70">toàn cầu</p>
                   </div>
-                  <div className="rounded-2xl bg-white/12 p-4">
-                    <p className="text-xs text-green-100/80">Điểm hiện có</p>
-                    <p className="mt-2 text-2xl font-black">{currentPoints.toLocaleString('vi-VN')}</p>
+                  <div className="rounded-2xl bg-amber-50 p-3 text-center">
+                    <p className="text-[10px] font-medium text-amber-700/70">Điểm</p>
+                    <p className="mt-1 text-lg font-black text-amber-800">{currentPoints.toLocaleString('vi-VN')}</p>
+                    <p className="text-[10px] text-amber-700/70">hiện có</p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-[#F5F8F3] p-4">
+              <div className="rounded-[28px] bg-white p-4 shadow-sm ring-1 ring-gray-100">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-700">
@@ -248,15 +253,15 @@ export default function StreakCard({
                         : `Khi đạt ${nextMilestone.days} ngày, bạn nhận thêm ${nextMilestone.points} điểm thưởng.`}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-white px-4 py-3 text-right shadow-sm">
-                    <p className="text-xs text-gray-400">{isAtMaxMilestone ? 'Hoàn thành' : 'Thưởng mốc'}</p>
+                  <div className="rounded-2xl bg-green-50 px-4 py-3 text-right">
+                    <p className="text-xs text-green-600">{isAtMaxMilestone ? 'Hoàn thành' : 'Thưởng mốc'}</p>
                     <p className="mt-1 text-2xl font-black text-green-700">
                       {isAtMaxMilestone ? '∞' : `+${nextMilestone.points}`}
                     </p>
                   </div>
                 </div>
                 {!isAtMaxMilestone && (
-                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white">
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-gray-100">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-500"
                       style={{ width: `${progressPercent}%` }}
@@ -265,7 +270,7 @@ export default function StreakCard({
                 )}
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+              <div className="rounded-[28px] bg-white p-5 shadow-sm ring-1 ring-gray-100">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div>
                     <h4 className="text-lg font-bold text-gray-900">Các mốc huy hiệu</h4>
@@ -345,7 +350,8 @@ export default function StreakCard({
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div aria-hidden="true" className="pointer-events-none absolute overflow-hidden" style={{ width: 0, height: 0 }}>
