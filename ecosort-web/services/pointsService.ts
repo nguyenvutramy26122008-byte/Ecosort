@@ -422,8 +422,9 @@ export async function getLeaderboard(period: LeaderboardPeriod = 'all', limitCou
   const field =
     period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
 
+  const usersRef = collection(db, 'users');
   const leaderboardQuery = query(
-    collectionGroup(db, 'public'),
+    usersRef,
     orderBy(field, 'desc'),
     limit(limitCount)
   );
@@ -431,11 +432,10 @@ export async function getLeaderboard(period: LeaderboardPeriod = 'all', limitCou
 
   return snapshot.docs.map((docSnap) => {
     const data = docSnap.data();
-    const uid = docSnap.ref.parent.parent?.id || (data.uid as string) || docSnap.id;
 
     return {
-      uid,
-      displayName: (data.displayName as string) || 'Nguoi dung an danh',
+      uid: docSnap.id,
+      displayName: (data.displayName as string) || 'Người dùng ẩn danh',
       photoURL: (data.photoURL as string) || '',
       totalPoints: (data.totalPoints as number) || 0,
       totalScans: (data.totalScans as number) || 0,
@@ -452,18 +452,19 @@ export async function getUserLeaderboardRank(
 ): Promise<number | null> {
   if (!userId) return null;
 
-  const publicRef = doc(db, 'users', userId, 'public', 'profile');
-  const publicSnap = await getDoc(publicRef);
-  if (!publicSnap.exists()) return null;
+  const userRef = doc(db, 'users', userId);
+  const userSnap = await getDoc(userRef);
+  if (!userSnap.exists()) return null;
 
-  const data = publicSnap.data();
+  const data = userSnap.data();
   const field =
     period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
   const currentValue = Number(data[field] || 0);
 
   try {
+    const usersRef = collection(db, 'users');
     const higherScoreQuery = query(
-      collectionGroup(db, 'public'),
+      usersRef,
       where(field, '>', currentValue)
     );
     const higherScoreCount = await getCountFromServer(higherScoreQuery);
