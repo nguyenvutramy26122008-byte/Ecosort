@@ -297,15 +297,15 @@ export default function RewardsPage() {
   return (
     <>
       <TopBar title="Thưởng" />
-      <div className="flex-1 overflow-y-auto bg-[#F6F8F4]">
-        <div className="mx-auto w-full max-w-3xl p-4 pb-24">
-          <div className="mb-6 overflow-hidden rounded-[28px] bg-white p-5 shadow-sm">
+      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+        <div className="w-full p-4 pb-24">
+          <div className="mb-6 overflow-hidden rounded-xl bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm uppercase tracking-[0.24em] text-green-700">
+                <p className="text-xs uppercase tracking-[0.14em] text-green-700 font-semibold">
                   Rewards Hub
                 </p>
-                <h2 className="mt-1 text-3xl font-black text-gray-900">
+                <h2 className="mt-1 text-2xl font-bold text-gray-800">
                   Điểm, streak và đổi quà ở một chỗ
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm text-gray-600">
@@ -313,11 +313,11 @@ export default function RewardsPage() {
                   +50 điểm ngay khi gửi, duyệt đúng sẽ có thêm bonus.
                 </p>
               </div>
-              <div className="rounded-[24px] bg-[#F5F8F3] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+              <div className="rounded-xl bg-[#F5F8F3] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
                   Ví của bạn
                 </p>
-                <p className="mt-1 text-4xl font-black text-green-800">
+                <p className="mt-1 text-3xl font-bold text-green-800">
                   {snapshot.totalPoints.toLocaleString('vi-VN')}
                 </p>
                 <p className="mt-1 text-sm text-gray-500">
@@ -370,37 +370,34 @@ export default function RewardsPage() {
               />
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                <div className="rounded-xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
                     Tổng điểm
                   </p>
-                  <p className="mt-2 text-3xl font-black text-gray-900">
+                  <p className="mt-2 text-2xl font-bold text-gray-800">
                     {snapshot.totalPoints.toLocaleString('vi-VN')}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                <div className="rounded-xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
                     Tổng scan
                   </p>
-                  <p className="mt-2 text-3xl font-black text-gray-900">
+                  <p className="mt-2 text-2xl font-bold text-gray-800">
                     {snapshot.totalScans.toLocaleString('vi-VN')}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                <div className="rounded-xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
                     Hạng hiện tại
                   </p>
-                  <p className="mt-2 text-3xl font-black text-gray-900">{userRank}</p>
+                  <p className="mt-2 text-2xl font-bold text-gray-800">{userRank}</p>
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+              <div className="rounded-xl bg-white p-4 shadow-sm">
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <p className="text-sm uppercase tracking-[0.16em] text-green-700">
-                      Giao dịch điểm
-                    </p>
-                    <h3 className="mt-1 text-xl font-bold text-gray-900">
+                    <h3 className="text-lg font-bold text-gray-800">
                       Lịch sử gần đây
                     </h3>
                   </div>
@@ -477,7 +474,7 @@ export default function RewardsPage() {
                   return (
                     <article
                       key={reward.id}
-                      className="overflow-hidden rounded-[26px] bg-white shadow-sm ring-1 ring-gray-100"
+                      className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-100"
                     >
                       <button
                         onClick={() => setSelectedReward(reward)}

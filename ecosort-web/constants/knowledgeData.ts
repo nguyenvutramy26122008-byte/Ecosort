@@ -56,37 +56,7 @@ export const quickTips: QuickTip[] = [
 ];
 
 export const articles: Article[] = [
-  {
-    id: 'rac-cong-kenh',
-    title: 'Rac cong kenh - Goi ai va bo o dau?',
-    subtitle: 'Huong dan xu ly do cu, thiet bi lon va vat dung kho bo',
-    gradientColors: ['#16A34A', '#166534'],
-    icon: '🛋️',
-    readTime: '4 phut',
-    category: 'moi-truong',
-    content: `Rac cong kenh la nhung vat dung lon nhu tu, ban ghe, sofa, TV, tu lanh, may giat, xe dap hong hoac binh gas rong. Day la nhom rac ma nhieu nguoi thuong bo sai cho vi khong ro quy trinh.
 
-**Khong nen lam**
-
-- Khong de tren via he hoac long duong
-- Khong bo vao thung rac thong thuong
-- Khong do xuong kenh, song, bai dat trong
-
-**Cach xu ly dung tai Hai Phong**
-
-1. Goi don vi moi truong do thi de duoc huong dan thu gom
-2. Dang len nhom cho do cu de nguoi can co the den lay
-3. Lien he cac co so thu mua phe lieu lon
-4. Mang den diem tap ket rac cong kenh neu dia phuong co to chuc
-
-**Do dien tu lon**
-
-TV, tu lanh, may giat va do dien tu lon nen duoc mang den cua hang dien may co chuong trinh thu hoi hoac doi cu lay moi. Nhiều noi nhan thu hoi mien phi.
-
-**Luu y dac biet**
-
-Binh gas rong phai tra lai dai ly gas. Tuyet doi khong tu thao van, khong dap binh va khong dot. Day la nhom vat dung can don vi chuyen trach xu ly.`,
-  },
   {
     id: 'chuyen-doi-xanh',
     title: 'Chuyển đổi xanh là gì?',

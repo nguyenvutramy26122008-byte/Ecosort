@@ -38,6 +38,15 @@ const slides: OnboardingSlide[] = [
     title: 'Tích điểm đổi quà',
     description: 'Mỗi lần scan rác, bạn sẽ tích được điểm thưởng. Scan càng nhiều, điểm càng cao và bạn có thể đổi những phần quà hấp dẫn từ EcoSort!',
   },
+  {
+    icon: (
+      <svg className="w-20 h-20 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      </svg>
+    ),
+    title: 'Mới trong phiên bản 3.2.2',
+    description: 'Trải nghiệm giao diện hoàn toàn mới, đồng bộ và mượt mà hơn. Chúng tôi đã chuẩn hóa phong cách thiết kế, tối ưu hóa điều hướng và cập nhật nội dung hoàn toàn bằng tiếng Việt có dấu.',
+  },
 ];
 
 const ONBOARDING_KEY = 'ecosort_onboarding_seen';

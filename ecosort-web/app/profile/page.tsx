@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
 import { useScanStore } from '@/store/scanStore';
 
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 
 type ProfileModal = 'intro' | 'faq' | 'privacy' | null;
 
@@ -31,9 +31,9 @@ function ProfileStat({
   tone: string;
 }) {
   return (
-    <div className={`rounded-2xl p-4 ${tone}`}>
+    <div className={`rounded-xl p-4 ${tone}`}>
       <p className="text-xs uppercase tracking-[0.14em] text-gray-500">{label}</p>
-      <p className="mt-2 text-2xl font-black text-gray-900">{value}</p>
+      <p className="mt-2 text-2xl font-bold text-gray-800">{value}</p>
     </div>
   );
 }
@@ -109,9 +109,9 @@ export default function ProfilePage() {
   return (
     <>
       <TopBar title="Hồ sơ" />
-      <div className="flex-1 overflow-y-auto bg-[#F6F8F4]">
-        <div className="mx-auto w-full max-w-3xl p-4 pb-24">
-          <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#14532D] via-[#166534] to-[#10B981] p-5 text-white shadow-xl">
+      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+        <div className="w-full p-4 pb-24">
+          <div className="overflow-hidden rounded-xl bg-gradient-to-br from-[#14532D] via-[#166534] to-[#10B981] p-5 text-white shadow-sm">
             <div className="flex items-center gap-4">
               <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/30 bg-white/10">
                 {user?.photoURL ? (
@@ -130,7 +130,7 @@ export default function ProfilePage() {
                 <p className="text-sm uppercase tracking-[0.2em] text-green-100">
                   Tài khoản EcoSort
                 </p>
-                <h2 className="mt-1 truncate text-2xl font-black">
+                <h2 className="mt-1 truncate text-2xl font-bold">
                   {user?.displayName || 'Người dùng ẩn danh'}
                 </h2>
                 <p className="truncate text-sm text-green-50/90">
@@ -190,16 +190,11 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="mt-6 rounded-[28px] bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm uppercase tracking-[0.16em] text-green-700">
-                  Cài đặt
-                </p>
-                <h3 className="mt-1 text-xl font-bold text-gray-900">
-                  Cài đặt tài khoản
-                </h3>
-              </div>
+          <div className="mt-6 rounded-xl bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h3 className="text-lg font-bold text-gray-800">
+                Cài đặt tài khoản
+              </h3>
               <Link
                 href="/rewards"
                 className="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700"
@@ -257,8 +252,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-[28px] bg-white p-5 shadow-sm">
-            <h3 className="text-sm font-semibold text-gray-800">Về EcoSort</h3>
+          <div className="mt-6 rounded-xl bg-white p-4 shadow-sm">
+            <h3 className="text-lg font-bold text-gray-800">Về EcoSort</h3>
             <div className="mt-3 flex flex-col divide-y divide-gray-100">
               <button
                 onClick={() => setActiveModal('intro')}

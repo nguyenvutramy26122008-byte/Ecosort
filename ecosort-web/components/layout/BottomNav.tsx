@@ -6,12 +6,12 @@ import { useScanStore } from '@/store/scanStore';
 
 const navItems = [
   { href: '/scan', label: 'Scan', icon: 'camera' },
-  { href: '/meo-xanh', label: 'Meo xanh', icon: 'sprout' },
-  { href: '/map', label: 'Ban do', icon: 'map-pin' },
-  { href: '/knowledge', label: 'Kien thuc', icon: 'book-open' },
-  { href: '/tin-tuc', label: 'Tin tuc', icon: 'newspaper' },
-  { href: '/rewards', label: 'Thuong', icon: 'trophy' },
-  { href: '/profile', label: 'Ho so', icon: 'user' },
+  { href: '/knowledge', label: 'Kiến thức', icon: 'book-open' },
+  { href: '/map', label: 'Bản đồ', icon: 'map-pin' },
+  { href: '/tin-tuc', label: 'Tin tức', icon: 'newspaper' },
+  { href: '/meo-xanh', label: 'Mẹo xanh', icon: 'sprout' },
+  { href: '/rewards', label: 'Thưởng', icon: 'trophy' },
+  { href: '/profile', label: 'Hồ sơ', icon: 'user' },
 ];
 
 const icons: Record<string, React.ReactNode> = {

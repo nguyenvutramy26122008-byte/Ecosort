@@ -58,11 +58,11 @@ export default function MeoXanhPage() {
   return (
     <>
       <TopBar title="Meo xanh" />
-      <div className="flex-1 overflow-y-auto bg-[#F6F8F4]">
-        <div className="mx-auto w-full max-w-3xl p-4 pb-24">
-          <div className="mb-6 overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#dcfce7_0%,#bbf7d0_38%,#166534_100%)] p-5 text-gray-900 shadow-lg">
-            <p className="text-sm font-semibold uppercase tracking-[0.24em] text-green-800">EcoSort Green Lab</p>
-            <h2 className="mt-2 text-3xl font-black text-[#14532D]">Song xanh moi ngay, de bat dau tu viec nho</h2>
+      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+        <div className="w-full p-4 pb-24">
+          <div className="mb-6 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#dcfce7_0%,#bbf7d0_38%,#166534_100%)] p-5 text-gray-900 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">EcoSort Green Lab</p>
+            <h2 className="mt-2 text-2xl font-bold text-[#14532D]">Sống xanh mỗi ngày, dễ bắt đầu từ việc nhỏ</h2>
             <p className="mt-2 max-w-2xl text-sm text-green-900/80">
               Tab nay thay cho Loai rac trong nav. Ban co tip theo ngay, lo trinh u phan va cac huong dan thuc te de bien phan loai rac thanh thoi quen.
             </p>
@@ -89,11 +89,11 @@ export default function MeoXanhPage() {
 
           {activeTab === 'tips' && (
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#166534] to-[#22C55E] p-5 text-white shadow-lg">
+              <div className="overflow-hidden rounded-xl bg-gradient-to-br from-[#166534] to-[#22C55E] p-5 text-white shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm uppercase tracking-[0.2em] text-green-100">Tip hom nay</p>
-                    <h3 className="mt-2 text-3xl font-black">{currentTip.title}</h3>
+                    <p className="text-xs uppercase tracking-[0.14em] text-green-100 font-semibold">Tip hom nay</p>
+                    <h3 className="mt-2 text-2xl font-bold">{currentTip.title}</h3>
                     <p className="mt-2 text-sm text-green-50/95">{currentTip.description}</p>
                   </div>
                   <div className="rounded-2xl bg-white/15 px-3 py-2 text-right backdrop-blur-sm">
@@ -140,12 +140,12 @@ export default function MeoXanhPage() {
 
           {activeTab === 'compost' && (
             <div className="space-y-4">
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+              <div className="rounded-xl bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm uppercase tracking-[0.2em] text-emerald-700">U phan tai nha</p>
-                    <h3 className="mt-2 text-2xl font-black text-gray-900">
-                      {compostState.active ? (compostProgress.isComplete ? '🎉 Phan da chin' : '🟡 Dang u') : 'Bat dau chu ky compost'}
+                    <p className="text-xs uppercase tracking-[0.14em] text-emerald-700 font-semibold">Ủ phân tại nhà</p>
+                    <h3 className="mt-2 text-xl font-bold text-gray-800">
+                      {compostState.active ? (compostProgress.isComplete ? '🎉 Phân đã chín' : '🟡 Đang ủ') : 'Bắt đầu chu kỳ compost'}
                     </h3>
                     <p className="mt-2 text-sm text-gray-600">
                       {compostState.active
@@ -154,8 +154,8 @@ export default function MeoXanhPage() {
                     </p>
                   </div>
                   <div className="rounded-2xl bg-green-50 px-3 py-2 text-right">
-                    <p className="text-xs text-green-700">Tien do</p>
-                    <p className="text-2xl font-black text-green-800">{compostProgress.progressPercent}%</p>
+                    <p className="text-xs text-green-700">Tiến độ</p>
+                    <p className="text-2xl font-bold text-green-800">{compostProgress.progressPercent}%</p>
                   </div>
                 </div>
 
@@ -199,8 +199,8 @@ export default function MeoXanhPage() {
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
-                <h4 className="text-lg font-bold text-gray-900">Viec can lam tuan nay</h4>
+              <div className="rounded-xl bg-white p-4 shadow-sm">
+                <h4 className="text-lg font-bold text-gray-800">Việc cần làm tuần này</h4>
                 <div className="mt-4 space-y-3">
                   {weeklyTasks.length === 0 ? (
                     <p className="text-sm text-gray-500">Bat dau chu ky de nhan checklist cong viec moi tuan.</p>
@@ -214,8 +214,8 @@ export default function MeoXanhPage() {
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
-                <h4 className="text-lg font-bold text-gray-900">Checklist thiet lap</h4>
+              <div className="rounded-xl bg-white p-4 shadow-sm">
+                <h4 className="text-lg font-bold text-gray-800">Checklist thiết lập</h4>
                 <div className="mt-4 space-y-2">
                   {COMPOST_CHECKLIST.map((item) => {
                     const checked = compostState.completedChecklistIds.includes(item.id);

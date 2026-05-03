@@ -256,12 +256,12 @@ export default function KnowledgePage() {
 
   return (
     <>
-      <TopBar title="Knowledge" />
+      <TopBar title="Kiến thức" />
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
         <div className="p-4 pb-20">
           {/* Quick Tips Section */}
           <div className="mb-6">
-            <h3 className="text-base font-bold text-gray-800 mb-3">Waste classification guide</h3>
+            <h3 className="text-base font-bold text-gray-800 mb-3">Hướng dẫn phân loại rác</h3>
             <div className="flex flex-wrap justify-between">
               {quickTips.map((tip) => (
                 <Link
@@ -283,11 +283,11 @@ export default function KnowledgePage() {
           {/* Articles Section */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-base font-bold text-gray-800">Knowledge</h3>
-              <div className="flex bg-gray-100 rounded-lg p-1" role="group" aria-label="View mode">
+              <h3 className="text-base font-bold text-gray-800">Kiến thức</h3>
+              <div className="flex bg-gray-100 rounded-lg p-1" role="group" aria-label="Chế độ xem">
                 <button
                   onClick={() => setViewMode('list')}
-                  aria-label="List view"
+                  aria-label="Xem dạng danh sách"
                   aria-pressed={viewMode === 'list'}
                   className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                 >
@@ -297,7 +297,7 @@ export default function KnowledgePage() {
                 </button>
                 <button
                   onClick={() => setViewMode('grid')}
-                  aria-label="Grid view"
+                  aria-label="Xem dạng lưới"
                   aria-pressed={viewMode === 'grid'}
                   className={`p-1.5 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white shadow text-gray-800' : 'text-gray-500'}`}
                 >
