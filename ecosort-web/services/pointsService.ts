@@ -261,7 +261,7 @@ export async function getPoints(userId: string): Promise<number> {
     }
     return 0;
   } catch {
-    return getLocalPoints();
+    return 0;
   }
 }
 

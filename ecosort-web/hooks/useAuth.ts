@@ -5,7 +5,7 @@ import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   getLocalScanHistory,
   loadScanHistory,
-  migrateLocalScansToFirestore,
+  clearLocalScanHistory,
 } from '../services/scanHistoryService';
 import { getPublicProfileRef } from '../services/publicProfileService';
 import { useScanStore } from '../store/scanStore';
@@ -84,14 +84,11 @@ export function useAuth() {
 
           await batch.commit();
 
+          // Clear any stale localStorage data to prevent ghost counts
+          clearLocalScanHistory();
+
           const latestUserSnap = await getDoc(userRef);
           const latestUserData = latestUserSnap.data();
-          const firebasePoints =
-            typeof latestUserData?.totalPoints === 'number' ? latestUserData.totalPoints : 0;
-
-          if (firebasePoints === 0 && getLocalScanHistory().length > 0) {
-            await migrateLocalScansToFirestore(currentUser.uid);
-          }
 
           const authUser = currentUser as AuthUser;
           authUser.role = latestUserData?.role === 'admin' ? 'admin' : 'user';

@@ -161,10 +161,10 @@ export async function loadScanHistory(): Promise<ScanHistoryItem[]> {
       })
       .filter((item): item is ScanHistoryItem => item !== null);
 
-    return remoteHistory.length > 0 ? remoteHistory : localHistory;
+    return remoteHistory;
   } catch (error) {
     console.error('Failed to load scan history from Firestore:', error);
-    return localHistory;
+    return [];
   }
 }
 
@@ -275,14 +275,18 @@ export async function addScanItem(
         await setDoc(docRef, newItem);
         
         await registerScanReward(user.uid, impact.co2SavedKg);
+
+        // Authenticated user: Firebase is the sole source of truth
+        return newItem;
         
       } catch (fbError) {
         console.error('Failed to sync scan item to Firebase:', fbError);
-        // Continue and save to local storage as fallback
+        // Fallback: save to local storage if Firebase fails
+        return addItemWithQuotaManagement(newItem);
       }
     }
 
-    // Always Add to local history 
+    // Anonymous/not logged in: save to local storage
     return addItemWithQuotaManagement(newItem);
   } catch (error) {
     console.error('Failed to add scan item:', error);
