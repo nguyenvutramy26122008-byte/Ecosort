@@ -105,7 +105,7 @@ const SUGGESTED_QUESTIONS = [
   '📋 Quy định rác thải Hải Phòng?',
 ];
 
-const CHATBOT_AVATAR = '/chatbot-avatar.png';
+const CHATBOT_AVATAR = '/ecobot-chatbot.png';
 
 export default function GreenChatbot() {
   const [isOpen, setIsOpen] = useState(false);

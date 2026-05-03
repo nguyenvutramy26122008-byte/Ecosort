@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 
+const ECOBOT_AVATAR = '/ecobot-welcome.png';
+
 export default function LoginScreen() {
   const { loginWithGoogle } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -49,11 +51,11 @@ export default function LoginScreen() {
           <div className="relative">
             <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white/30 bg-white shadow-xl shadow-green-900/20">
               <Image
-                src="/chatbot-avatar.png"
+                src={ECOBOT_AVATAR}
                 alt="EcoBot - Trợ lý AI thân thiện"
                 width={128}
                 height={128}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain p-1"
                 priority
               />
             </div>
