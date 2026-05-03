@@ -84,7 +84,7 @@ function getHistoryIcon(type: string, amount: number) {
 
 export default function RewardsPage() {
   const router = useRouter();
-  const { user, loginWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<RewardsTab>('overview');
   const [leaderboardPeriod, setLeaderboardPeriod] = useState<LeaderboardPeriod>('all');
   const [snapshot, setSnapshot] = useState<UserRewardSnapshot>({
@@ -849,7 +849,7 @@ export default function RewardsPage() {
                     Có thể đổi
                   </p>
                   <p className="mt-1 text-lg font-bold text-green-700">
-                    {user ? selectedRewardMax : 0}
+                    {selectedRewardMax}
                   </p>
                 </div>
               </div>
@@ -860,8 +860,7 @@ export default function RewardsPage() {
                 </p>
               </div>
 
-              {user ? (
-                <div className="space-y-4 rounded-[24px] bg-gray-50 p-4">
+              <div className="space-y-4 rounded-[24px] bg-gray-50 p-4">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm text-gray-500">Số lượng muốn đổi</p>
@@ -932,24 +931,6 @@ export default function RewardsPage() {
                     {isRedeeming ? 'Đang xử lý đổi quà...' : 'Xác nhận đổi quà'}
                   </button>
                 </div>
-              ) : (
-                <div className="space-y-3 rounded-[24px] bg-gray-50 p-4">
-                  {redeemError && (
-                    <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                      {redeemError}
-                    </div>
-                  )}
-                  <button
-                    onClick={async () => {
-                      const result = await loginWithGoogle();
-                      if (result?.error) setRedeemError(result.error);
-                    }}
-                    className="w-full rounded-full bg-green-600 px-5 py-3 text-base font-semibold text-white"
-                  >
-                    Đăng nhập để đổi quà
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </div>

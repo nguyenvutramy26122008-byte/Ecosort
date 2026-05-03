@@ -10,7 +10,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({ title, showBack = false, onBack }: TopBarProps) {
-  const { user, loginWithGoogle } = useAuth();
+  const { user } = useAuth();
 
   return (
     <header className="sticky top-0 z-40 bg-[#22C55E]">
@@ -34,25 +34,11 @@ export default function TopBar({ title, showBack = false, onBack }: TopBarProps)
         </div>
         <div className="flex items-center gap-3">
           <h1 className="text-base font-semibold text-white">{title}</h1>
-          {user ? (
-            <img 
-              src={user.photoURL || '/icon.png'} 
-              alt="User Avatar" 
-              className="w-8 h-8 rounded-full border border-gray-200"
-            />
-          ) : (
-            <button
-              onClick={async () => {
-                const result = await loginWithGoogle();
-                if (result?.error) {
-                  alert(result.error);
-                }
-              }}
-              className="px-3 py-1 bg-white/20 text-white rounded-full text-sm font-semibold border border-white/30"
-            >
-              Đăng nhập
-            </button>
-          )}
+          <img 
+            src={user?.photoURL || '/icon.png'} 
+            alt="Ảnh đại diện" 
+            className="w-8 h-8 rounded-full border border-gray-200"
+          />
         </div>
       </div>
     </header>

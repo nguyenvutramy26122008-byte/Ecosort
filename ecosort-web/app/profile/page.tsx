@@ -40,7 +40,7 @@ function ProfileStat({
 }
 
 export default function ProfilePage() {
-  const { user, loginWithGoogle, logout, isAdmin } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const quickScan = useScanStore((state) => state.quickScan);
   const setQuickScan = useScanStore((state) => state.setQuickScan);
   const scanHistory = useScanStore((state) => state.scanHistory);
@@ -137,10 +137,10 @@ export default function ProfilePage() {
                   Tài khoản EcoSort
                 </p>
                 <h2 className="mt-1 truncate text-2xl font-bold">
-                  {user?.displayName || 'Người dùng ẩn danh'}
+                  {user?.displayName || 'Người dùng'}
                 </h2>
                 <p className="text-sm opacity-80 truncate">
-                  {user?.email || 'Đang sử dụng ở chế độ khách'}
+                  {user?.email || ''}
                 </p>
                 <p className="mt-2 text-sm text-green-100/90">
                   Streak hiện tại: {summary.currentStreak} ngày
@@ -149,32 +149,18 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {!user ? (
-                <button
-                  onClick={async () => {
-                    const result = await loginWithGoogle();
-                    if (result?.error) alert(result.error);
-                  }}
-                  className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
-                >
-                  Đăng nhập với Google
-                </button>
-              ) : (
-                <>
-                  <button
-                    onClick={() => setShowQRModal(true)}
-                    className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
-                  >
-                    Mã QR của tôi
-                  </button>
-                  <button
-                    onClick={logout}
-                    className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium transition-colors active:scale-95"
-                  >
-                    Đăng xuất
-                  </button>
-                </>
-              )}
+              <button
+                onClick={() => setShowQRModal(true)}
+                className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
+              >
+                Mã QR của tôi
+              </button>
+              <button
+                onClick={logout}
+                className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium transition-colors active:scale-95"
+              >
+                Đăng xuất
+              </button>
             </div>
           </div>
 

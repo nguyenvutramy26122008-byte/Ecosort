@@ -18,7 +18,7 @@ interface ViolationReportModalProps {
 }
 
 export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCreated }: ViolationReportModalProps) {
-  const { user, loginWithGoogle } = useAuth();
+  const { user } = useAuth();
   const [step, setStep] = useState<'photo' | 'details' | 'submitting' | 'done'>('photo');
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -228,30 +228,8 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
         <div className="flex-1 overflow-y-auto p-6 pb-[max(24px,env(safe-area-inset-bottom))]">
           <div className="space-y-4">
-            {/* Not logged in */}
-            {!user && step === 'photo' && (
-              <div className="text-center py-6">
-                <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="text-3xl">🔒</span>
-                </div>
-                <h3 className="text-sm font-semibold text-gray-800 mb-2">Cần đăng nhập</h3>
-                <p className="text-xs text-gray-500 mb-4">Đăng nhập Google để báo cáo vi phạm</p>
-                <button
-                  onClick={async () => {
-                    const result = await loginWithGoogle();
-                    if (result?.error) {
-                      alert(result.error);
-                    }
-                  }}
-                  className="px-6 py-2.5 bg-blue-500 text-white rounded-xl font-semibold text-sm active:scale-95 transition-transform"
-                >
-                  Đăng nhập với Google
-                </button>
-              </div>
-            )}
-
             {/* Step 1: Photo */}
-            {user && step === 'photo' && (
+            {step === 'photo' && (
               <div className="text-center py-4">
                 <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
                   <span className="text-3xl">📸</span>

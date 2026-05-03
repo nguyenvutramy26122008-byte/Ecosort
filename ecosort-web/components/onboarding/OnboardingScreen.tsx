@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 interface OnboardingSlide {
   icon: React.ReactNode;
@@ -56,7 +55,6 @@ interface OnboardingScreenProps {
 }
 
 export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
-  const router = useRouter();
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = slides.length;
 
@@ -64,12 +62,11 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
     if (currentSlide < totalSlides - 1) {
       setCurrentSlide(currentSlide + 1);
     } else {
-      // Complete onboarding
+      // Complete onboarding — parent handles next step
       if (typeof window !== 'undefined') {
         localStorage.setItem(ONBOARDING_KEY, 'true');
       }
       onComplete?.();
-      router.push('/scan');
     }
   };
 
@@ -78,7 +75,6 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
       localStorage.setItem(ONBOARDING_KEY, 'true');
     }
     onComplete?.();
-    router.push('/scan');
   };
 
   return (
