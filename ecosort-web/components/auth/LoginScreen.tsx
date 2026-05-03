@@ -26,29 +26,33 @@ export default function LoginScreen() {
 
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-gradient-to-b from-green-50 via-white to-emerald-50">
-      <div className="relative h-[52vh] min-h-[360px] overflow-hidden bg-gradient-to-br from-green-500 via-emerald-500 to-teal-700">
+      <div className="relative h-[58vh] min-h-[400px] overflow-hidden bg-gradient-to-br from-green-500 via-emerald-500 to-teal-700">
         <div className="absolute -top-20 -left-20 h-60 w-60 rounded-full bg-white/10" />
         <div className="absolute top-10 -right-10 h-40 w-40 rounded-full bg-white/10" />
         <div className="absolute bottom-24 left-10 h-24 w-24 rounded-full bg-white/5" />
         <div className="absolute inset-x-6 top-10 h-32 rounded-full bg-white/10 blur-3xl" />
 
-        <div className="relative z-10 flex h-full flex-col items-center px-8 pt-14">
-          <div className="max-w-[320px] text-center">
-            <p className="text-2xl font-bold text-white sm:text-3xl">
+        <div className="relative z-10 flex h-full flex-col items-center px-6 pt-10">
+          {/* Comic-style speech bubble */}
+          <div className="relative max-w-[320px] rounded-2xl bg-white/95 backdrop-blur-sm px-5 py-3 shadow-lg">
+            <p className="text-center text-lg font-bold text-gray-800 sm:text-xl">
               Chào bạn! 🌿 Mình là EcoBot
             </p>
-            <p className="mt-2 text-sm text-green-50/90 sm:text-base">
+            <p className="mt-1 text-center text-sm text-gray-500">
               Cùng bạn phân loại rác và sống xanh mỗi ngày.
             </p>
+            {/* Bubble tail */}
+            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 h-4 w-4 rotate-45 bg-white/95" />
           </div>
 
-          <div className="relative mt-4 flex-1 w-full max-w-[360px]">
+          {/* Bot avatar — larger */}
+          <div className="relative mt-3 flex-1 w-full max-w-[420px]">
             <Image
               src={ECOBOT_AVATAR}
               alt="EcoBot - Trợ lý AI thân thiện"
               fill
               priority
-              sizes="(max-width: 768px) 80vw, 360px"
+              sizes="(max-width: 768px) 90vw, 420px"
               className="object-contain object-bottom drop-shadow-[0_26px_40px_rgba(6,95,70,0.35)]"
             />
           </div>
@@ -81,10 +85,11 @@ export default function LoginScreen() {
               Eco<span className="text-green-600">Sort</span>
             </h1>
           </div>
-          <p className="mx-auto max-w-[300px] text-base leading-relaxed text-gray-500">
+          <p className="mx-auto whitespace-nowrap text-[clamp(0.8rem,3.2vw,1rem)] leading-relaxed text-gray-500">
             Ứng dụng AI phân loại rác thải thông minh.
-            <br />
-            <span className="font-medium text-green-600">Chụp ảnh · Phân loại · Bảo vệ môi trường</span>
+          </p>
+          <p className="mx-auto mt-0.5 whitespace-nowrap text-[clamp(0.75rem,3vw,0.95rem)] font-medium text-green-600">
+            Chụp ảnh · Phân loại · Bảo vệ môi trường
           </p>
         </div>
 
