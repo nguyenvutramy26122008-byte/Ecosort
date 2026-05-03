@@ -26,45 +26,34 @@ export default function LoginScreen() {
 
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-gradient-to-b from-green-50 via-white to-emerald-50">
-      {/* Decorative top wave */}
-      <div className="relative h-[45vh] min-h-[280px] overflow-hidden bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600">
-        {/* Decorative circles */}
+      <div className="relative h-[52vh] min-h-[360px] overflow-hidden bg-gradient-to-br from-green-500 via-emerald-500 to-teal-700">
         <div className="absolute -top-20 -left-20 h-60 w-60 rounded-full bg-white/10" />
         <div className="absolute top-10 -right-10 h-40 w-40 rounded-full bg-white/10" />
-        <div className="absolute bottom-20 left-10 h-24 w-24 rounded-full bg-white/5" />
+        <div className="absolute bottom-24 left-10 h-24 w-24 rounded-full bg-white/5" />
+        <div className="absolute inset-x-6 top-10 h-32 rounded-full bg-white/10 blur-3xl" />
 
-        {/* Avatar + greeting */}
-        <div className="flex h-full flex-col items-center justify-center px-8">
-          {/* Chat bubble */}
-          <div className="relative mb-4 rounded-2xl bg-white/20 backdrop-blur-sm px-6 py-3">
-            <p className="text-base font-semibold text-white text-center">
+        <div className="relative z-10 flex h-full flex-col items-center px-8 pt-14">
+          <div className="max-w-[320px] text-center">
+            <p className="text-2xl font-bold text-white sm:text-3xl">
               Chào bạn! 🌿 Mình là EcoBot
             </p>
-            <p className="text-sm text-green-50/90 text-center mt-1">
-              Cùng bảo vệ môi trường nào!
+            <p className="mt-2 text-sm text-green-50/90 sm:text-base">
+              Cùng bạn phân loại rác và sống xanh mỗi ngày.
             </p>
-            {/* Speech bubble tail */}
-            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 rotate-45 bg-white/20 backdrop-blur-sm" />
           </div>
 
-          {/* Chatbot avatar */}
-          <div className="relative">
-            <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-white/30 bg-white shadow-xl shadow-green-900/20">
-              <Image
-                src={ECOBOT_AVATAR}
-                alt="EcoBot - Trợ lý AI thân thiện"
-                width={128}
-                height={128}
-                className="h-full w-full object-contain p-1"
-                priority
-              />
-            </div>
-            {/* Online indicator */}
-            <div className="absolute bottom-1 right-1 h-6 w-6 rounded-full border-3 border-white bg-green-400 shadow-sm" />
+          <div className="relative mt-4 flex-1 w-full max-w-[360px]">
+            <Image
+              src={ECOBOT_AVATAR}
+              alt="EcoBot - Trợ lý AI thân thiện"
+              fill
+              priority
+              sizes="(max-width: 768px) 80vw, 360px"
+              className="object-contain object-bottom drop-shadow-[0_26px_40px_rgba(6,95,70,0.35)]"
+            />
           </div>
         </div>
 
-        {/* Bottom curve */}
         <svg
           className="absolute bottom-0 left-0 w-full"
           viewBox="0 0 1440 80"
@@ -78,11 +67,9 @@ export default function LoginScreen() {
         </svg>
       </div>
 
-      {/* Content */}
       <div className="flex flex-1 flex-col items-center justify-between px-8 pb-10">
         <div className="mt-6 text-center">
-          {/* Logo + app name */}
-          <div className="flex items-center justify-center gap-3 mb-4">
+          <div className="mb-4 flex items-center justify-center gap-3">
             <Image
               src="/icon.png"
               alt="EcoSort Logo"
@@ -94,26 +81,24 @@ export default function LoginScreen() {
               Eco<span className="text-green-600">Sort</span>
             </h1>
           </div>
-          <p className="text-base text-gray-500 leading-relaxed max-w-[300px] mx-auto">
+          <p className="mx-auto max-w-[300px] text-base leading-relaxed text-gray-500">
             Ứng dụng AI phân loại rác thải thông minh.
             <br />
-            <span className="text-green-600 font-medium">Chụp ảnh · Phân loại · Bảo vệ môi trường</span>
+            <span className="font-medium text-green-600">Chụp ảnh · Phân loại · Bảo vệ môi trường</span>
           </p>
         </div>
 
         <div className="w-full max-w-[320px] space-y-4">
-          {/* Error message */}
           {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-center">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center">
               <p className="text-sm text-red-600">{error}</p>
             </div>
           )}
 
-          {/* Google Sign-In button */}
           <button
             onClick={handleLogin}
             disabled={isLoggingIn}
-            className="w-full flex items-center justify-center gap-3 rounded-2xl bg-white px-6 py-4 text-base font-bold text-gray-700 shadow-lg shadow-gray-200/50 border border-gray-200 active:scale-[0.97] transition-all hover:shadow-xl hover:border-gray-300 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 text-base font-bold text-gray-700 shadow-lg shadow-gray-200/50 transition-all active:scale-[0.97] hover:border-gray-300 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2"
           >
             {isLoggingIn ? (
               <>
@@ -125,7 +110,6 @@ export default function LoginScreen() {
               </>
             ) : (
               <>
-                {/* Google icon */}
                 <svg className="h-5 w-5" viewBox="0 0 24 24">
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
                   <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
@@ -137,15 +121,13 @@ export default function LoginScreen() {
             )}
           </button>
 
-          {/* Divider */}
-          <p className="text-center text-xs text-gray-400 leading-relaxed">
+          <p className="text-center text-xs leading-relaxed text-gray-400">
             Bằng cách đăng nhập, bạn đồng ý với
             <br />
             <span className="text-green-600">Điều khoản sử dụng</span> và <span className="text-green-600">Chính sách bảo mật</span>
           </p>
         </div>
 
-        {/* Version */}
         <p className="mt-4 text-xs text-gray-300">EcoSort v3.2.2 · Hải Phòng</p>
       </div>
     </div>
