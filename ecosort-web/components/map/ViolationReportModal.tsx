@@ -203,7 +203,7 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
   return (
     <div 
-      className="fixed inset-0 bg-black/60 z-[9999] flex items-end justify-center" 
+      className="absolute inset-0 bg-black/60 z-[9999] flex items-end justify-center" 
       onClick={handleClose}
     >
       <div 

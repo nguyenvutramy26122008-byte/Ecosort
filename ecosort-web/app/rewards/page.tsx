@@ -785,7 +785,7 @@ export default function RewardsPage() {
       </div>
 
       {selectedReward && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6">
+        <div className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-6">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]">
             <div className="relative aspect-[4/3] overflow-hidden bg-[#EEF6EF]">
               <Image

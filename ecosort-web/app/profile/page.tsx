@@ -26,7 +26,7 @@ function ProfileStat({
   value,
   tone,
 }: {
-  label: string;
+  label: React.ReactNode;
   value: string;
   tone: string;
 }) {
@@ -176,17 +176,17 @@ export default function ProfilePage() {
             <ProfileStat
               label="Tổng scan"
               value={summary.totalScans.toLocaleString('vi-VN')}
-              tone="bg-white shadow-sm"
+              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
             />
             <ProfileStat
               label="Tổng điểm"
               value={summary.totalPoints.toLocaleString('vi-VN')}
-              tone="bg-white shadow-sm"
+              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
             />
             <ProfileStat
-              label="CO2 tiết kiệm"
+              label={<>CO<sub className="text-[0.6em] font-bold align-baseline relative top-[0.3em]">2</sub> tiết kiệm</>}
               value={`${summary.totalCO2Saved.toFixed(2)} kg`}
-              tone="bg-white shadow-sm"
+              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
             />
           </div>
 
@@ -215,12 +215,12 @@ export default function ProfilePage() {
                   role="switch"
                   aria-checked={quickScan}
                   onClick={() => setQuickScan(!quickScan)}
-                  className={`relative h-7 w-14 rounded-full transition-colors ${
+                  className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors ${
                     quickScan ? 'bg-green-500' : 'bg-gray-300'
                   }`}
                 >
                   <span
-                    className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
                       quickScan ? 'translate-x-8' : 'translate-x-1'
                     }`}
                   />
@@ -249,6 +249,18 @@ export default function ProfilePage() {
                   <span className="text-xl">→</span>
                 </Link>
               )}
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-xl bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-gray-800">Thông tin ứng dụng</h3>
+                <p className="mt-1 text-xs text-gray-500">Phiên bản {APP_VERSION}</p>
+              </div>
+              <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-700">
+                Mới nhất
+              </span>
             </div>
           </div>
 
@@ -398,7 +410,7 @@ export default function ProfilePage() {
 
       {activeModal === 'intro' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -453,7 +465,7 @@ export default function ProfilePage() {
 
       {activeModal === 'faq' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -526,7 +538,7 @@ export default function ProfilePage() {
 
       {activeModal === 'privacy' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div

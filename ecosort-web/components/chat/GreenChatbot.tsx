@@ -232,7 +232,7 @@ export default function GreenChatbot() {
       {/* Chat drawer */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-end justify-center"
+          className="absolute inset-0 z-40 flex items-end justify-center"
           onClick={() => setIsOpen(false)}
         >
           {/* Backdrop */}
