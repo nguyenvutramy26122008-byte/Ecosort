@@ -144,7 +144,7 @@ export default function ScanPage() {
   // Camera view (full-screen fixed overlay, bypasses layout scroll container)
   if (cameraActive) {
     return (
-      <div className="absolute inset-0 z-[100] bg-black">
+      <div className="fixed inset-0 z-[100] bg-black">
         <CameraView
           onCapture={handleCapture}
           onClose={handleCloseCamera}
@@ -157,7 +157,7 @@ export default function ScanPage() {
   // Gallery image preview (full-screen overlay)
   if (pendingImage) {
     return (
-      <div className="absolute inset-0 z-[100] bg-black flex flex-col">
+      <div className="fixed inset-0 z-[100] bg-black flex flex-col">
         <img src={pendingImage.dataUrl} alt="Preview" className="flex-1 object-contain" />
         <div className="bg-black/70 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] rounded-t-3xl">
           <p className="text-white text-center mb-4">Xác nhận ảnh</p>

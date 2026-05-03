@@ -66,6 +66,11 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
   }, [previews]);
 
   useEffect(() => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
+
+  useEffect(() => {
     isOpenRef.current = isOpen;
     if (!isOpen) {
       gpsRequestIdRef.current += 1;
@@ -203,11 +208,11 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
 
   return (
     <div 
-      className="absolute inset-0 bg-black/60 z-[9999] flex items-end justify-center pb-20" 
+      className="fixed inset-0 bg-black/60 z-[9999] flex items-end justify-center" 
       onClick={handleClose}
     >
       <div 
-        className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[85vh] flex flex-col"
+        className="bg-white rounded-t-3xl w-full max-w-[430px] max-h-[calc(100dvh-80px)] flex flex-col mb-[60px]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

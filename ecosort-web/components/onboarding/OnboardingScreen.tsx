@@ -78,7 +78,7 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
   };
 
   return (
-    <div className="absolute inset-0 bg-white z-[200] flex flex-col">
+    <div className="fixed inset-0 bg-white z-[200] flex flex-col">
       {/* Skip button - respect safe area top */}
       <div className="absolute top-0 right-0 z-10 pt-[max(16px,env(safe-area-inset-top))] pr-4">
         <button

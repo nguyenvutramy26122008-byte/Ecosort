@@ -113,6 +113,11 @@ export default function GreenChatbot() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-scroll to latest message
@@ -232,16 +237,16 @@ export default function GreenChatbot() {
       {/* Chat drawer */}
       {isOpen && (
         <div
-          className="absolute inset-0 z-40 flex items-end justify-center pb-20"
+          className="fixed inset-0 z-40 flex items-end justify-center"
           onClick={() => setIsOpen(false)}
         >
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/30" />
+          <div className="fixed inset-0 bg-black/30" />
 
           {/* Drawer */}
           <div
-            className="relative w-full max-w-[430px] bg-white rounded-t-2xl shadow-2xl flex flex-col animate-slide-up"
-            style={{ maxHeight: '70vh', marginBottom: '60px' }}
+            className="relative w-full max-w-[430px] bg-white rounded-t-2xl shadow-2xl flex flex-col animate-slide-up mb-[60px]"
+            style={{ maxHeight: 'calc(100dvh - 140px)' }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"

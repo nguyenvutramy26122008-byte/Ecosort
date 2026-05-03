@@ -60,21 +60,26 @@ function RSSArticleModal({
     return () => document.removeEventListener('keydown', handleKey);
   }, [onClose]);
 
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
+
   return (
     <div
-      className="absolute inset-0 z-[100] flex items-end sm:items-center justify-center pb-20"
+      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center"
       role="dialog"
       aria-modal="true"
       aria-label={article.title}
     >
       <div
-        className="absolute inset-0 bg-black/50"
+        className="fixed inset-0 bg-black/50"
         onClick={onClose}
         role="button"
         aria-label="Close dialog"
         tabIndex={-1}
       />
-      <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[85vh] overflow-y-auto">
+      <div className="relative bg-white w-full max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[calc(100dvh-80px)] overflow-y-auto mb-[60px] sm:mb-0">
         <div className="h-2 bg-gradient-to-r" style={{ backgroundColor: category?.color || '#6B7280' }} />
         <div className="p-4">
           <div className="flex items-center justify-between mb-3">

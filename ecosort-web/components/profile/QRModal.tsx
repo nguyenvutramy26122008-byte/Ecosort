@@ -45,9 +45,9 @@ export default function QRModal({ isOpen, onClose, uid, displayName, photoURL }:
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 pb-20 sm:items-center sm:p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/55 sm:items-center sm:p-6" onClick={onClose}>
       <div
-        className="w-full max-w-md rounded-t-[32px] bg-white p-5 shadow-2xl sm:rounded-[32px]"
+        className="w-full max-w-md rounded-t-[32px] bg-white p-5 shadow-2xl sm:rounded-[32px] mb-[60px] sm:mb-0"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
