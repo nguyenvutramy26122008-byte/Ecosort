@@ -13,12 +13,12 @@ const STORAGE_KEY = 'ecosort_compost_state';
 const COMPOST_DURATION_DAYS = 90;
 
 export const COMPOST_CHECKLIST: CompostChecklistItem[] = [
-  { id: 'bin', label: 'Chon thung compost 50-100L' },
-  { id: 'location', label: 'Dat o noi thoang khi, tranh mua truc tiep' },
-  { id: 'base-layer', label: 'Lop dau tien: vo trung, la kho, giay vu' },
-  { id: 'add-organic', label: 'Them rac huu co hang ngay' },
-  { id: 'first-turn', label: 'Dao phan lan dau sau 1 tuan' },
-  { id: 'check-heat', label: 'Kiem tra do am va nhiet do dinh ky' },
+  { id: 'bin', label: 'Chọn thùng compost 50-100L' },
+  { id: 'location', label: 'Đặt ở nơi thoáng khí, tránh mưa trực tiếp' },
+  { id: 'base-layer', label: 'Lớp đầu tiên: vỏ trứng, lá khô, giấy vụn' },
+  { id: 'add-organic', label: 'Thêm rác hữu cơ hàng ngày' },
+  { id: 'first-turn', label: 'Đảo phân lần đầu sau 1 tuần' },
+  { id: 'check-heat', label: 'Kiểm tra độ ẩm và nhiệt độ định kỳ' },
 ];
 
 function getDefaultState(): CompostState {
@@ -109,13 +109,13 @@ export function getWeeklyCompostTasks(state: CompostState) {
   }
 
   const tasks = [
-    `Dao phan vao ngay thu ${Math.max(7, Math.ceil(progress.daysPassed / 7) * 7)} cua chu ky`,
-    'Them rac huu co nhu vo rau cu, vo trung, ba ca phe',
-    'Kiem tra do am: nam lai thay am nhung khong chay nuoc',
+    `Đảo phân vào ngày thứ ${Math.max(7, Math.ceil(progress.daysPassed / 7) * 7)} của chu kỳ`,
+    'Thêm rác hữu cơ như vỏ rau củ, vỏ trứng, bã cà phê',
+    'Kiểm tra độ ẩm: nắm lại thấy ẩm nhưng không chảy nước',
   ];
 
   if (progress.daysPassed > 21) {
-    tasks.push('Bo sung vat lieu kho nhu la kho, giay vu neu dong compost qua uot');
+    tasks.push('Bổ sung vật liệu khô như lá khô, giấy vụn nếu đống compost quá ướt');
   }
 
   return tasks;

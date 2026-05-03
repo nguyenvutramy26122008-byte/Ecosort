@@ -30,17 +30,17 @@ export default function MeoXanhPage() {
   const weeklyTasks = useMemo(() => getWeeklyCompostTasks(compostState), [compostState]);
 
   const handleShareTip = async () => {
-    const text = `EcoSort - Meo xanh hom nay\n${currentTip.title}\n${currentTip.description}\n${currentTip.fact}`;
+    const text = `EcoSort - Mẹo xanh hôm nay\n${currentTip.title}\n${currentTip.description}\n${currentTip.fact}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Meo xanh EcoSort', text });
+        await navigator.share({ title: 'Mẹo xanh EcoSort', text });
         return;
       } catch {
         // ignore cancelled share
       }
     }
     await navigator.clipboard.writeText(text);
-    alert('Da copy tip de ban chia se.');
+    alert('Đã copy tip để bạn chia sẻ.');
   };
 
   const handleStartCompost = () => {
@@ -57,14 +57,14 @@ export default function MeoXanhPage() {
 
   return (
     <>
-      <TopBar title="Meo xanh" />
+      <TopBar title="Mẹo xanh" />
       <div className="flex-1 overflow-y-auto">
         <div className="w-full p-4 pb-24">
           <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
             <p className="text-xs font-semibold opacity-80">EcoSort Green Lab</p>
             <h2 className="text-xl font-bold mt-1">Sống xanh mỗi ngày, dễ bắt đầu từ việc nhỏ</h2>
             <p className="text-sm opacity-80 mt-1">
-              Tab nay thay cho Loai rac trong nav. Ban co tip theo ngay, lo trinh u phan va cac huong dan thuc te de bien phan loai rac thanh thoi quen.
+              Tab này thay cho Loại rác trong nav. Bạn có tip theo ngày, lộ trình ủ phân và các hướng dẫn thực tế để biến phân loại rác thành thói quen.
             </p>
           </div>
 
@@ -75,7 +75,7 @@ export default function MeoXanhPage() {
               aria-selected={activeTab === 'tips'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'tips' ? 'bg-white text-green-600 shadow' : 'text-gray-500'}`}
             >
-              💡 Tip hom nay
+              💡 Tip hôm nay
             </button>
             <button
               onClick={() => setActiveTab('compost')}
@@ -83,7 +83,7 @@ export default function MeoXanhPage() {
               aria-selected={activeTab === 'compost'}
               className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'compost' ? 'bg-white text-green-600 shadow' : 'text-gray-500'}`}
             >
-              ♻️ U phan
+              ♻️ Ủ phân
             </button>
           </div>
 
@@ -92,12 +92,12 @@ export default function MeoXanhPage() {
               <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 text-white">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs opacity-80 font-medium">Tip hom nay</p>
+                    <p className="text-xs opacity-80 font-medium">Tip hôm nay</p>
                     <h3 className="mt-2 text-2xl font-bold">{currentTip.title}</h3>
                     <p className="mt-2 text-sm text-green-50/95">{currentTip.description}</p>
                   </div>
                   <div className="bg-white/20 rounded-lg px-3 py-2 text-right">
-                    <p className="text-xs text-green-100/80">Nhom</p>
+                    <p className="text-xs text-green-100/80">Nhóm</p>
                     <p className="text-sm font-semibold">{currentTip.group}</p>
                   </div>
                 </div>
@@ -109,13 +109,13 @@ export default function MeoXanhPage() {
                     onClick={() => setTipIndex((tipIndex + 1) % GREEN_TIPS.length)}
                     className="flex-1 py-2 bg-white text-green-600 rounded-lg font-bold text-sm active:scale-95 transition-transform"
                   >
-                    Xem tip khac
+                    Xem tip khác
                   </button>
                   <button
                     onClick={handleShareTip}
                     className="flex-1 py-2 bg-white/15 border border-white/25 rounded-lg text-sm font-medium text-white"
                   >
-                    Chia se tip
+                    Chia sẻ tip
                   </button>
                 </div>
               </div>
@@ -149,8 +149,8 @@ export default function MeoXanhPage() {
                     </h3>
                     <p className="mt-2 text-sm text-gray-600">
                       {compostState.active
-                        ? `Ngay ${Math.min(compostProgress.daysPassed, 90)}/90 - Con ${compostProgress.daysRemaining} ngay nua`
-                        : 'Luu local tren thiet bi. Bat dau mot chu ky 90 ngay de theo doi compost.'}
+                        ? `Ngày ${Math.min(compostProgress.daysPassed, 90)}/90 - Còn ${compostProgress.daysRemaining} ngày nữa`
+                        : 'Lưu local trên thiết bị. Bắt đầu một chu kỳ 90 ngày để theo dõi compost.'}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-green-50 px-3 py-2 text-right">
@@ -165,13 +165,13 @@ export default function MeoXanhPage() {
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl bg-[#F5F8F3] p-4">
-                    <p className="text-xs text-gray-400">Bat dau</p>
+                    <p className="text-xs text-gray-400">Bắt đầu</p>
                     <p className="mt-1 text-lg font-bold text-gray-900">
                       {compostState.startDate ? new Date(compostState.startDate).toLocaleDateString('vi-VN') : '--'}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-[#F5F8F3] p-4">
-                    <p className="text-xs text-gray-400">Du kien chin</p>
+                    <p className="text-xs text-gray-400">Dự kiến chín</p>
                     <p className="mt-1 text-lg font-bold text-gray-900">
                       {compostState.startDate
                         ? new Date(compostState.startDate + 90 * 86400000).toLocaleDateString('vi-VN')
@@ -186,14 +186,14 @@ export default function MeoXanhPage() {
                       onClick={handleStartCompost}
                       className="flex-1 rounded-full bg-green-600 px-4 py-3 text-sm font-semibold text-white"
                     >
-                      Bat dau u phan
+                      Bắt đầu ủ phân
                     </button>
                   ) : (
                     <button
                       onClick={handleResetCompost}
                       className="flex-1 rounded-full border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700"
                     >
-                      Reset chu ky
+                      Reset chu kỳ
                     </button>
                   )}
                 </div>
@@ -203,7 +203,7 @@ export default function MeoXanhPage() {
                 <h4 className="text-lg font-bold text-gray-800">Việc cần làm tuần này</h4>
                 <div className="mt-4 space-y-3">
                   {weeklyTasks.length === 0 ? (
-                    <p className="text-sm text-gray-500">Bat dau chu ky de nhan checklist cong viec moi tuan.</p>
+                    <p className="text-sm text-gray-500">Bắt đầu chu kỳ để nhận checklist công việc mỗi tuần.</p>
                   ) : (
                     weeklyTasks.map((task) => (
                       <div key={task} className="rounded-2xl bg-[#F5F8F3] p-4 text-sm text-gray-700">

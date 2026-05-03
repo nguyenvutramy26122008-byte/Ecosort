@@ -24,16 +24,17 @@ interface UserStatsSnapshot {
 function ProfileStat({
   label,
   value,
-  tone,
+  icon,
 }: {
   label: React.ReactNode;
   value: string;
-  tone: string;
+  icon: string;
 }) {
   return (
-    <div className={`rounded-xl p-4 ${tone}`}>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="mt-2 text-2xl font-bold text-gray-800">{value}</p>
+    <div className="flex flex-col items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm p-3 text-center">
+      <span className="text-2xl mb-1">{icon}</span>
+      <p className="text-2xl font-bold text-white">{value}</p>
+      <p className="text-xs text-green-50/80 mt-1">{label}</p>
     </div>
   );
 }
@@ -177,21 +178,21 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid grid-cols-3 gap-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4">
             <ProfileStat
+              icon="📷"
               label="Tổng scan"
               value={summary.totalScans.toLocaleString('vi-VN')}
-              tone="bg-white rounded-xl p-3 shadow-sm"
             />
             <ProfileStat
+              icon="⭐"
               label="Tổng điểm"
               value={summary.totalPoints.toLocaleString('vi-VN')}
-              tone="bg-white rounded-xl p-3 shadow-sm"
             />
             <ProfileStat
+              icon="🌿"
               label={<>CO<sub className="text-[0.6em] font-bold align-baseline relative top-[0.3em]">2</sub> tiết kiệm</>}
               value={`${summary.totalCO2Saved.toFixed(2)} kg`}
-              tone="bg-white rounded-xl p-3 shadow-sm"
             />
           </div>
 
