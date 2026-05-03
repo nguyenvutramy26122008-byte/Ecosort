@@ -164,45 +164,45 @@ export default function StreakCard({
 
       {isDetailOpen && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 pb-20 sm:items-center sm:p-6"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setIsDetailOpen(false)}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]"
+            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white shadow-2xl mb-[60px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-600">
-                  Streak Milestones
-                </p>
-                <h3 className="mt-1 text-xl font-bold text-gray-900">Lộ trình huy hiệu của bạn</h3>
+            <div className="sticky top-0 z-10 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-600">
+                    Streak Milestones
+                  </p>
+                  <h3 className="mt-1 text-xl font-bold text-gray-900">Lộ trình huy hiệu của bạn</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDetailOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-transform hover:bg-gray-200 active:scale-95"
+                  aria-label="Đóng chi tiết streak"
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsDetailOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-xl text-gray-600"
-                aria-label="Đóng chi tiết streak"
-              >
-                ×
-              </button>
             </div>
 
             <div className="space-y-5 p-5">
               <div className="rounded-[28px] bg-gradient-to-r from-green-500 to-emerald-600 p-5 text-white shadow-sm">
                 <div className="flex items-center gap-4">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white/15 p-2 ring-1 ring-white/20">
-                    {highestReachedMilestone ? (
-                      <Image
-                        src={highestReachedMilestone.imageSrc}
-                        alt={highestReachedMilestone.badge}
-                        fill
-                        className="object-contain p-2"
-                        sizes="80px"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-4xl">🌱</div>
-                    )}
+                    <Image
+                      src={highestReachedMilestone?.imageSrc ?? nextMilestone.imageSrc}
+                      alt={highestReachedMilestone?.badge ?? nextMilestone.badge}
+                      fill
+                      className="object-contain p-2"
+                      sizes="80px"
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-green-50/90">

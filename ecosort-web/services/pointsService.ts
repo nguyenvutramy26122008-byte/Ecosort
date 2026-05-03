@@ -461,12 +461,28 @@ export async function getUserLeaderboardRank(
     period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
   const currentValue = Number(data[field] || 0);
 
-  const higherScoreQuery = query(
-    collectionGroup(db, 'public'),
-    where(field, '>', currentValue)
-  );
-  const higherScoreCount = await getCountFromServer(higherScoreQuery);
-  return higherScoreCount.data().count + 1;
+  try {
+    const higherScoreQuery = query(
+      collectionGroup(db, 'public'),
+      where(field, '>', currentValue)
+    );
+    const higherScoreCount = await getCountFromServer(higherScoreQuery);
+    return higherScoreCount.data().count + 1;
+  } catch {
+    // Fallback: fetch leaderboard and find position
+    try {
+      const allProfiles = await getLeaderboard('all', 100);
+      const sorted = allProfiles.sort((a, b) => {
+        const aVal = period === 'week' ? a.weeklyPoints : period === 'month' ? a.monthlyPoints : a.totalPoints;
+        const bVal = period === 'week' ? b.weeklyPoints : period === 'month' ? b.monthlyPoints : b.totalPoints;
+        return bVal - aVal;
+      });
+      const index = sorted.findIndex((entry) => entry.uid === userId);
+      return index >= 0 ? index + 1 : sorted.length + 1;
+    } catch {
+      return null;
+    }
+  }
 }
 
 export async function getPeriodTransactionLeaderboard(
