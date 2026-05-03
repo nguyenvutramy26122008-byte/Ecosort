@@ -45,7 +45,7 @@ export const REWARD_CATALOG: RewardCatalogItem[] = [
     description: 'Voucher điện tử dùng cho các chiến dịch đối tác hoặc ưu đãi nội bộ EcoSort.',
     details: [
       'Nhận mã voucher điện tử sau khi xác nhận đổi',
-      'Phù hợp để user có phần thưởng đầu tiên sớm',
+      'Phù hợp để người dùng có phần thưởng đầu tiên sớm',
       'Áp dụng linh hoạt cho đối tác đồ uống hoặc cửa hàng địa phương',
     ],
     redemptionNote: 'EcoSort sẽ liên hệ hoặc gửi mã trong giai đoạn vận hành thực tế.',
@@ -114,7 +114,7 @@ export const REWARD_CATALOG: RewardCatalogItem[] = [
     id: 'lunch-box',
     title: 'Combo hộp cơm sống xanh',
     shortDescription: 'Hộp cơm và phụ kiện mang đi thay cho đồ dùng một lần.',
-    description: 'Phần thưởng premium dành cho user tích điểm đều, phù hợp thông điệp giảm rác thải hằng ngày.',
+    description: 'Phần thưởng premium dành cho người dùng tích điểm đều, phù hợp thông điệp giảm rác thải hằng ngày.',
     details: [
       'Hộp cơm nhiều ngăn hoặc combo lunch box',
       'Dùng cho đi học, đi làm, picnic',
@@ -135,7 +135,10 @@ export function getRewardById(rewardId: string): RewardCatalogItem | undefined {
 }
 
 export function getMaxRedeemableCount(reward: RewardCatalogItem, points: number): number {
-  return Math.max(0, Math.min(reward.maxPerOrder, reward.stock, Math.floor(points / reward.pointsCost)));
+  return Math.max(
+    0,
+    Math.min(reward.maxPerOrder, reward.stock, Math.floor(points / reward.pointsCost))
+  );
 }
 
 export function getRewardRedemptionsCollection(userId: string) {
@@ -203,7 +206,9 @@ export async function redeemReward(
     transaction.set(pointsHistoryRef, {
       amount: -totalCost,
       reason: `Đổi quà: ${reward.title} x${normalizedQuantity}`,
+      description: `Đổi quà: ${reward.title} x${normalizedQuantity}`,
       type: 'reward_redeem',
+      status: 'confirmed',
       createdAt: serverTimestamp(),
     });
 

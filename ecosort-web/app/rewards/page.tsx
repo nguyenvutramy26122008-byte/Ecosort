@@ -2,22 +2,42 @@
 
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { collection, doc, onSnapshot, orderBy, query, Timestamp } from 'firebase/firestore';
 import TopBar from '@/components/layout/TopBar';
+import StreakCard from '@/components/ui/StreakCard';
 import { showPointsToast } from '@/components/ui/PointsToast';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/services/firebaseConfig';
-import { getLeaderboard } from '@/services/pointsService';
+import { getLeaderboard, type LeaderboardPeriod } from '@/services/pointsService';
 import {
   getMaxRedeemableCount,
   redeemReward,
   REWARD_CATALOG,
-  RewardCatalogItem,
-  RewardRedemptionRecord,
-  RewardStatus,
+  type RewardCatalogItem,
+  type RewardRedemptionRecord,
+  type RewardStatus,
 } from '@/services/rewardsService';
 
-type Tab = 'rewards' | 'history' | 'leaderboard';
+type RewardsTab = 'overview' | 'catalog' | 'history' | 'leaderboard';
+
+interface UserRewardSnapshot {
+  totalPoints: number;
+  totalScans: number;
+  currentStreak: number;
+  longestStreak: number;
+  streakShields: number;
+  lastScanDate: string;
+}
+
+interface PointsHistoryItem {
+  id: string;
+  amount: number;
+  reason: string;
+  type: string;
+  status: string;
+  createdAt: number;
+}
 
 interface LeaderboardUser {
   rank: number;
@@ -25,19 +45,14 @@ interface LeaderboardUser {
   points: number;
   avatar: string;
   uid: string;
+  streak: number;
 }
 
 const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
 const statusConfig: Record<RewardStatus, { label: string; tone: string }> = {
-  pending: {
-    label: 'Dang cho xac nhan',
-    tone: 'bg-amber-100 text-amber-700',
-  },
-  fulfilled: {
-    label: 'Da giao / da gui ma',
-    tone: 'bg-green-100 text-green-700',
-  },
+  pending: { label: 'Đang chờ xác nhận', tone: 'bg-amber-100 text-amber-700' },
+  fulfilled: { label: 'Đã giao / đã gửi mã', tone: 'bg-green-100 text-green-700' },
 };
 
 function formatDate(value: number): string {
@@ -49,24 +64,41 @@ function getCategoryLabel(category: RewardCatalogItem['category']): string {
     case 'voucher':
       return 'Voucher';
     case 'plant':
-      return 'Song xanh';
+      return 'Sống xanh';
     case 'merch':
       return 'Merch';
     case 'lifestyle':
-      return 'Do dung';
+      return 'Đồ dùng';
     default:
-      return 'Phan qua';
+      return 'Phần quà';
   }
 }
 
-export default function RewardsPage() {
-  const [activeTab, setActiveTab] = useState<Tab>('rewards');
-  const { user, loginWithGoogle } = useAuth();
+function getHistoryIcon(type: string, amount: number) {
+  if (type === 'streak_milestone') return '🔥';
+  if (type === 'reward_redeem') return '🛍️';
+  if (type === 'violation_bonus' || type === 'violation_resolved') return '🏆';
+  if (type === 'violation') return '📍';
+  return amount >= 0 ? '⭐' : '💳';
+}
 
-  const [userPoints, setUserPoints] = useState<number>(0);
+export default function RewardsPage() {
+  const router = useRouter();
+  const { user, loginWithGoogle } = useAuth();
+  const [activeTab, setActiveTab] = useState<RewardsTab>('overview');
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState<LeaderboardPeriod>('all');
+  const [snapshot, setSnapshot] = useState<UserRewardSnapshot>({
+    totalPoints: 0,
+    totalScans: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    streakShields: 3,
+    lastScanDate: '',
+  });
+  const [pointsHistory, setPointsHistory] = useState<PointsHistoryItem[]>([]);
+  const [redemptions, setRedemptions] = useState<RewardRedemptionRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(true);
-  const [redemptions, setRedemptions] = useState<RewardRedemptionRecord[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [selectedReward, setSelectedReward] = useState<RewardCatalogItem | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState(1);
@@ -76,31 +108,116 @@ export default function RewardsPage() {
 
   useEffect(() => {
     if (!user) {
-      setUserPoints(0);
+      setSnapshot({
+        totalPoints: 0,
+        totalScans: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+        streakShields: 3,
+        lastScanDate: '',
+      });
       return;
     }
 
     const unsub = onSnapshot(doc(db, 'users', user.uid), (docSnap) => {
-      if (docSnap.exists() && docSnap.data().totalPoints !== undefined) {
-        setUserPoints(docSnap.data().totalPoints);
-      }
+      if (!docSnap.exists()) return;
+      const data = docSnap.data();
+      setSnapshot({
+        totalPoints: Number(data.totalPoints || 0),
+        totalScans: Number(data.totalScans || 0),
+        currentStreak: Number(data.currentStreak || 0),
+        longestStreak: Number(data.longestStreak || 0),
+        streakShields: Number.isFinite(data.streakShields) ? Number(data.streakShields) : 3,
+        lastScanDate: String(data.lastScanDate || ''),
+      });
     });
+
     return () => unsub();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setPointsHistory([]);
+      setRedemptions([]);
+      setIsLoadingHistory(false);
+      return;
+    }
+
+    setIsLoadingHistory(true);
+    const historyQuery = query(
+      collection(db, 'users', user.uid, 'pointsHistory'),
+      orderBy('createdAt', 'desc')
+    );
+    const rewardsQuery = query(
+      collection(db, 'users', user.uid, 'rewardRedemptions'),
+      orderBy('createdAt', 'desc')
+    );
+
+    const unsubHistory = onSnapshot(historyQuery, (snapshotData) => {
+      setPointsHistory(
+        snapshotData.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            amount: Number(data.amount || 0),
+            reason: String(data.reason || data.description || ''),
+            type: String(data.type || ''),
+            status: String(data.status || 'confirmed'),
+            createdAt:
+              data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now(),
+          };
+        })
+      );
+      setIsLoadingHistory(false);
+    });
+
+    const unsubRewards = onSnapshot(rewardsQuery, (snapshotData) => {
+      setRedemptions(
+        snapshotData.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            rewardId: String(data.rewardId || ''),
+            title: String(data.title || ''),
+            imageSrc: String(data.imageSrc || ''),
+            quantity: Number(data.quantity || 1),
+            unitPoints: Number(data.unitPoints || 0),
+            totalPointsSpent: Number(data.totalPointsSpent || 0),
+            status: (data.status as RewardStatus) || 'pending',
+            category: data.category || 'voucher',
+            createdAt:
+              data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now(),
+          };
+        })
+      );
+    });
+
+    return () => {
+      unsubHistory();
+      unsubRewards();
+    };
   }, [user]);
 
   useEffect(() => {
     const fetchLeaderboard = async () => {
       try {
         setIsLoadingLeaderboard(true);
-        const entries = await getLeaderboard(10);
+        const entries = await getLeaderboard(leaderboardPeriod, 10);
+        const mapped = entries.map((entry, index) => ({
+          rank: index + 1,
+          name: entry.displayName || 'Người dùng ẩn danh',
+          points:
+            leaderboardPeriod === 'week'
+              ? entry.weeklyPoints
+              : leaderboardPeriod === 'month'
+                ? entry.monthlyPoints
+                : entry.totalPoints,
+          avatar: entry.photoURL || '👤',
+          uid: entry.uid,
+          streak: entry.currentStreak,
+        }));
         setLeaderboard(
-          entries.map((entry, index) => ({
-            rank: index + 1,
-            name: entry.displayName || 'Nguoi dung an danh',
-            points: entry.totalPoints || 0,
-            avatar: entry.photoURL || '👤',
-            uid: entry.uid,
-          }))
+          mapped.filter((entry) => entry.points > 0 || leaderboardPeriod === 'all')
         );
       } catch (error) {
         console.error('Error fetching leaderboard:', error);
@@ -110,72 +227,7 @@ export default function RewardsPage() {
     };
 
     fetchLeaderboard();
-  }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setRedemptions([]);
-      setIsLoadingHistory(false);
-      return;
-    }
-
-    setIsLoadingHistory(true);
-    const rewardsQuery = query(
-      collection(db, 'users', user.uid, 'rewardRedemptions'),
-      orderBy('createdAt', 'desc')
-    );
-
-    const unsub = onSnapshot(
-      rewardsQuery,
-      (snapshot) => {
-        const items: RewardRedemptionRecord[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return {
-            id: docSnap.id,
-            rewardId: data.rewardId || '',
-            title: data.title || '',
-            imageSrc: data.imageSrc || '',
-            quantity: data.quantity || 1,
-            unitPoints: data.unitPoints || 0,
-            totalPointsSpent: data.totalPointsSpent || 0,
-            status: data.status || 'pending',
-            category: data.category || 'voucher',
-            createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toMillis() : Date.now(),
-          };
-        });
-        setRedemptions(items);
-        setIsLoadingHistory(false);
-      },
-      (error) => {
-        console.error('Error fetching reward history:', error);
-        setIsLoadingHistory(false);
-      }
-    );
-
-    return () => unsub();
-  }, [user]);
-
-  const userRankIndex = leaderboard.findIndex((item) => item.uid === user?.uid);
-  const userRank = userRankIndex !== -1 ? userRankIndex + 1 : 'N/A';
-  const totalRedeemedPoints = useMemo(
-    () => redemptions.reduce((sum, item) => sum + item.totalPointsSpent, 0),
-    [redemptions]
-  );
-  const totalRedeemedItems = useMemo(
-    () => redemptions.reduce((sum, item) => sum + item.quantity, 0),
-    [redemptions]
-  );
-  const maxRedeemable = selectedReward ? getMaxRedeemableCount(selectedReward, userPoints) : 0;
-  const totalPreviewCost = selectedReward ? selectedReward.pointsCost * selectedQuantity : 0;
-
-  useEffect(() => {
-    if (!selectedReward) return;
-    if (maxRedeemable === 0) {
-      setSelectedQuantity(1);
-      return;
-    }
-    setSelectedQuantity((current) => Math.min(Math.max(current, 1), maxRedeemable));
-  }, [selectedReward, maxRedeemable]);
+  }, [leaderboardPeriod]);
 
   useEffect(() => {
     if (!bannerMessage) return;
@@ -183,34 +235,42 @@ export default function RewardsPage() {
     return () => clearTimeout(timer);
   }, [bannerMessage]);
 
-  const openRewardPreview = (reward: RewardCatalogItem) => {
-    setSelectedReward(reward);
-    setSelectedQuantity(1);
-    setRedeemError('');
-  };
+  const selectedRewardMax = selectedReward
+    ? getMaxRedeemableCount(selectedReward, snapshot.totalPoints)
+    : 0;
+  const totalPreviewCost = selectedReward
+    ? selectedReward.pointsCost * selectedQuantity
+    : 0;
+  const recentTransactions = pointsHistory.slice(0, 6);
+  const hasScannedToday = user
+    ? snapshot.lastScanDate ===
+      new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : false;
+  const userRank = leaderboard.find((entry) => entry.uid === user?.uid)?.rank ?? 'N/A';
+  const totalRedeemedPoints = useMemo(
+    () => redemptions.reduce((sum, item) => sum + item.totalPointsSpent, 0),
+    [redemptions]
+  );
 
-  const closeRewardPreview = () => {
-    setSelectedReward(null);
-    setSelectedQuantity(1);
-    setRedeemError('');
-    setIsRedeeming(false);
-  };
-
-  const handleLogin = async () => {
-    const result = await loginWithGoogle();
-    if (result?.error) {
-      setRedeemError(result.error);
+  useEffect(() => {
+    if (!selectedReward) return;
+    if (selectedRewardMax === 0) {
+      setSelectedQuantity(1);
+      return;
     }
-  };
+    setSelectedQuantity((current) =>
+      Math.min(Math.max(current, 1), selectedRewardMax)
+    );
+  }, [selectedReward, selectedRewardMax]);
 
   const handleRedeem = async () => {
     if (!selectedReward) return;
     if (!user) {
-      setRedeemError('Ban can dang nhap de doi qua.');
+      setRedeemError('Bạn cần đăng nhập để đổi quà.');
       return;
     }
-    if (maxRedeemable <= 0) {
-      setRedeemError('Ban chua du diem cho phan qua nay.');
+    if (selectedRewardMax <= 0) {
+      setRedeemError('Bạn chưa đủ điểm để đổi phần quà này.');
       return;
     }
 
@@ -218,13 +278,17 @@ export default function RewardsPage() {
       setIsRedeeming(true);
       setRedeemError('');
       await redeemReward(user, selectedReward.id, selectedQuantity);
-      showPointsToast(-selectedReward.pointsCost * selectedQuantity, `Doi ${selectedReward.title}`);
-      setBannerMessage(`Da ghi nhan doi ${selectedReward.title} x${selectedQuantity}.`);
+      showPointsToast(
+        -selectedReward.pointsCost * selectedQuantity,
+        `Đổi ${selectedReward.title}`
+      );
+      setBannerMessage(`Đã ghi nhận đổi ${selectedReward.title} x${selectedQuantity}.`);
       setActiveTab('history');
-      closeRewardPreview();
+      setSelectedReward(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Khong the doi qua luc nay.';
-      setRedeemError(message);
+      setRedeemError(
+        error instanceof Error ? error.message : 'Không thể đổi quà lúc này.'
+      );
     } finally {
       setIsRedeeming(false);
     }
@@ -232,23 +296,33 @@ export default function RewardsPage() {
 
   return (
     <>
-      <TopBar title="Phan thuong" />
+      <TopBar title="Thưởng" />
       <div className="flex-1 overflow-y-auto bg-[#F6F8F4]">
         <div className="mx-auto w-full max-w-3xl p-4 pb-24">
-          <div className="mb-6 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#14532D] via-[#166534] to-[#0F766E] text-white shadow-xl">
-            <div className="grid gap-4 p-5 sm:grid-cols-[1.6fr,1fr]">
+          <div className="mb-6 overflow-hidden rounded-[28px] bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm uppercase tracking-[0.24em] text-green-100">EcoSort Rewards</p>
-                <h2 className="mt-2 text-3xl font-bold">Doi diem thanh qua xanh</h2>
-                <p className="mt-2 max-w-xl text-sm text-emerald-50/90">
-                  Chon qua, xem quy doi va xac nhan doi ngay trong app. Moi lan doi qua se duoc luu lich su va tru diem tu dong.
+                <p className="text-sm uppercase tracking-[0.24em] text-green-700">
+                  Rewards Hub
+                </p>
+                <h2 className="mt-1 text-3xl font-black text-gray-900">
+                  Điểm, streak và đổi quà ở một chỗ
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm text-gray-600">
+                  Scan thành công +5 điểm, tối đa 50 điểm mỗi ngày. Báo cáo vi phạm
+                  +50 điểm ngay khi gửi, duyệt đúng sẽ có thêm bonus.
                 </p>
               </div>
-              <div className="rounded-[24px] bg-white/12 p-4 backdrop-blur-sm">
-                <p className="text-sm text-green-50/80">Diem hien co</p>
-                <p className="mt-1 text-4xl font-black">{userPoints.toLocaleString('vi-VN')}</p>
-                <p className="mt-1 text-sm text-green-50/80">Tong da doi: {totalRedeemedPoints.toLocaleString('vi-VN')} diem</p>
-                <p className="mt-3 text-xs text-green-100/80">Moc doi qua dang dung: 200 / 700 / 1.000 / 1.500 / 2.200 diem</p>
+              <div className="rounded-[24px] bg-[#F5F8F3] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                  Ví của bạn
+                </p>
+                <p className="mt-1 text-4xl font-black text-green-800">
+                  {snapshot.totalPoints.toLocaleString('vi-VN')}
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Tổng đã đổi: {totalRedeemedPoints.toLocaleString('vi-VN')} điểm
+                </p>
               </div>
             </div>
           </div>
@@ -259,19 +333,23 @@ export default function RewardsPage() {
             </div>
           )}
 
-          <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl bg-white p-1 shadow-sm" role="tablist" aria-label="Rewards">
+          <div
+            className="mb-6 grid grid-cols-4 gap-2 rounded-2xl bg-white p-1 shadow-sm"
+            role="tablist"
+          >
             {[
-              { id: 'rewards', label: 'Doi qua', icon: '🎁' },
-              { id: 'history', label: 'Lich su', icon: '🧾' },
+              { id: 'overview', label: 'Tổng quan', icon: '📊' },
+              { id: 'catalog', label: 'Đổi quà', icon: '🎁' },
+              { id: 'history', label: 'Lịch sử', icon: '🧾' },
               { id: 'leaderboard', label: 'BXH', icon: '🏆' },
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as Tab)}
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                className={`rounded-xl px-3 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
-                  activeTab === tab.id ? 'bg-green-600 text-white shadow' : 'text-gray-600'
+                onClick={() => setActiveTab(tab.id as RewardsTab)}
+                className={`rounded-xl px-3 py-3 text-xs font-semibold sm:text-sm ${
+                  activeTab === tab.id
+                    ? 'bg-green-600 text-white shadow'
+                    : 'text-gray-600'
                 }`}
               >
                 <span aria-hidden="true">{tab.icon}</span> {tab.label}
@@ -279,17 +357,121 @@ export default function RewardsPage() {
             ))}
           </div>
 
-          {activeTab === 'rewards' && (
-            <div className="space-y-5" role="tabpanel">
+          {activeTab === 'overview' && (
+            <div className="space-y-4">
+              <StreakCard
+                currentStreak={snapshot.currentStreak}
+                longestStreak={snapshot.longestStreak}
+                currentPoints={snapshot.totalPoints}
+                totalScans={snapshot.totalScans}
+                remainingShields={snapshot.streakShields}
+                hasScannedToday={hasScannedToday}
+                onScanNow={() => router.push('/scan')}
+              />
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Tổng điểm
+                  </p>
+                  <p className="mt-2 text-3xl font-black text-gray-900">
+                    {snapshot.totalPoints.toLocaleString('vi-VN')}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Tổng scan
+                  </p>
+                  <p className="mt-2 text-3xl font-black text-gray-900">
+                    {snapshot.totalScans.toLocaleString('vi-VN')}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Hạng hiện tại
+                  </p>
+                  <p className="mt-2 text-3xl font-black text-gray-900">{userRank}</p>
+                </div>
+              </div>
+
+              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-sm uppercase tracking-[0.16em] text-green-700">
+                      Giao dịch điểm
+                    </p>
+                    <h3 className="mt-1 text-xl font-bold text-gray-900">
+                      Lịch sử gần đây
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab('history')}
+                    className="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700"
+                  >
+                    Xem tất cả
+                  </button>
+                </div>
+                <div className="space-y-3">
+                  {recentTransactions.length === 0 ? (
+                    <p className="text-sm text-gray-500">
+                      Chưa có giao dịch điểm nào.
+                    </p>
+                  ) : (
+                    recentTransactions.map((item) => {
+                      const isNegative = item.amount < 0;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center gap-3 rounded-2xl bg-[#F8FAF7] p-3"
+                        >
+                          <div
+                            className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                              isNegative
+                                ? 'bg-red-100 text-red-600'
+                                : 'bg-green-100 text-green-700'
+                            }`}
+                          >
+                            {getHistoryIcon(item.type, item.amount)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-gray-800">
+                              {item.reason}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {formatDate(item.createdAt)}
+                            </p>
+                          </div>
+                          <span
+                            className={`text-sm font-bold ${
+                              isNegative ? 'text-red-600' : 'text-green-700'
+                            }`}
+                          >
+                            {item.amount >= 0 ? '+' : '-'}
+                            {Math.abs(item.amount)}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'catalog' && (
+            <div className="space-y-5">
               {!user && (
                 <div className="rounded-2xl border border-dashed border-green-300 bg-green-50 p-4 text-sm text-green-800">
-                  Dang nhap de doi qua va luu lich su doi thuong cua ban.
+                  Đăng nhập để đổi quà, trừ điểm tự động và lưu lịch sử đổi thưởng.
                 </div>
               )}
 
               <div className="grid gap-4 md:grid-cols-2">
                 {REWARD_CATALOG.map((reward) => {
-                  const affordableCount = getMaxRedeemableCount(reward, userPoints);
+                  const affordableCount = getMaxRedeemableCount(
+                    reward,
+                    snapshot.totalPoints
+                  );
                   const canRedeem = affordableCount > 0;
 
                   return (
@@ -298,9 +480,8 @@ export default function RewardsPage() {
                       className="overflow-hidden rounded-[26px] bg-white shadow-sm ring-1 ring-gray-100"
                     >
                       <button
-                        onClick={() => openRewardPreview(reward)}
+                        onClick={() => setSelectedReward(reward)}
                         className="block w-full text-left"
-                        aria-label={`Xem chi tiet ${reward.title}`}
                       >
                         <div className="relative aspect-square overflow-hidden bg-[#EEF6EF]">
                           <Image
@@ -315,12 +496,15 @@ export default function RewardsPage() {
                           </div>
                         </div>
                       </button>
-
                       <div className="p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <h3 className="text-lg font-bold text-gray-900">{reward.title}</h3>
-                            <p className="mt-1 text-sm text-gray-600">{reward.shortDescription}</p>
+                            <h3 className="text-lg font-bold text-gray-900">
+                              {reward.title}
+                            </h3>
+                            <p className="mt-1 text-sm text-gray-600">
+                              {reward.shortDescription}
+                            </p>
                           </div>
                           <div
                             className="shrink-0 rounded-2xl px-3 py-2 text-sm font-bold text-white"
@@ -329,26 +513,28 @@ export default function RewardsPage() {
                             {reward.pointsCost.toLocaleString('vi-VN')} đ
                           </div>
                         </div>
-
                         <div className="mt-4 flex items-center justify-between rounded-2xl bg-gray-50 px-3 py-2 text-sm text-gray-600">
-                          <span>Toi da moi lan doi: {reward.maxPerOrder}</span>
-                          <span>{user ? `Ban doi duoc toi da ${affordableCount}` : `${reward.stock} suat`}</span>
+                          <span>Tối đa/lần: {reward.maxPerOrder}</span>
+                          <span>
+                            {user
+                              ? `Đổi được: ${affordableCount}`
+                              : `${reward.stock} suất`}
+                          </span>
                         </div>
-
                         <div className="mt-4 flex gap-2">
                           <button
-                            onClick={() => openRewardPreview(reward)}
+                            onClick={() => setSelectedReward(reward)}
                             className="flex-1 rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700"
                           >
-                            Xem chi tiet
+                            Xem chi tiết
                           </button>
                           <button
-                            onClick={() => openRewardPreview(reward)}
-                            className="flex-1 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                            onClick={() => setSelectedReward(reward)}
+                            className="flex-1 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
                             style={{ backgroundColor: reward.color }}
                             disabled={user ? !canRedeem : false}
                           >
-                            Doi bang diem
+                            Đổi bằng điểm
                           </button>
                         </div>
                       </div>
@@ -360,146 +546,240 @@ export default function RewardsPage() {
           )}
 
           {activeTab === 'history' && (
-            <div className="space-y-4" role="tabpanel">
+            <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm text-gray-500">So lan doi thuong</p>
-                  <p className="mt-1 text-3xl font-bold text-gray-900">{redemptions.length}</p>
-                  <p className="mt-1 text-sm text-gray-500">Tong san pham da doi: {totalRedeemedItems}</p>
+                  <p className="text-sm text-gray-500">Giao dịch điểm</p>
+                  <p className="mt-1 text-3xl font-black text-gray-900">
+                    {pointsHistory.length}
+                  </p>
                 </div>
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm text-gray-500">Tong diem da dung</p>
-                  <p className="mt-1 text-3xl font-bold text-green-700">{totalRedeemedPoints.toLocaleString('vi-VN')}</p>
-                  <p className="mt-1 text-sm text-gray-500">Diem se duoc tru tu dong ngay khi doi thanh cong</p>
+                  <p className="text-sm text-gray-500">Lần đổi thưởng</p>
+                  <p className="mt-1 text-3xl font-black text-gray-900">
+                    {redemptions.length}
+                  </p>
                 </div>
               </div>
 
-              {!user ? (
-                <div className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">
-                  Dang nhap de xem lich su doi thuong cua ban.
+              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900">Timeline điểm</h3>
+                <div className="mt-4 space-y-3">
+                  {isLoadingHistory ? (
+                    <p className="text-sm text-gray-500">Đang tải lịch sử...</p>
+                  ) : pointsHistory.length === 0 ? (
+                    <p className="text-sm text-gray-500">Chưa có giao dịch điểm.</p>
+                  ) : (
+                    pointsHistory.map((item) => {
+                      const isNegative = item.amount < 0;
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center gap-3 rounded-2xl bg-[#F8FAF7] p-3"
+                        >
+                          <div
+                            className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                              isNegative
+                                ? 'bg-red-100 text-red-600'
+                                : item.status === 'pending'
+                                  ? 'bg-gray-200 text-gray-600'
+                                  : 'bg-green-100 text-green-700'
+                            }`}
+                          >
+                            {item.status === 'pending'
+                              ? '⏳'
+                              : getHistoryIcon(item.type, item.amount)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-gray-800">
+                              {item.reason}
+                            </p>
+                            <p className="text-xs text-gray-400">
+                              {formatDate(item.createdAt)}
+                            </p>
+                          </div>
+                          <span
+                            className={`text-sm font-bold ${
+                              isNegative
+                                ? 'text-red-600'
+                                : item.status === 'pending'
+                                  ? 'text-gray-600'
+                                  : 'text-green-700'
+                            }`}
+                          >
+                            {item.amount >= 0 ? '+' : '-'}
+                            {Math.abs(item.amount)}
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
-              ) : isLoadingHistory ? (
-                <div className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">
-                  Dang tai lich su doi thuong...
-                </div>
-              ) : redemptions.length === 0 ? (
-                <div className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">
-                  Chua co lan doi thuong nao. Hay chon mot phan qua trong tab Doi qua.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {redemptions.map((item) => {
-                    const cfg = statusConfig[item.status];
-                    return (
-                      <div key={item.id} className="rounded-[24px] bg-white p-4 shadow-sm">
-                        <div className="flex gap-4">
+              </div>
+
+              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                <h3 className="text-xl font-bold text-gray-900">Lịch sử đổi thưởng</h3>
+                <div className="mt-4 space-y-3">
+                  {redemptions.length === 0 ? (
+                    <p className="text-sm text-gray-500">
+                      Chưa có lần đổi thưởng nào.
+                    </p>
+                  ) : (
+                    redemptions.map((item) => {
+                      const cfg = statusConfig[item.status];
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex gap-4 rounded-2xl bg-[#F8FAF7] p-4"
+                        >
                           <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-gray-100">
-                            <Image src={item.imageSrc} alt={item.title} fill className="object-cover" sizes="96px" />
+                            <Image
+                              src={item.imageSrc}
+                              alt={item.title}
+                              fill
+                              className="object-cover"
+                              sizes="96px"
+                            />
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-base font-bold text-gray-900">{item.title}</h3>
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cfg.tone}`}>
+                              <h4 className="text-base font-bold text-gray-900">
+                                {item.title}
+                              </h4>
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cfg.tone}`}
+                              >
                                 {cfg.label}
                               </span>
                             </div>
                             <p className="mt-1 text-sm text-gray-500">
-                              {item.quantity} x {item.unitPoints.toLocaleString('vi-VN')} diem
+                              {item.quantity} x{' '}
+                              {item.unitPoints.toLocaleString('vi-VN')} điểm
                             </p>
-                            <p className="mt-1 text-sm text-gray-500">{formatDate(item.createdAt)}</p>
-                            <div className="mt-3 flex items-center justify-between">
-                              <span className="text-sm text-gray-500">{getCategoryLabel(item.category)}</span>
-                              <span className="text-lg font-bold text-red-600">
-                                -{item.totalPointsSpent.toLocaleString('vi-VN')} diem
-                              </span>
-                            </div>
+                            <p className="mt-1 text-sm text-gray-500">
+                              {formatDate(item.createdAt)}
+                            </p>
+                            <p className="mt-3 text-lg font-bold text-red-600">
+                              -{item.totalPointsSpent.toLocaleString('vi-VN')} điểm
+                            </p>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           )}
 
           {activeTab === 'leaderboard' && (
-            <div role="tabpanel">
+            <div className="space-y-4">
+              <div className="flex gap-2 rounded-2xl bg-white p-1 shadow-sm">
+                {[
+                  { value: 'week', label: 'Tuần này' },
+                  { value: 'month', label: 'Tháng này' },
+                  { value: 'all', label: 'Mọi thời gian' },
+                ].map((period) => (
+                  <button
+                    key={period.value}
+                    onClick={() => setLeaderboardPeriod(period.value as LeaderboardPeriod)}
+                    className={`flex-1 rounded-xl px-3 py-3 text-sm font-semibold ${
+                      leaderboardPeriod === period.value
+                        ? 'bg-green-600 text-white shadow'
+                        : 'text-gray-600'
+                    }`}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+
               {isLoadingLeaderboard ? (
                 <div className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">
-                  Dang tai bang xep hang...
+                  Đang tải bảng xếp hạng...
                 </div>
               ) : leaderboard.length === 0 ? (
                 <div className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow-sm">
-                  Chua co du lieu.
+                  Chưa có dữ liệu cho bộ lọc này.
                 </div>
               ) : (
                 <>
-                  <div className="mb-6 grid gap-3 sm:grid-cols-3">
-                    {leaderboard.slice(0, 3).map((item, index) => (
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    {leaderboard.slice(0, 3).map((entry, index) => (
                       <div
-                        key={item.uid}
+                        key={entry.uid}
                         className={`rounded-[24px] p-4 text-center shadow-sm ${
-                          index === 0 ? 'bg-gradient-to-br from-yellow-100 to-amber-50' : 'bg-white'
+                          index === 0
+                            ? 'bg-gradient-to-br from-yellow-100 to-amber-50'
+                            : 'bg-white'
                         }`}
                       >
                         <div className="mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white shadow">
-                          {item.avatar.startsWith('http') ? (
-                            <img src={item.avatar} alt="" className="h-full w-full object-cover" />
+                          {entry.avatar.startsWith('http') ? (
+                            <img
+                              src={entry.avatar}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
                           ) : (
-                            <span className="text-4xl">{item.avatar}</span>
+                            <span className="text-4xl">{entry.avatar}</span>
                           )}
                         </div>
-                        <p className="mt-3 text-sm font-semibold text-gray-800">{item.name}</p>
-                        <p className="mt-1 text-xl font-bold text-green-700">{item.points.toLocaleString('vi-VN')}</p>
-                        <p className="text-xs text-gray-500">Hang #{item.rank}</p>
+                        <p className="mt-3 text-sm font-semibold text-gray-800">
+                          {index === 0 ? '👑 ' : index === 1 ? '🥈 ' : '🥉 '}
+                          {entry.name}
+                        </p>
+                        <p className="mt-1 text-2xl font-black text-green-700">
+                          {entry.points.toLocaleString('vi-VN')}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          Streak {entry.streak} ngày
+                        </p>
                       </div>
                     ))}
                   </div>
 
-                  {leaderboard.length > 3 && (
-                    <div className="space-y-2">
-                      {leaderboard.slice(3).map((item) => (
-                        <div key={item.uid} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-600">
-                            {item.rank}
+                  <div className="space-y-2">
+                    {leaderboard.slice(3).map((entry) => {
+                      const isCurrentUser = entry.uid === user?.uid;
+                      return (
+                        <div
+                          key={entry.uid}
+                          className={`flex items-center gap-3 rounded-2xl p-4 shadow-sm ${
+                            isCurrentUser
+                              ? 'bg-green-50 ring-1 ring-green-200'
+                              : 'bg-white'
+                          }`}
+                        >
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700">
+                            {entry.rank}
                           </div>
                           <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-gray-100">
-                            {item.avatar.startsWith('http') ? (
-                              <img src={item.avatar} alt="" className="h-full w-full object-cover" />
+                            {entry.avatar.startsWith('http') ? (
+                              <img
+                                src={entry.avatar}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
                             ) : (
-                              <span className="text-xl">{item.avatar}</span>
+                              <span className="text-xl">{entry.avatar}</span>
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold text-gray-800">{item.name}</p>
+                            <p className="truncate font-semibold text-gray-800">
+                              {entry.name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Streak {entry.streak} ngày
+                            </p>
                           </div>
-                          <p className="font-bold text-green-700">{item.points.toLocaleString('vi-VN')} đ</p>
+                          <p className="font-bold text-green-700">
+                            {entry.points.toLocaleString('vi-VN')} đ
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {user && (
-                    <div className="mt-4 rounded-2xl border border-green-200 bg-green-50 p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-sm font-bold text-green-700">
-                          {userRank}
-                        </div>
-                        <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-white">
-                          {user.photoURL ? (
-                            <img src={user.photoURL} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <span className="text-xl">👤</span>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-gray-800">Ban</p>
-                        </div>
-                        <p className="font-bold text-green-700">{userPoints.toLocaleString('vi-VN')} đ</p>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    })}
+                  </div>
                 </>
               )}
             </div>
@@ -519,38 +799,44 @@ export default function RewardsPage() {
                 sizes="(max-width: 768px) 100vw, 720px"
               />
               <button
-                onClick={closeRewardPreview}
-                aria-label="Dong xem chi tiet phan qua"
-                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-xl font-semibold text-gray-700 shadow"
+                onClick={() => setSelectedReward(null)}
+                aria-label="Đóng chi tiết phần quà"
+                className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-xl text-gray-700 shadow"
               >
                 ×
               </button>
             </div>
-
             <div className="space-y-5 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-700">
                     {getCategoryLabel(selectedReward.category)}
                   </p>
-                  <h2 className="mt-1 text-2xl font-bold text-gray-900">{selectedReward.title}</h2>
-                  <p className="mt-2 text-sm text-gray-600">{selectedReward.description}</p>
+                  <h2 className="mt-1 text-2xl font-bold text-gray-900">
+                    {selectedReward.title}
+                  </h2>
+                  <p className="mt-2 text-sm text-gray-600">
+                    {selectedReward.description}
+                  </p>
                 </div>
                 <div
                   className="rounded-2xl px-4 py-3 text-right text-white shadow"
                   style={{ backgroundColor: selectedReward.color }}
                 >
-                  <p className="text-xs uppercase tracking-[0.16em] text-white/80">Quy doi</p>
-                  <p className="text-2xl font-black">{selectedReward.pointsCost.toLocaleString('vi-VN')}</p>
+                  <p className="text-xs uppercase tracking-[0.16em] text-white/80">
+                    Quy đổi
+                  </p>
+                  <p className="text-2xl font-black">
+                    {selectedReward.pointsCost.toLocaleString('vi-VN')}
+                  </p>
                 </div>
               </div>
 
               <div className="rounded-2xl bg-[#F5F8F3] p-4">
-                <p className="text-sm font-semibold text-gray-800">Phan qua gom:</p>
-                <ul className="mt-3 space-y-2 text-sm text-gray-600">
+                <ul className="space-y-2 text-sm text-gray-700">
                   {selectedReward.details.map((detail) => (
                     <li key={detail} className="flex gap-2">
-                      <span className="mt-0.5 text-green-600">•</span>
+                      <span className="text-green-600">•</span>
                       <span>{detail}</span>
                     </li>
                   ))}
@@ -559,47 +845,71 @@ export default function RewardsPage() {
 
               <div className="grid gap-3 rounded-2xl border border-gray-100 p-4 sm:grid-cols-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">Ton mo ta</p>
-                  <p className="mt-1 text-lg font-bold text-gray-900">{selectedReward.stock} suat</p>
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Tồn mô tả
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-gray-900">
+                    {selectedReward.stock} suất
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">Toi da / lan</p>
-                  <p className="mt-1 text-lg font-bold text-gray-900">{selectedReward.maxPerOrder}</p>
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Tối đa / lần
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-gray-900">
+                    {selectedReward.maxPerOrder}
+                  </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">Ban co the doi</p>
-                  <p className="mt-1 text-lg font-bold text-green-700">{user ? maxRedeemable : 0}</p>
+                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                    Có thể đổi
+                  </p>
+                  <p className="mt-1 text-lg font-bold text-green-700">
+                    {user ? selectedRewardMax : 0}
+                  </p>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-green-100 bg-green-50 p-4">
-                <p className="text-sm font-medium text-green-900">{selectedReward.redemptionNote}</p>
+                <p className="text-sm font-medium text-green-900">
+                  {selectedReward.redemptionNote}
+                </p>
               </div>
 
               {user ? (
                 <div className="space-y-4 rounded-[24px] bg-gray-50 p-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-gray-500">So luong muon doi</p>
+                      <p className="text-sm text-gray-500">Số lượng muốn đổi</p>
                       <p className="text-lg font-bold text-gray-900">
-                        {selectedQuantity} x {selectedReward.pointsCost.toLocaleString('vi-VN')} diem
+                        {selectedQuantity} x{' '}
+                        {selectedReward.pointsCost.toLocaleString('vi-VN')} điểm
                       </p>
                     </div>
                     <div className="flex items-center gap-2 rounded-full bg-white p-1 shadow-sm">
                       <button
-                        onClick={() => setSelectedQuantity((value) => Math.max(1, value - 1))}
+                        onClick={() =>
+                          setSelectedQuantity((value) => Math.max(1, value - 1))
+                        }
                         disabled={selectedQuantity <= 1}
                         className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-gray-700 disabled:opacity-40"
-                        aria-label="Giam so luong doi"
                       >
                         -
                       </button>
-                      <span className="min-w-10 text-center text-base font-bold text-gray-900">{selectedQuantity}</span>
+                      <span className="min-w-10 text-center text-base font-bold text-gray-900">
+                        {selectedQuantity}
+                      </span>
                       <button
-                        onClick={() => setSelectedQuantity((value) => Math.min(maxRedeemable || 1, value + 1))}
-                        disabled={maxRedeemable === 0 || selectedQuantity >= maxRedeemable}
+                        onClick={() =>
+                          setSelectedQuantity((value) =>
+                            Math.min(selectedRewardMax || 1, value + 1)
+                          )
+                        }
+                        disabled={
+                          selectedRewardMax === 0 ||
+                          selectedQuantity >= selectedRewardMax
+                        }
                         className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-gray-700 disabled:opacity-40"
-                        aria-label="Tang so luong doi"
                       >
                         +
                       </button>
@@ -608,13 +918,18 @@ export default function RewardsPage() {
 
                   <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3">
                     <div>
-                      <p className="text-sm text-gray-500">Tong diem can dung</p>
-                      <p className="text-xl font-black text-gray-900">{totalPreviewCost.toLocaleString('vi-VN')}</p>
+                      <p className="text-sm text-gray-500">Tổng điểm cần dùng</p>
+                      <p className="text-xl font-black text-gray-900">
+                        {totalPreviewCost.toLocaleString('vi-VN')}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-gray-500">Diem con lai</p>
+                      <p className="text-sm text-gray-500">Điểm còn lại</p>
                       <p className="text-lg font-bold text-green-700">
-                        {Math.max(userPoints - totalPreviewCost, 0).toLocaleString('vi-VN')}
+                        {Math.max(
+                          snapshot.totalPoints - totalPreviewCost,
+                          0
+                        ).toLocaleString('vi-VN')}
                       </p>
                     </div>
                   </div>
@@ -627,10 +942,10 @@ export default function RewardsPage() {
 
                   <button
                     onClick={handleRedeem}
-                    disabled={isRedeeming || maxRedeemable === 0}
-                    className="w-full rounded-full bg-green-600 px-5 py-3 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={isRedeeming || selectedRewardMax === 0}
+                    className="w-full rounded-full bg-green-600 px-5 py-3 text-base font-semibold text-white disabled:opacity-50"
                   >
-                    {isRedeeming ? 'Dang xu ly doi qua...' : 'Xac nhan doi qua'}
+                    {isRedeeming ? 'Đang xử lý đổi quà...' : 'Xác nhận đổi quà'}
                   </button>
                 </div>
               ) : (
@@ -641,10 +956,13 @@ export default function RewardsPage() {
                     </div>
                   )}
                   <button
-                    onClick={handleLogin}
+                    onClick={async () => {
+                      const result = await loginWithGoogle();
+                      if (result?.error) setRedeemError(result.error);
+                    }}
                     className="w-full rounded-full bg-green-600 px-5 py-3 text-base font-semibold text-white"
                   >
-                    Dang nhap de doi qua
+                    Đăng nhập để đổi quà
                   </button>
                 </div>
               )}

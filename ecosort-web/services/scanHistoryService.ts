@@ -4,6 +4,7 @@ import { auth, db, storage } from './firebaseConfig';
 import { doc, setDoc, writeBatch, increment, collection, getDocs, orderBy, query } from 'firebase/firestore';
 import { ref, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
 import { getPublicProfileRef } from './publicProfileService';
+import { POINTS, registerScanReward } from './pointsService';
 
 const STORAGE_KEY = 'ecosort_scan_history';
 const MAX_ITEMS = 200;
@@ -230,7 +231,7 @@ export async function migrateLocalScansToFirestore(uid: string): Promise<void> {
   batch.set(
     doc(db, 'users', uid),
     {
-      totalPoints: increment(itemsToMigrate.length * 10),
+      totalPoints: increment(itemsToMigrate.length * POINTS.SCAN_SUCCESS),
       totalScans: increment(itemsToMigrate.length),
       totalCO2Saved: increment(totalCO2Saved),
     },
@@ -240,7 +241,7 @@ export async function migrateLocalScansToFirestore(uid: string): Promise<void> {
     getPublicProfileRef(uid),
     {
       uid,
-      totalPoints: increment(itemsToMigrate.length * 10),
+      totalPoints: increment(itemsToMigrate.length * POINTS.SCAN_SUCCESS),
       totalScans: increment(itemsToMigrate.length),
     },
     { merge: true }
@@ -308,18 +309,7 @@ export async function addScanItem(
         const docRef = doc(db, `users/${user.uid}/scanHistory/${id}`);
         await setDoc(docRef, newItem);
         
-        // Increment user stats
-        const userRef = doc(db, 'users', user.uid);
-        await setDoc(userRef, {
-          totalPoints: increment(10), // 10 points per scan
-          totalScans: increment(1),
-          totalCO2Saved: increment(impact.co2SavedKg)
-        }, { merge: true });
-        await setDoc(getPublicProfileRef(user.uid), {
-          uid: user.uid,
-          totalPoints: increment(10),
-          totalScans: increment(1),
-        }, { merge: true });
+        await registerScanReward(user.uid, impact.co2SavedKg);
         
       } catch (fbError) {
         console.error('Failed to sync scan item to Firebase:', fbError);

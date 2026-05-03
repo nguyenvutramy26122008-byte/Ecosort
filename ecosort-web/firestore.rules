@@ -34,12 +34,22 @@ service cloud.firestore {
       && (request.resource.data.photoURL is string || request.resource.data.photoURL == null)
       && request.resource.data.totalPoints is number
       && request.resource.data.totalScans is number
+      && (!('currentStreak' in request.resource.data) || request.resource.data.currentStreak is number)
+      && (!('weeklyPoints' in request.resource.data) || request.resource.data.weeklyPoints is number)
+      && (!('weeklyPointsKey' in request.resource.data) || request.resource.data.weeklyPointsKey is string)
+      && (!('monthlyPoints' in request.resource.data) || request.resource.data.monthlyPoints is number)
+      && (!('monthlyPointsKey' in request.resource.data) || request.resource.data.monthlyPointsKey is string)
       && request.resource.data.keys().hasOnly([
         'uid',
         'displayName',
         'photoURL',
         'totalPoints',
-        'totalScans'
+        'totalScans',
+        'currentStreak',
+        'weeklyPoints',
+        'weeklyPointsKey',
+        'monthlyPoints',
+        'monthlyPointsKey'
       ]);
       allow delete: if isAdmin();
     }
@@ -53,9 +63,12 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if (isOwner(userId) || isAdmin())
                     && request.resource.data.amount is number
-                    && request.resource.data.reason is string
-                    && request.resource.data.reason.size() <= 200
+                    && (
+                      (request.resource.data.reason is string && request.resource.data.reason.size() <= 200)
+                      || (request.resource.data.description is string && request.resource.data.description.size() <= 200)
+                    )
                     && request.resource.data.type is string
+                    && (!('status' in request.resource.data) || request.resource.data.status in ['confirmed', 'pending'])
                     && request.resource.data.createdAt is timestamp;
       allow update, delete: if isAdmin();
     }

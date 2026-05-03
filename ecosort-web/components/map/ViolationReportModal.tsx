@@ -169,7 +169,13 @@ export default function ViolationReportModal({ isOpen, onClose, lat, lng, onCrea
         lng: gpsLng,
       });
 
-      await addPoints(user.uid, POINTS.VIOLATION_REPORT, 'Báo cáo vi phạm');
+      await addPoints(
+        user.uid,
+        POINTS.VIOLATION_REPORT,
+        'Bao cao vi pham',
+        'violation',
+        'confirmed'
+      );
       showPointsToast(POINTS.VIOLATION_REPORT, 'Báo cáo vi phạm');
 
       setStep('done');

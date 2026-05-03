@@ -9,6 +9,11 @@ interface PublicProfileBasics {
 interface PublicProfileTotals {
   pointsDelta?: number;
   scansDelta?: number;
+  currentStreak?: number;
+  weeklyPoints?: number;
+  weeklyPointsKey?: string;
+  monthlyPoints?: number;
+  monthlyPointsKey?: string;
 }
 
 export function getPublicProfileRef(uid: string) {
@@ -25,8 +30,10 @@ export async function syncPublicProfileBasics(
     getPublicProfileRef(uid),
     {
       uid,
-      displayName: profile.displayName || 'Ẩn danh',
+      displayName: profile.displayName || 'An danh',
       photoURL: profile.photoURL || '',
+      totalPoints: 0,
+      totalScans: 0,
     },
     { merge: true }
   );
@@ -45,6 +52,21 @@ export async function syncPublicProfileTotals(
   }
   if (totals.scansDelta) {
     update.totalScans = increment(totals.scansDelta);
+  }
+  if (typeof totals.currentStreak === 'number') {
+    update.currentStreak = totals.currentStreak;
+  }
+  if (typeof totals.weeklyPoints === 'number') {
+    update.weeklyPoints = totals.weeklyPoints;
+  }
+  if (typeof totals.weeklyPointsKey === 'string') {
+    update.weeklyPointsKey = totals.weeklyPointsKey;
+  }
+  if (typeof totals.monthlyPoints === 'number') {
+    update.monthlyPoints = totals.monthlyPoints;
+  }
+  if (typeof totals.monthlyPointsKey === 'string') {
+    update.monthlyPointsKey = totals.monthlyPointsKey;
   }
 
   if (Object.keys(update).length === 1) return;

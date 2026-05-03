@@ -12,6 +12,7 @@ import {
   Award,
   X,
   MapPin,
+  Ban,
 } from 'lucide-react';
 import {
   getAllViolations,
@@ -23,13 +24,15 @@ import {
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 
-type StatusFilter = '' | 'new' | 'processing' | 'resolved';
+type StatusFilter = '' | 'pending' | 'processing' | 'approved' | 'rejected';
+type ActionType = 'approve' | 'process' | 'reject' | 'delete';
 
 const STATUS_CONFIG = {
-  new: { label: 'Mới', color: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
-  processing: { label: 'Đang xử lý', color: 'bg-amber-100 text-amber-700', icon: Clock },
-  resolved: { label: 'Đã xử lý', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
-};
+  pending: { label: 'Cho duyet', color: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
+  processing: { label: 'Dang xu ly', color: 'bg-amber-100 text-amber-700', icon: Clock },
+  approved: { label: 'Da duyet', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
+  rejected: { label: 'Tu choi', color: 'bg-rose-100 text-rose-700', icon: Ban },
+} as const;
 
 export default function AdminViolationsPage() {
   const [violations, setViolations] = useState<ViolationData[]>([]);
@@ -40,17 +43,14 @@ export default function AdminViolationsPage() {
   const [hasMore, setHasMore] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
 
-  // Dialog states
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
-    type: 'resolve' | 'process' | 'delete';
+    type: ActionType;
     violation: ViolationData;
   } | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
-  // Detail modal
   const [detailViolation, setDetailViolation] = useState<ViolationData | null>(null);
-  // Lightbox for photo preview
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const fetchViolations = useCallback(
@@ -77,7 +77,7 @@ export default function AdminViolationsPage() {
         setHasMore(result.hasMore);
       } catch (err) {
         console.error('Failed to fetch violations:', err);
-        setError('Không thể tải danh sách vi phạm.');
+        setError('Khong the tai danh sach vi pham.');
       } finally {
         setLoading(false);
         setLoadingMore(false);
@@ -88,12 +88,22 @@ export default function AdminViolationsPage() {
 
   useEffect(() => {
     fetchViolations(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
+  }, [fetchViolations]);
 
-  const handleAction = (type: 'resolve' | 'process' | 'delete', violation: ViolationData) => {
+  const handleAction = (type: ActionType, violation: ViolationData) => {
     setConfirmAction({ type, violation });
     setConfirmOpen(true);
+  };
+
+  const updateLocalViolationStatus = (violationId: string, status: ViolationData['status']) => {
+    setViolations((prev) =>
+      prev.map((violation) =>
+        violation.id === violationId ? { ...violation, status } : violation
+      )
+    );
+    setDetailViolation((prev) =>
+      prev && prev.id === violationId ? { ...prev, status } : prev
+    );
   };
 
   const executeAction = async () => {
@@ -103,30 +113,29 @@ export default function AdminViolationsPage() {
     try {
       const { type, violation } = confirmAction;
 
-      if (type === 'resolve') {
-        await updateViolationStatus(violation.id, 'resolved');
-        // Award 30 points to reporter
+      if (type === 'approve') {
+        await updateViolationStatus(violation.id, 'approved');
         if (violation.userId) {
-          await awardPointsForViolation(violation.userId, 30);
+          await awardPointsForViolation(violation.userId);
         }
-        setViolations((prev) =>
-          prev.map((v) => (v.id === violation.id ? { ...v, status: 'resolved' as const } : v))
-        );
+        updateLocalViolationStatus(violation.id, 'approved');
       } else if (type === 'process') {
         await updateViolationStatus(violation.id, 'processing');
-        setViolations((prev) =>
-          prev.map((v) => (v.id === violation.id ? { ...v, status: 'processing' as const } : v))
-        );
+        updateLocalViolationStatus(violation.id, 'processing');
+      } else if (type === 'reject') {
+        await updateViolationStatus(violation.id, 'rejected');
+        updateLocalViolationStatus(violation.id, 'rejected');
       } else if (type === 'delete') {
         await deleteViolation(violation.id);
-        setViolations((prev) => prev.filter((v) => v.id !== violation.id));
+        setViolations((prev) => prev.filter((item) => item.id !== violation.id));
+        setDetailViolation((prev) => (prev?.id === violation.id ? null : prev));
       }
 
       setConfirmOpen(false);
       setConfirmAction(null);
     } catch (err) {
       console.error('Failed to execute action:', err);
-      alert('Thao tác thất bại. Vui lòng thử lại.');
+      alert('Thao tac that bai. Vui long thu lai.');
     } finally {
       setConfirmLoading(false);
     }
@@ -142,64 +151,76 @@ export default function AdminViolationsPage() {
     });
 
   const getConfirmProps = () => {
-    if (!confirmAction) return { title: '', message: '', variant: 'info' as const };
+    if (!confirmAction) {
+      return { title: '', message: '', variant: 'info' as const };
+    }
+
     const { type, violation } = confirmAction;
 
-    if (type === 'resolve') {
+    if (type === 'approve') {
       return {
-        title: 'Duyệt vi phạm',
-        message: `Xác nhận duyệt vi phạm "${violation.type}" do ${violation.userName} báo cáo? Người báo cáo sẽ được cộng 30 điểm thưởng.`,
+        title: 'Duyet bao cao',
+        message: `Xac nhan duyet vi pham "${violation.type}" do ${violation.userName} bao cao? User se duoc cong them 10 diem bonus.`,
         variant: 'info' as const,
       };
     }
+
     if (type === 'process') {
       return {
-        title: 'Đánh dấu đang xử lý',
-        message: `Chuyển vi phạm "${violation.type}" sang trạng thái đang xử lý?`,
+        title: 'Danh dau dang xu ly',
+        message: `Chuyen bao cao "${violation.type}" sang trang thai dang xu ly?`,
         variant: 'warning' as const,
       };
     }
+
+    if (type === 'reject') {
+      return {
+        title: 'Tu choi bao cao',
+        message: `Danh dau bao cao "${violation.type}" la khong hop le? User van giu 50 diem da nhan khi gui bao cao.`,
+        variant: 'danger' as const,
+      };
+    }
+
     return {
-      title: 'Xóa vi phạm',
-      message: `Bạn chắc chắn muốn xóa báo cáo vi phạm này? Thao tác không thể hoàn tác.`,
+      title: 'Xoa bao cao',
+      message: 'Ban chac chan muon xoa bao cao nay? Thao tac nay khong the hoan tac.',
       variant: 'danger' as const,
     };
   };
 
-  const statusTabs: { value: StatusFilter; label: string; count?: number }[] = [
-    { value: '', label: 'Tất cả' },
-    { value: 'new', label: 'Mới' },
-    { value: 'processing', label: 'Đang xử lý' },
-    { value: 'resolved', label: 'Đã xử lý' },
+  const statusTabs: { value: StatusFilter; label: string }[] = [
+    { value: '', label: 'Tat ca' },
+    { value: 'pending', label: 'Cho duyet' },
+    { value: 'processing', label: 'Dang xu ly' },
+    { value: 'approved', label: 'Da duyet' },
+    { value: 'rejected', label: 'Tu choi' },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Quản lý vi phạm</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {violations.length} báo cáo{hasMore ? '+' : ''}
+          <h1 className="text-2xl font-bold text-gray-900">Quan ly vi pham</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {violations.length} bao cao{hasMore ? '+' : ''}
           </p>
         </div>
         <button
           onClick={() => fetchViolations(true)}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Làm mới
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          Lam moi
         </button>
       </div>
 
-      {/* Status Tabs */}
-      <div className="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-2 rounded-xl bg-gray-100 p-1">
         {statusTabs.map((tab) => (
           <button
             key={tab.value}
             onClick={() => setStatusFilter(tab.value)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
               statusFilter === tab.value
                 ? 'bg-white text-gray-900 shadow-sm'
                 : 'text-gray-500 hover:text-gray-700'
@@ -210,160 +231,178 @@ export default function AdminViolationsPage() {
         ))}
       </div>
 
-      {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-600 text-sm">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
           {error}
-          <button onClick={() => fetchViolations(true)} className="ml-2 font-medium underline">
-            Thử lại
+          <button
+            onClick={() => fetchViolations(true)}
+            className="ml-2 font-medium underline"
+          >
+            Thu lai
           </button>
         </div>
       )}
 
-      {/* Table */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4 p-4 border-b border-gray-50 animate-pulse">
-              <div className="w-16 h-16 bg-gray-200 rounded-xl" />
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+          {[...Array(4)].map((_, index) => (
+            <div
+              key={index}
+              className="flex animate-pulse items-center gap-4 border-b border-gray-50 p-4"
+            >
+              <div className="h-16 w-16 rounded-xl bg-gray-200" />
               <div className="flex-1 space-y-2">
-                <div className="h-4 bg-gray-200 rounded w-40" />
-                <div className="h-3 bg-gray-100 rounded w-60" />
+                <div className="h-4 w-40 rounded bg-gray-200" />
+                <div className="h-3 w-60 rounded bg-gray-100" />
               </div>
             </div>
           ))}
         </div>
       ) : violations.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
-          <AlertTriangle className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-600 mb-1">Chưa có báo cáo vi phạm</h3>
-          <p className="text-sm text-gray-400">Không tìm thấy kết quả phù hợp</p>
+        <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center">
+          <AlertTriangle className="mx-auto mb-4 h-16 w-16 text-gray-300" />
+          <h3 className="mb-1 text-lg font-semibold text-gray-600">Chua co bao cao vi pham</h3>
+          <p className="text-sm text-gray-400">Khong tim thay ket qua phu hop.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Ảnh
+                <tr className="border-b border-gray-100 bg-gray-50">
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Anh
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Người báo cáo
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Nguoi bao cao
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Loại vi phạm
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Loai vi pham
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Vị trí
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Vi tri
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Thời gian
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Thoi gian
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Trạng thái
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Trang thai
                   </th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                    Hành động
+                  <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Hanh dong
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {violations.map((v) => {
-                  const statusCfg = STATUS_CONFIG[v.status];
+                {violations.map((violation) => {
+                  const statusCfg = STATUS_CONFIG[violation.status];
                   const StatusIcon = statusCfg.icon;
 
                   return (
                     <tr
-                      key={v.id}
-                      className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors cursor-pointer"
-                      onClick={() => setDetailViolation(v)}
+                      key={violation.id}
+                      className="cursor-pointer border-b border-gray-50 transition-colors hover:bg-gray-50/50"
+                      onClick={() => setDetailViolation(violation)}
                     >
                       <td className="px-6 py-4">
-                        {v.photoURLs.length > 0 ? (
+                        {violation.photoURLs.length > 0 ? (
                           <div className="relative">
                             <img
-                              src={v.photoURLs[0]}
-                              alt="Vi phạm"
+                              src={violation.photoURLs[0]}
+                              alt="Violation preview"
                               loading="lazy"
-                              className="w-16 h-16 rounded-xl object-cover"
+                              className="h-16 w-16 rounded-xl object-cover"
                             />
-                            {v.photoURLs.length > 1 && (
-                              <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full text-[10px] flex items-center justify-center font-bold">
-                                {v.photoURLs.length}
+                            {violation.photoURLs.length > 1 && (
+                              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                                {violation.photoURLs.length}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <div className="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center">
-                            <AlertTriangle className="w-6 h-6 text-gray-300" />
+                          <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-gray-100">
+                            <AlertTriangle className="h-6 w-6 text-gray-300" />
                           </div>
                         )}
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-gray-900">{v.userName}</p>
+                        <p className="text-sm font-medium text-gray-900">{violation.userName}</p>
                       </td>
                       <td className="px-6 py-4">
-                        <p className="text-sm text-gray-700">{v.type}</p>
-                        {v.description && (
-                          <p className="text-xs text-gray-400 mt-0.5 truncate max-w-[200px]">
-                            {v.description}
+                        <p className="text-sm text-gray-700">{violation.type}</p>
+                        {violation.description && (
+                          <p className="mt-0.5 max-w-[220px] truncate text-xs text-gray-400">
+                            {violation.description}
                           </p>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <a
-                          href={`https://www.google.com/maps?q=${v.lat},${v.lng}`}
+                          href={`https://www.google.com/maps?q=${violation.lat},${violation.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(event) => event.stopPropagation()}
                           className="flex items-center gap-1 text-sm text-blue-600 hover:underline"
                         >
-                          <MapPin className="w-3.5 h-3.5" />
-                          Xem bản đồ
-                          <ExternalLink className="w-3 h-3" />
+                          <MapPin className="h-3.5 w-3.5" />
+                          Xem ban do
+                          <ExternalLink className="h-3 w-3" />
                         </a>
-                        {v.address && (
-                          <p className="text-xs text-gray-400 mt-0.5 truncate max-w-[150px]">
-                            {v.address}
+                        {violation.address && (
+                          <p className="mt-0.5 max-w-[150px] truncate text-xs text-gray-400">
+                            {violation.address}
                           </p>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{formatDate(v.createdAt)}</td>
+                      <td className="px-6 py-4 text-sm text-gray-500">
+                        {formatDate(violation.createdAt)}
+                      </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${statusCfg.color}`}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${statusCfg.color}`}
                         >
-                          <StatusIcon className="w-3 h-3" />
+                          <StatusIcon className="h-3 w-3" />
                           {statusCfg.label}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                          {v.status === 'new' && (
+                        <div
+                          className="flex items-center gap-2"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {violation.status === 'pending' && (
                             <button
-                              onClick={() => handleAction('process', v)}
-                              className="p-2 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                              title="Đánh dấu đang xử lý"
+                              onClick={() => handleAction('process', violation)}
+                              className="rounded-lg p-2 text-amber-600 transition-colors hover:bg-amber-50"
+                              title="Danh dau dang xu ly"
                             >
-                              <Clock className="w-4 h-4" />
+                              <Clock className="h-4 w-4" />
                             </button>
                           )}
-                          {v.status !== 'resolved' && (
+                          {violation.status !== 'approved' && (
                             <button
-                              onClick={() => handleAction('resolve', v)}
-                              className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                              title="Duyệt (+30 điểm)"
+                              onClick={() => handleAction('approve', violation)}
+                              className="rounded-lg p-2 text-green-600 transition-colors hover:bg-green-50"
+                              title="Duyet (+10 bonus)"
                             >
-                              <Award className="w-4 h-4" />
+                              <Award className="h-4 w-4" />
+                            </button>
+                          )}
+                          {violation.status !== 'rejected' && (
+                            <button
+                              onClick={() => handleAction('reject', violation)}
+                              className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
+                              title="Tu choi"
+                            >
+                              <Ban className="h-4 w-4" />
                             </button>
                           )}
                           <button
-                            onClick={() => handleAction('delete', v)}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Xóa"
+                            onClick={() => handleAction('delete', violation)}
+                            className="rounded-lg p-2 text-red-500 transition-colors hover:bg-red-50"
+                            title="Xoa"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -374,21 +413,20 @@ export default function AdminViolationsPage() {
             </table>
           </div>
 
-          {/* Load More */}
           {hasMore && (
-            <div className="p-4 text-center border-t border-gray-100">
+            <div className="border-t border-gray-100 p-4 text-center">
               <button
                 onClick={() => fetchViolations(false)}
                 disabled={loadingMore}
-                className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50"
+                className="rounded-xl bg-gray-100 px-6 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 disabled:opacity-50"
               >
                 {loadingMore ? (
                   <span className="flex items-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Đang tải...
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Dang tai...
                   </span>
                 ) : (
-                  'Tải thêm'
+                  'Tai them'
                 )}
               </button>
             </div>
@@ -396,36 +434,39 @@ export default function AdminViolationsPage() {
         </div>
       )}
 
-      {/* Detail Modal */}
       {detailViolation && (
         <div
-          className="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4"
           onClick={() => setDetailViolation(null)}
         >
           <div
-            className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between rounded-t-2xl">
-              <h3 className="text-lg font-bold text-gray-900">Chi tiết vi phạm</h3>
+            <div className="sticky top-0 flex items-center justify-between rounded-t-2xl border-b border-gray-100 bg-white px-6 py-4">
+              <h3 className="text-lg font-bold text-gray-900">Chi tiet vi pham</h3>
               <button
                 onClick={() => setDetailViolation(null)}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                className="rounded-full p-2 transition-colors hover:bg-gray-100"
               >
-                <X className="w-5 h-5 text-gray-500" />
+                <X className="h-5 w-5 text-gray-500" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="space-y-4 p-6">
               {detailViolation.photoURLs.length > 0 && (
-                <div className={`grid gap-2 ${detailViolation.photoURLs.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                  {detailViolation.photoURLs.map((url, i) => (
+                <div
+                  className={`grid gap-2 ${
+                    detailViolation.photoURLs.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                  }`}
+                >
+                  {detailViolation.photoURLs.map((url, index) => (
                     <img
-                      key={i}
+                      key={index}
                       src={url}
-                      alt={`Ảnh vi phạm ${i + 1}`}
+                      alt={`Violation ${index + 1}`}
                       loading="lazy"
-                      className="w-full max-h-[400px] object-contain rounded-xl bg-gray-50 cursor-pointer hover:opacity-90 transition-opacity"
+                      className="max-h-[400px] w-full cursor-pointer rounded-xl bg-gray-50 object-contain transition-opacity hover:opacity-90"
                       onClick={() => setLightboxUrl(url)}
                     />
                   ))}
@@ -434,21 +475,21 @@ export default function AdminViolationsPage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Người báo cáo</p>
+                  <p className="mb-1 text-xs text-gray-500">Nguoi bao cao</p>
                   <p className="text-sm font-medium">{detailViolation.userName}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Loại vi phạm</p>
+                  <p className="mb-1 text-xs text-gray-500">Loai vi pham</p>
                   <p className="text-sm font-medium">{detailViolation.type}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Thời gian</p>
+                  <p className="mb-1 text-xs text-gray-500">Thoi gian</p>
                   <p className="text-sm">{formatDate(detailViolation.createdAt)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Trạng thái</p>
+                  <p className="mb-1 text-xs text-gray-500">Trang thai</p>
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
                       STATUS_CONFIG[detailViolation.status].color
                     }`}
                   >
@@ -459,14 +500,14 @@ export default function AdminViolationsPage() {
 
               {detailViolation.description && (
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Mô tả</p>
+                  <p className="mb-1 text-xs text-gray-500">Mo ta</p>
                   <p className="text-sm text-gray-700">{detailViolation.description}</p>
                 </div>
               )}
 
               {detailViolation.address && (
                 <div>
-                  <p className="text-xs text-gray-500 mb-1">Địa chỉ</p>
+                  <p className="mb-1 text-xs text-gray-500">Dia chi</p>
                   <p className="text-sm text-gray-700">{detailViolation.address}</p>
                 </div>
               )}
@@ -475,18 +516,17 @@ export default function AdminViolationsPage() {
                 href={`https://www.google.com/maps?q=${detailViolation.lat},${detailViolation.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-600 rounded-xl text-sm font-medium hover:bg-blue-100 transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2 text-sm font-medium text-blue-600 transition-colors hover:bg-blue-100"
               >
-                <MapPin className="w-4 h-4" />
-                Mở trên Google Maps
-                <ExternalLink className="w-3.5 h-3.5" />
+                <MapPin className="h-4 w-4" />
+                Mo tren Google Maps
+                <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
           </div>
         </div>
       )}
 
-      {/* Confirm Dialog */}
       <ConfirmDialog
         isOpen={confirmOpen}
         {...getConfirmProps()}
@@ -498,23 +538,22 @@ export default function AdminViolationsPage() {
         isLoading={confirmLoading}
       />
 
-      {/* Photo Lightbox */}
       {lightboxUrl && (
         <div
-          className="fixed inset-0 z-[99999] bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 p-4"
           onClick={() => setLightboxUrl(null)}
         >
           <button
             onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full text-white transition-colors"
+            className="absolute right-4 top-4 rounded-full bg-white/20 p-2 text-white transition-colors hover:bg-white/30"
           >
-            <X className="w-6 h-6" />
+            <X className="h-6 w-6" />
           </button>
           <img
             src={lightboxUrl}
-            alt="Xem ảnh"
-            className="max-w-full max-h-[90vh] object-contain rounded-lg"
-            onClick={(e) => e.stopPropagation()}
+            alt="Violation lightbox"
+            className="max-h-[90vh] max-w-full rounded-lg object-contain"
+            onClick={(event) => event.stopPropagation()}
           />
         </div>
       )}

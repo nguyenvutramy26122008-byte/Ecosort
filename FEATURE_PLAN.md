@@ -2,10 +2,21 @@
 
 **Cập nhật**: 2026-05-03
 **Tác giả**: Lương Hải Anh × Claude
-**Trạng thái**: Chờ review & confirm từng phase trước khi implement
+**Trạng thái**: Đã implement xong Phase 1-5 trong codebase hiện tại. Riêng Phase 3.3 vẫn để V3 như kế hoạch gốc.
 
 > Mỗi phase là 1 đơn vị công việc độc lập, có thể release riêng.
 > Confirm phase nào → implement phase đó. Không làm trước.
+
+## Trạng thái thực hiện
+
+| Phase | Trạng thái |
+|---|---|
+| **Phase 1** | ✅ DONE |
+| **Phase 2** | ✅ DONE |
+| **Phase 3** | ✅ DONE |
+| **Phase 4** | ✅ DONE |
+| **Phase 5** | ✅ DONE |
+| **Phase 3.3** | ⏳ V3 / Chưa implement theo plan |
 
 ---
 
@@ -20,7 +31,7 @@
 
 ---
 
-## Phase 1 — Tái cấu trúc Navigation & Tab
+## Phase 1 — Tái cấu trúc Navigation & Tab ✅ DONE
 
 > **Mục tiêu**: Bỏ tab "Loại rác", thêm tab "Mẹo xanh", giữ nguyên số lượng tab.
 > **Effort**: ~3 ngày · **Rủi ro**: Thấp
@@ -74,7 +85,7 @@ Nội dung:
 
 ---
 
-## Phase 2 — Tab "Thưởng" thành Hub trung tâm
+## Phase 2 — Tab "Thưởng" thành Hub trung tâm ✅ DONE
 
 > **Mục tiêu**: Gom điểm + lịch sử + streaks + leaderboard vào 1 tab duy nhất.
 > **Effort**: ~5 ngày · **Rủi ro**: Trung (cần migrate UI, không mất data)
@@ -196,7 +207,7 @@ Nội dung:
 
 ---
 
-## Phase 3 — Tab "Hồ sơ" gọn lại + QR cá nhân
+## Phase 3 — Tab "Hồ sơ" gọn lại + QR cá nhân ✅ DONE
 
 > **Mục tiêu**: Profile chỉ còn thông tin cá nhân + QR + Settings.
 > **Effort**: ~3 ngày · **Rủi ro**: Thấp
@@ -253,7 +264,7 @@ Profile → [Mã QR của tôi] → Modal/Sheet mở ra:
 
 ---
 
-### 3.3 — Giao diện tình nguyện viên quét QR ⏳ TƯƠNG LAI
+### 3.3 — Giao diện tình nguyện viên quét QR ⏳ TƯƠNG LAI / CHƯA LÀM
 
 > **Chưa implement trong V2** — chỉ xây QR ID cho user (Phase 3.2). Admin scanner để sau.
 
@@ -272,7 +283,7 @@ Profile → [Mã QR của tôi] → Modal/Sheet mở ra:
 
 ---
 
-## Phase 4 — Tab "Mẹo xanh" mới
+## Phase 4 — Tab "Mẹo xanh" mới ✅ DONE
 
 > **Mục tiêu**: Tab hoàn toàn mới thay thế "Loại rác", cung cấp tips thực tế hàng ngày.
 > **Effort**: ~4 ngày · **Rủi ro**: Thấp
@@ -405,7 +416,7 @@ Việc cần làm tuần này:
 
 ---
 
-## Phase 5 — Đồng bộ Logic Điểm
+## Phase 5 — Đồng bộ Logic Điểm ✅ DONE
 
 > **Mục tiêu**: Một nguồn sự thật duy nhất cho điểm, rõ ràng với user.
 > **Effort**: ~3 ngày · **Rủi ro**: Trung (cần test kỹ để không double-credit)
@@ -508,4 +519,4 @@ Phase 5 (3 ngày)  — Đồng bộ điểm: +5/scan · cap 50/ngày · pending 
 
 ---
 
-*Confirm phase nào → bắt đầu implement phase đó.*
+*Cập nhật hiện tại: toàn bộ Phase 1-5 đã được implement xong trong codebase; chỉ Phase 3.3 tiếp tục để V3 như kế hoạch.*

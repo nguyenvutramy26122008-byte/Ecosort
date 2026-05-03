@@ -12,19 +12,14 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  addDoc,
-  increment,
-  serverTimestamp,
   Timestamp,
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
 import { WasteCategory } from '../constants/wasteCategories';
-import { syncPublicProfileTotals } from './publicProfileService';
+import { addPoints, POINTS } from './pointsService';
 
 const PAGE_SIZE = 50;
-
-// ─── Types ──────────────────────────────────────────────────
 
 export interface UserData {
   uid: string;
@@ -51,7 +46,7 @@ export interface ViolationData {
   lat: number;
   lng: number;
   address: string;
-  status: 'new' | 'processing' | 'resolved';
+  status: 'pending' | 'processing' | 'approved' | 'rejected';
   upvotes: number;
   createdAt: number;
 }
@@ -67,7 +62,6 @@ export interface ScanData {
   timestamp: number;
   imageDataUrl: string;
   isBulky?: boolean;
-  // Parent user info (from path)
   userId?: string;
 }
 
@@ -100,15 +94,18 @@ export interface MonthlyStat {
   count: number;
 }
 
-// ─── Helper ──────────────────────────────────────────────────
-
-function toTimestamp(val: unknown): number {
-  if (val instanceof Timestamp) return val.toMillis();
-  if (typeof val === 'number') return val;
+function toTimestamp(value: unknown): number {
+  if (value instanceof Timestamp) return value.toMillis();
+  if (typeof value === 'number') return value;
   return Date.now();
 }
 
-// ─── Users ──────────────────────────────────────────────────
+function normalizeViolationStatus(value: unknown): ViolationData['status'] {
+  if (value === 'approved' || value === 'resolved') return 'approved';
+  if (value === 'rejected') return 'rejected';
+  if (value === 'processing') return 'processing';
+  return 'pending';
+}
 
 export async function getAllUsers(
   lastVisible?: QueryDocumentSnapshot<DocumentData> | null,
@@ -129,33 +126,32 @@ export async function getAllUsers(
     constraints.push(startAfter(lastVisible));
   }
 
-  const q = query(usersRef, ...constraints);
-  const snapshot = await getDocs(q);
+  const usersQuery = query(usersRef, ...constraints);
+  const snapshot = await getDocs(usersQuery);
 
   let data: UserData[] = snapshot.docs.map((docSnap) => {
-    const d = docSnap.data();
+    const row = docSnap.data();
     return {
       uid: docSnap.id,
-      displayName: d.displayName || 'Ẩn danh',
-      email: d.email || '',
-      photoURL: d.photoURL || '',
-      location: d.location || '',
-      totalPoints: d.totalPoints || 0,
-      totalScans: d.totalScans || 0,
-      totalCO2Saved: d.totalCO2Saved || 0,
-      role: d.role || 'user',
-      createdAt: toTimestamp(d.createdAt),
-      lastActive: toTimestamp(d.lastActive),
+      displayName: row.displayName || 'An danh',
+      email: row.email || '',
+      photoURL: row.photoURL || '',
+      location: row.location || '',
+      totalPoints: row.totalPoints || 0,
+      totalScans: row.totalScans || 0,
+      totalCO2Saved: row.totalCO2Saved || 0,
+      role: row.role || 'user',
+      createdAt: toTimestamp(row.createdAt),
+      lastActive: toTimestamp(row.lastActive),
     };
   });
 
-  // Client-side email search (Firestore doesn't support LIKE queries)
   if (searchEmail) {
     const lower = searchEmail.toLowerCase();
     data = data.filter(
-      (u) =>
-        u.email.toLowerCase().includes(lower) ||
-        u.displayName.toLowerCase().includes(lower)
+      (user) =>
+        user.email.toLowerCase().includes(lower) ||
+        user.displayName.toLowerCase().includes(lower)
     );
   }
 
@@ -172,21 +168,24 @@ export async function updateUserRole(
   userId: string,
   role: 'user' | 'admin'
 ): Promise<void> {
-  const userRef = doc(db, 'users', userId);
-  await updateDoc(userRef, { role });
+  await updateDoc(doc(db, 'users', userId), { role });
 }
 
-// ─── Violations ──────────────────────────────────────────────
-
 export async function getAllViolations(
-  status?: 'new' | 'processing' | 'resolved',
+  status?: 'pending' | 'processing' | 'approved' | 'rejected',
   lastVisible?: QueryDocumentSnapshot<DocumentData> | null
 ): Promise<PaginatedResult<ViolationData>> {
   const violationsRef = collection(db, 'violations');
   const constraints: Parameters<typeof query>[1][] = [];
 
   if (status) {
-    constraints.push(where('status', '==', status));
+    if (status === 'approved') {
+      constraints.push(where('status', 'in', ['approved', 'resolved']));
+    } else if (status === 'pending') {
+      constraints.push(where('status', 'in', ['pending', 'new']));
+    } else {
+      constraints.push(where('status', '==', status));
+    }
   }
 
   constraints.push(orderBy('createdAt', 'desc'));
@@ -196,25 +195,25 @@ export async function getAllViolations(
     constraints.push(startAfter(lastVisible));
   }
 
-  const q = query(violationsRef, ...constraints);
-  const snapshot = await getDocs(q);
+  const violationsQuery = query(violationsRef, ...constraints);
+  const snapshot = await getDocs(violationsQuery);
 
   const data: ViolationData[] = snapshot.docs.map((docSnap) => {
-    const d = docSnap.data();
+    const row = docSnap.data();
     return {
       id: docSnap.id,
-      userId: d.userId || '',
-      userName: d.userName || 'Ẩn danh',
-      userPhoto: d.userPhoto || '',
-      type: d.type || '',
-      description: d.description || '',
-      photoURLs: d.photoURLs || (d.imageBase64 ? [d.imageBase64] : []),
-      lat: d.lat || 0,
-      lng: d.lng || 0,
-      address: d.address || '',
-      status: d.status || 'new',
-      upvotes: d.upvotes || 0,
-      createdAt: toTimestamp(d.createdAt),
+      userId: row.userId || '',
+      userName: row.userName || 'An danh',
+      userPhoto: row.userPhoto || '',
+      type: row.type || '',
+      description: row.description || '',
+      photoURLs: row.photoURLs || (row.imageBase64 ? [row.imageBase64] : []),
+      lat: row.lat || 0,
+      lng: row.lng || 0,
+      address: row.address || '',
+      status: normalizeViolationStatus(row.status),
+      upvotes: row.upvotes || 0,
+      createdAt: toTimestamp(row.createdAt),
     };
   });
 
@@ -229,35 +228,24 @@ export async function getAllViolations(
 
 export async function updateViolationStatus(
   violationId: string,
-  status: 'new' | 'processing' | 'resolved'
+  status: 'pending' | 'processing' | 'approved' | 'rejected'
 ): Promise<void> {
-  const violationRef = doc(db, 'violations', violationId);
-  await updateDoc(violationRef, { status });
+  await updateDoc(doc(db, 'violations', violationId), { status });
 }
 
 export async function deleteViolation(violationId: string): Promise<void> {
   await deleteDoc(doc(db, 'violations', violationId));
 }
 
-export async function awardPointsForViolation(
-  userId: string,
-  points: number
-): Promise<void> {
-  const userRef = doc(db, 'users', userId);
-  await updateDoc(userRef, {
-    totalPoints: increment(points),
-  });
-  await syncPublicProfileTotals(userId, { pointsDelta: points });
-  // Record in pointsHistory for the profile Điểm tab
-  await addDoc(collection(db, 'users', userId, 'pointsHistory'), {
-    amount: points,
-    reason: 'Vi phạm được duyệt',
-    type: 'violation_resolved',
-    createdAt: serverTimestamp(),
-  });
+export async function awardPointsForViolation(userId: string): Promise<void> {
+  await addPoints(
+    userId,
+    POINTS.VIOLATION_APPROVED_BONUS,
+    'Vi pham duoc xac nhan',
+    'violation_bonus',
+    'confirmed'
+  );
 }
-
-// ─── Scans (collectionGroup) ──────────────────────────────────
 
 export async function getAllScans(
   lastVisible?: QueryDocumentSnapshot<DocumentData> | null,
@@ -277,26 +265,25 @@ export async function getAllScans(
     constraints.push(startAfter(lastVisible));
   }
 
-  const q = query(scansRef, ...constraints);
-  const snapshot = await getDocs(q);
+  const scansQuery = query(scansRef, ...constraints);
+  const snapshot = await getDocs(scansQuery);
 
   const data: ScanData[] = snapshot.docs.map((docSnap) => {
-    const d = docSnap.data();
-    // Extract userId from document path: users/{userId}/scanHistory/{scanId}
+    const row = docSnap.data();
     const pathParts = docSnap.ref.path.split('/');
     const userId = pathParts.length >= 2 ? pathParts[1] : '';
 
     return {
       id: docSnap.id,
-      wasteType: d.wasteType || '',
-      category: d.category || 'general',
-      confidence: d.confidence || 0,
-      binColor: d.binColor || '',
-      estimatedWeightKg: d.estimatedWeightKg || 0,
-      co2SavedKg: d.co2SavedKg || 0,
-      timestamp: d.timestamp || 0,
-      imageDataUrl: d.imageDataUrl || '',
-      isBulky: d.isBulky || false,
+      wasteType: row.wasteType || '',
+      category: row.category || 'general',
+      confidence: row.confidence || 0,
+      binColor: row.binColor || '',
+      estimatedWeightKg: row.estimatedWeightKg || 0,
+      co2SavedKg: row.co2SavedKg || 0,
+      timestamp: row.timestamp || 0,
+      imageDataUrl: row.imageDataUrl || '',
+      isBulky: row.isBulky || false,
       userId,
     };
   });
@@ -310,28 +297,23 @@ export async function getAllScans(
   };
 }
 
-// ─── Global Stats ──────────────────────────────────────────────
-
 export async function getGlobalStats(): Promise<GlobalStats> {
-  // Count users
   const usersSnap = await getCountFromServer(collection(db, 'users'));
   const totalUsers = usersSnap.data().count;
 
-  // Count violations
   const violationsSnap = await getCountFromServer(collection(db, 'violations'));
   const totalViolations = violationsSnap.data().count;
 
-  // Aggregate user stats (sum totalPoints, totalCO2Saved, totalScans)
   const usersQuery = await getDocs(collection(db, 'users'));
   let totalCO2Saved = 0;
   let totalPoints = 0;
   let totalScans = 0;
 
   usersQuery.forEach((docSnap) => {
-    const d = docSnap.data();
-    totalCO2Saved += d.totalCO2Saved || 0;
-    totalPoints += d.totalPoints || 0;
-    totalScans += d.totalScans || 0;
+    const row = docSnap.data();
+    totalCO2Saved += row.totalCO2Saved || 0;
+    totalPoints += row.totalPoints || 0;
+    totalScans += row.totalScans || 0;
   });
 
   return {
@@ -343,18 +325,15 @@ export async function getGlobalStats(): Promise<GlobalStats> {
   };
 }
 
-// ─── Chart Data ──────────────────────────────────────────────
-
 export async function getCategoryDistribution(): Promise<CategoryStat[]> {
-  // Fetch recent scans and group by category
   const scansRef = collectionGroup(db, 'scanHistory');
-  const q = query(scansRef, orderBy('timestamp', 'desc'), limit(500));
-  const snapshot = await getDocs(q);
+  const scansQuery = query(scansRef, orderBy('timestamp', 'desc'), limit(500));
+  const snapshot = await getDocs(scansQuery);
 
   const counts: Record<string, number> = {};
   snapshot.forEach((docSnap) => {
-    const cat = docSnap.data().category || 'general';
-    counts[cat] = (counts[cat] || 0) + 1;
+    const category = docSnap.data().category || 'general';
+    counts[category] = (counts[category] || 0) + 1;
   });
 
   return Object.entries(counts).map(([category, count]) => ({
@@ -363,62 +342,59 @@ export async function getCategoryDistribution(): Promise<CategoryStat[]> {
   }));
 }
 
-export async function getDailyScanStats(days: number = 7): Promise<DailyStat[]> {
+export async function getDailyScanStats(days = 7): Promise<DailyStat[]> {
   const now = Date.now();
   const startTime = now - days * 24 * 60 * 60 * 1000;
 
   const scansRef = collectionGroup(db, 'scanHistory');
-  const q = query(
+  const scansQuery = query(
     scansRef,
     where('timestamp', '>=', startTime),
     orderBy('timestamp', 'desc')
   );
-  const snapshot = await getDocs(q);
+  const snapshot = await getDocs(scansQuery);
 
-  // Group by date
   const dailyCounts: Record<string, number> = {};
-  // Initialize all days
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now - i * 24 * 60 * 60 * 1000);
-    const key = `${d.getDate()}/${d.getMonth() + 1}`;
+
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const date = new Date(now - i * 24 * 60 * 60 * 1000);
+    const key = `${date.getDate()}/${date.getMonth() + 1}`;
     dailyCounts[key] = 0;
   }
 
   snapshot.forEach((docSnap) => {
-    const ts = docSnap.data().timestamp;
-    if (typeof ts === 'number') {
-      const d = new Date(ts);
-      const key = `${d.getDate()}/${d.getMonth() + 1}`;
-      if (key in dailyCounts) {
-        dailyCounts[key]++;
-      }
+    const timestamp = docSnap.data().timestamp;
+    if (typeof timestamp !== 'number') return;
+    const date = new Date(timestamp);
+    const key = `${date.getDate()}/${date.getMonth() + 1}`;
+    if (key in dailyCounts) {
+      dailyCounts[key] += 1;
     }
   });
 
   return Object.entries(dailyCounts).map(([date, count]) => ({ date, count }));
 }
 
-export async function getUserGrowthStats(months: number = 6): Promise<MonthlyStat[]> {
+export async function getUserGrowthStats(months = 6): Promise<MonthlyStat[]> {
   const usersRef = collection(db, 'users');
-  const q = query(usersRef, orderBy('createdAt', 'desc'));
-  const snapshot = await getDocs(q);
+  const usersQuery = query(usersRef, orderBy('createdAt', 'desc'));
+  const snapshot = await getDocs(usersQuery);
 
   const now = new Date();
   const monthlyCounts: Record<string, number> = {};
 
-  // Initialize months
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getMonth() + 1}/${d.getFullYear()}`;
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${date.getMonth() + 1}/${date.getFullYear()}`;
     monthlyCounts[key] = 0;
   }
 
   snapshot.forEach((docSnap) => {
-    const ts = toTimestamp(docSnap.data().createdAt);
-    const d = new Date(ts);
-    const key = `${d.getMonth() + 1}/${d.getFullYear()}`;
+    const createdAt = toTimestamp(docSnap.data().createdAt);
+    const date = new Date(createdAt);
+    const key = `${date.getMonth() + 1}/${date.getFullYear()}`;
     if (key in monthlyCounts) {
-      monthlyCounts[key]++;
+      monthlyCounts[key] += 1;
     }
   });
 
