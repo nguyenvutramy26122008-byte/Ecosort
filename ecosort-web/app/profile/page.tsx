@@ -32,7 +32,7 @@ function ProfileStat({
 }) {
   return (
     <div className={`rounded-xl p-4 ${tone}`}>
-      <p className="text-xs uppercase tracking-[0.14em] text-gray-500">{label}</p>
+      <p className="text-xs text-gray-500">{label}</p>
       <p className="mt-2 text-2xl font-bold text-gray-800">{value}</p>
     </div>
   );
@@ -48,6 +48,11 @@ export default function ProfilePage() {
   const [showQRModal, setShowQRModal] = useState(false);
   const [activeModal, setActiveModal] = useState<ProfileModal>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+
+  useEffect(() => {
+    document.body.style.overflow = activeModal ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [activeModal]);
 
   useEffect(() => {
     if (!user) return;
@@ -109,9 +114,9 @@ export default function ProfilePage() {
   return (
     <>
       <TopBar title="Hồ sơ" />
-      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+      <div className="flex-1 overflow-y-auto">
         <div className="w-full p-4 pb-24">
-          <div className="overflow-hidden rounded-xl bg-gradient-to-br from-[#14532D] via-[#166534] to-[#10B981] p-5 text-white shadow-sm">
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
             <div className="flex items-center gap-4">
               <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/30 bg-white/10">
                 {user?.photoURL ? (
@@ -127,13 +132,13 @@ export default function ProfilePage() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm uppercase tracking-[0.2em] text-green-100">
+                <p className="text-xs opacity-80">
                   Tài khoản EcoSort
                 </p>
                 <h2 className="mt-1 truncate text-2xl font-bold">
                   {user?.displayName || 'Người dùng ẩn danh'}
                 </h2>
-                <p className="truncate text-sm text-green-50/90">
+                <p className="text-sm opacity-80 truncate">
                   {user?.email || 'Đang sử dụng ở chế độ khách'}
                 </p>
                 <p className="mt-2 text-sm text-green-100/90">
@@ -149,7 +154,7 @@ export default function ProfilePage() {
                     const result = await loginWithGoogle();
                     if (result?.error) alert(result.error);
                   }}
-                  className="rounded-full bg-white px-4 py-3 text-sm font-semibold text-green-700"
+                  className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
                 >
                   Đăng nhập với Google
                 </button>
@@ -157,13 +162,13 @@ export default function ProfilePage() {
                 <>
                   <button
                     onClick={() => setShowQRModal(true)}
-                    className="rounded-full bg-white px-4 py-3 text-sm font-semibold text-green-700"
+                    className="mt-4 w-full py-2 bg-white text-green-600 rounded-lg font-bold shadow-sm active:scale-95 transition-transform"
                   >
                     Mã QR của tôi
                   </button>
                   <button
                     onClick={logout}
-                    className="rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white"
+                    className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium transition-colors active:scale-95"
                   >
                     Đăng xuất
                   </button>
@@ -176,17 +181,17 @@ export default function ProfilePage() {
             <ProfileStat
               label="Tổng scan"
               value={summary.totalScans.toLocaleString('vi-VN')}
-              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
+              tone="bg-white rounded-xl p-3 shadow-sm"
             />
             <ProfileStat
               label="Tổng điểm"
               value={summary.totalPoints.toLocaleString('vi-VN')}
-              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
+              tone="bg-white rounded-xl p-3 shadow-sm"
             />
             <ProfileStat
               label={<>CO<sub className="text-[0.6em] font-bold align-baseline relative top-[0.3em]">2</sub> tiết kiệm</>}
               value={`${summary.totalCO2Saved.toFixed(2)} kg`}
-              tone="bg-green-50 shadow-sm border border-green-100 text-green-900"
+              tone="bg-white rounded-xl p-3 shadow-sm"
             />
           </div>
 
@@ -204,7 +209,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="mt-5 space-y-3">
-              <div className="flex items-center justify-between rounded-2xl bg-[#F7FAF7] px-4 py-4">
+              <div className="flex items-center justify-between py-2">
                 <div className="pr-4">
                   <p className="text-sm font-semibold text-gray-900">Scan nhanh</p>
                   <p className="mt-1 text-xs text-gray-500">
@@ -227,7 +232,7 @@ export default function ProfilePage() {
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-[#F7FAF7] p-4">
+              <div className="bg-white rounded-xl p-4 border border-gray-100">
                 <p className="text-sm font-semibold text-gray-900">Thông báo</p>
                 <p className="mt-1 text-xs text-gray-500">
                   Phase hiện tại chưa bật module push notification. UI này được giữ
@@ -238,7 +243,7 @@ export default function ProfilePage() {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className="flex items-center justify-between rounded-2xl bg-[#111827] px-4 py-4 text-white"
+                  className="flex items-center gap-3 bg-gradient-to-r from-gray-900 to-gray-800 rounded-xl p-4 text-white hover:from-gray-800 hover:to-gray-700 transition-all active:scale-[0.98]"
                 >
                   <div>
                     <p className="text-sm font-semibold">Trang quản trị</p>
@@ -410,7 +415,7 @@ export default function ProfilePage() {
 
       {activeModal === 'intro' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -465,7 +470,7 @@ export default function ProfilePage() {
 
       {activeModal === 'faq' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div
@@ -538,7 +543,7 @@ export default function ProfilePage() {
 
       {activeModal === 'privacy' && (
         <div
-          className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
           onClick={() => setActiveModal(null)}
         >
           <div

@@ -58,22 +58,22 @@ export default function MeoXanhPage() {
   return (
     <>
       <TopBar title="Meo xanh" />
-      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+      <div className="flex-1 overflow-y-auto">
         <div className="w-full p-4 pb-24">
-          <div className="mb-6 overflow-hidden rounded-xl bg-[linear-gradient(135deg,#dcfce7_0%,#bbf7d0_38%,#166534_100%)] p-5 text-gray-900 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">EcoSort Green Lab</p>
-            <h2 className="mt-2 text-2xl font-bold text-[#14532D]">Sống xanh mỗi ngày, dễ bắt đầu từ việc nhỏ</h2>
-            <p className="mt-2 max-w-2xl text-sm text-green-900/80">
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
+            <p className="text-xs font-semibold opacity-80">EcoSort Green Lab</p>
+            <h2 className="text-xl font-bold mt-1">Sống xanh mỗi ngày, dễ bắt đầu từ việc nhỏ</h2>
+            <p className="text-sm opacity-80 mt-1">
               Tab nay thay cho Loai rac trong nav. Ban co tip theo ngay, lo trinh u phan va cac huong dan thuc te de bien phan loai rac thanh thoi quen.
             </p>
           </div>
 
-          <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-white p-1 shadow-sm" role="tablist" aria-label="Meo xanh tabs">
+          <div className="flex bg-gray-100 rounded-xl p-1 mb-6" role="tablist" aria-label="Meo xanh tabs">
             <button
               onClick={() => setActiveTab('tips')}
               role="tab"
               aria-selected={activeTab === 'tips'}
-              className={`rounded-xl px-3 py-3 text-sm font-semibold ${activeTab === 'tips' ? 'bg-green-600 text-white shadow' : 'text-gray-600'}`}
+              className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'tips' ? 'bg-white text-green-600 shadow' : 'text-gray-500'}`}
             >
               💡 Tip hom nay
             </button>
@@ -81,7 +81,7 @@ export default function MeoXanhPage() {
               onClick={() => setActiveTab('compost')}
               role="tab"
               aria-selected={activeTab === 'compost'}
-              className={`rounded-xl px-3 py-3 text-sm font-semibold ${activeTab === 'compost' ? 'bg-green-600 text-white shadow' : 'text-gray-600'}`}
+              className={`flex-1 py-3 rounded-lg text-sm font-semibold transition-all ${activeTab === 'compost' ? 'bg-white text-green-600 shadow' : 'text-gray-500'}`}
             >
               ♻️ U phan
             </button>
@@ -89,31 +89,31 @@ export default function MeoXanhPage() {
 
           {activeTab === 'tips' && (
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-xl bg-gradient-to-br from-[#166534] to-[#22C55E] p-5 text-white shadow-sm">
+              <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 text-white">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-green-100 font-semibold">Tip hom nay</p>
+                    <p className="text-xs opacity-80 font-medium">Tip hom nay</p>
                     <h3 className="mt-2 text-2xl font-bold">{currentTip.title}</h3>
                     <p className="mt-2 text-sm text-green-50/95">{currentTip.description}</p>
                   </div>
-                  <div className="rounded-2xl bg-white/15 px-3 py-2 text-right backdrop-blur-sm">
+                  <div className="bg-white/20 rounded-lg px-3 py-2 text-right">
                     <p className="text-xs text-green-100/80">Nhom</p>
                     <p className="text-sm font-semibold">{currentTip.group}</p>
                   </div>
                 </div>
-                <div className="mt-5 rounded-2xl bg-white/12 p-4 text-sm text-green-50 backdrop-blur-sm">
+                <div className="mt-4 bg-white/10 rounded-xl p-4 text-sm">
                   {currentTip.fact}
                 </div>
                 <div className="mt-5 flex gap-3">
                   <button
                     onClick={() => setTipIndex((tipIndex + 1) % GREEN_TIPS.length)}
-                    className="flex-1 rounded-full bg-white px-4 py-3 text-sm font-semibold text-green-700"
+                    className="flex-1 py-2 bg-white text-green-600 rounded-lg font-bold text-sm active:scale-95 transition-transform"
                   >
                     Xem tip khac
                   </button>
                   <button
                     onClick={handleShareTip}
-                    className="flex-1 rounded-full border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white"
+                    className="flex-1 py-2 bg-white/15 border border-white/25 rounded-lg text-sm font-medium text-white"
                   >
                     Chia se tip
                   </button>
@@ -129,7 +129,7 @@ export default function MeoXanhPage() {
                       tip.id === currentTip.id ? 'bg-green-50 ring-2 ring-green-300' : 'bg-white'
                     }`}
                   >
-                    <p className="text-xs uppercase tracking-[0.16em] text-green-700">{tip.group}</p>
+                    <p className="text-xs text-green-700 font-medium">{tip.group}</p>
                     <h4 className="mt-2 font-bold text-gray-900">{tip.title}</h4>
                     <p className="mt-1 text-sm text-gray-600 line-clamp-2">{tip.description}</p>
                   </button>
@@ -143,7 +143,7 @@ export default function MeoXanhPage() {
               <div className="rounded-xl bg-white p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.14em] text-emerald-700 font-semibold">Ủ phân tại nhà</p>
+                    <p className="text-xs text-emerald-700 font-medium">Ủ phân tại nhà</p>
                     <h3 className="mt-2 text-xl font-bold text-gray-800">
                       {compostState.active ? (compostProgress.isComplete ? '🎉 Phân đã chín' : '🟡 Đang ủ') : 'Bắt đầu chu kỳ compost'}
                     </h3>
@@ -165,13 +165,13 @@ export default function MeoXanhPage() {
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl bg-[#F5F8F3] p-4">
-                    <p className="text-xs uppercase tracking-[0.14em] text-gray-400">Bat dau</p>
+                    <p className="text-xs text-gray-400">Bat dau</p>
                     <p className="mt-1 text-lg font-bold text-gray-900">
                       {compostState.startDate ? new Date(compostState.startDate).toLocaleDateString('vi-VN') : '--'}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-[#F5F8F3] p-4">
-                    <p className="text-xs uppercase tracking-[0.14em] text-gray-400">Du kien chin</p>
+                    <p className="text-xs text-gray-400">Du kien chin</p>
                     <p className="mt-1 text-lg font-bold text-gray-900">
                       {compostState.startDate
                         ? new Date(compostState.startDate + 90 * 86400000).toLocaleDateString('vi-VN')

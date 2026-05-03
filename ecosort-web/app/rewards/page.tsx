@@ -235,6 +235,11 @@ export default function RewardsPage() {
     return () => clearTimeout(timer);
   }, [bannerMessage]);
 
+  useEffect(() => {
+    document.body.style.overflow = selectedReward ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [selectedReward]);
+
   const selectedRewardMax = selectedReward
     ? getMaxRedeemableCount(selectedReward, snapshot.totalPoints)
     : 0;
@@ -297,34 +302,17 @@ export default function RewardsPage() {
   return (
     <>
       <TopBar title="Thưởng" />
-      <div className="flex-1 overflow-y-auto bg-[#F4F7F4]">
+      <div className="flex-1 overflow-y-auto">
         <div className="w-full p-4 pb-24">
-          <div className="mb-6 overflow-hidden rounded-xl bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.14em] text-green-700 font-semibold">
-                  Rewards Hub
-                </p>
-                <h2 className="mt-1 text-2xl font-bold text-gray-800">
-                  Điểm, streak và đổi quà ở một chỗ
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm text-gray-600">
-                  Scan thành công +5 điểm, tối đa 50 điểm mỗi ngày. Báo cáo vi phạm
-                  +50 điểm ngay khi gửi, duyệt đúng sẽ có thêm bonus.
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#F5F8F3] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
-                  Ví của bạn
-                </p>
-                <p className="mt-1 text-3xl font-bold text-green-800">
-                  {snapshot.totalPoints.toLocaleString('vi-VN')}
-                </p>
-                <p className="mt-1 text-sm text-gray-500">
-                  Tổng đã đổi: {totalRedeemedPoints.toLocaleString('vi-VN')} điểm
-                </p>
-              </div>
-            </div>
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
+            <p className="text-sm opacity-80">Điểm tích lũy của bạn</p>
+            <p className="text-3xl font-bold">
+              {snapshot.totalPoints.toLocaleString('vi-VN')}
+              <span className="text-lg"> điểm</span>
+            </p>
+            <p className="text-xs opacity-80 mt-1">
+              Scan thành công +5 điểm · tối đa 50 điểm/ngày
+            </p>
           </div>
 
           {bannerMessage && (
@@ -334,7 +322,7 @@ export default function RewardsPage() {
           )}
 
           <div
-            className="mb-6 grid grid-cols-4 gap-2 rounded-2xl bg-white p-1 shadow-sm"
+            className="flex bg-gray-100 rounded-xl p-1 mb-6"
             role="tablist"
           >
             {[
@@ -346,10 +334,9 @@ export default function RewardsPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as RewardsTab)}
-                className={`rounded-xl px-3 py-3 text-xs font-semibold sm:text-sm ${
-                  activeTab === tab.id
-                    ? 'bg-green-600 text-white shadow'
-                    : 'text-gray-600'
+                className={`flex-1 py-3 rounded-lg text-xs font-semibold transition-all
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
+                  activeTab === tab.id ? 'bg-white text-green-600 shadow' : 'text-gray-500'
                 }`}
               >
                 <span aria-hidden="true">{tab.icon}</span> {tab.label}
@@ -371,7 +358,7 @@ export default function RewardsPage() {
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
+                  <p className="text-xs text-gray-500 font-medium">
                     Tổng điểm
                   </p>
                   <p className="mt-2 text-2xl font-bold text-gray-800">
@@ -379,7 +366,7 @@ export default function RewardsPage() {
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
+                  <p className="text-xs text-gray-500 font-medium">
                     Tổng scan
                   </p>
                   <p className="mt-2 text-2xl font-bold text-gray-800">
@@ -387,7 +374,7 @@ export default function RewardsPage() {
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-500 font-semibold">
+                  <p className="text-xs text-gray-500 font-medium">
                     Hạng hiện tại
                   </p>
                   <p className="mt-2 text-2xl font-bold text-gray-800">{userRank}</p>
@@ -785,7 +772,7 @@ export default function RewardsPage() {
       </div>
 
       {selectedReward && (
-        <div className="absolute inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 pb-20 sm:items-center sm:p-6">
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 pb-20 sm:items-center sm:p-6">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]">
             <div className="relative aspect-[4/3] overflow-hidden bg-[#EEF6EF]">
               <Image
@@ -806,7 +793,7 @@ export default function RewardsPage() {
             <div className="space-y-5 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.18em] text-green-700">
+                  <p className="text-sm font-semibold text-green-700">
                     {getCategoryLabel(selectedReward.category)}
                   </p>
                   <h2 className="mt-1 text-2xl font-bold text-gray-900">
@@ -820,7 +807,7 @@ export default function RewardsPage() {
                   className="rounded-2xl px-4 py-3 text-right text-white shadow"
                   style={{ backgroundColor: selectedReward.color }}
                 >
-                  <p className="text-xs uppercase tracking-[0.16em] text-white/80">
+                  <p className="text-xs text-white/80">
                     Quy đổi
                   </p>
                   <p className="text-2xl font-black">
@@ -842,7 +829,7 @@ export default function RewardsPage() {
 
               <div className="grid gap-3 rounded-2xl border border-gray-100 p-4 sm:grid-cols-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                  <p className="text-xs text-gray-400">
                     Tồn mô tả
                   </p>
                   <p className="mt-1 text-lg font-bold text-gray-900">
@@ -850,7 +837,7 @@ export default function RewardsPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                  <p className="text-xs text-gray-400">
                     Tối đa / lần
                   </p>
                   <p className="mt-1 text-lg font-bold text-gray-900">
@@ -858,7 +845,7 @@ export default function RewardsPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-gray-400">
+                  <p className="text-xs text-gray-400">
                     Có thể đổi
                   </p>
                   <p className="mt-1 text-lg font-bold text-green-700">

@@ -64,14 +64,14 @@ export default function StreakCard({
 
   return (
     <>
-      <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#14532D] via-[#166534] to-[#16A34A] p-5 text-white shadow-xl">
+      <div className="rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 p-4 mb-4 text-white shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm uppercase tracking-[0.24em] text-green-100">Streak</p>
-            <h3 className="mt-2 text-4xl font-black">{currentStreak} ngày</h3>
+            <p className="text-sm opacity-80">Streak</p>
+            <h3 className="text-3xl font-bold">{currentStreak} ngày</h3>
             <p className="mt-1 text-sm text-green-50/90">Kỷ lục của bạn: {longestStreak} ngày</p>
           </div>
-          <div className="rounded-2xl bg-white/12 px-3 py-2 text-right backdrop-blur-sm">
+          <div className="bg-white/20 rounded-lg px-3 py-2 text-right">
             <p className="text-xs text-green-100/80">Shield tháng này</p>
             <p className="text-2xl font-black">🛡️ {remainingShields}/3</p>
           </div>
@@ -86,7 +86,7 @@ export default function StreakCard({
           )}
         </div>
 
-        <div className="mt-5 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
+        <div className="mt-4 bg-white/10 rounded-xl p-3">
           <div className="mb-2 flex items-center justify-between text-sm">
             <span>Còn {daysRemaining} ngày nữa đến badge {nextMilestone.badge}</span>
             <span>{nextMilestone.days} ngày</span>
@@ -96,7 +96,7 @@ export default function StreakCard({
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 backdrop-blur-sm">
+        <div className="mt-3 flex items-center justify-between gap-3 bg-white/10 rounded-xl px-3 py-3">
           <div>
             <p className="text-sm font-semibold">
               {hasScannedToday ? '✅ Hôm nay đã scan' : '⚠️ Scan hôm nay để giữ chuỗi'}
@@ -110,7 +110,7 @@ export default function StreakCard({
           {!hasScannedToday && onScanNow && (
             <button
               onClick={onScanNow}
-              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-green-700"
+              className="px-4 py-2 bg-white text-green-600 rounded-lg font-bold text-sm active:scale-95 transition-transform"
             >
               Quét ngay
             </button>
@@ -121,7 +121,7 @@ export default function StreakCard({
           <button
             onClick={handleShare}
             disabled={isSharing}
-            className="flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white backdrop-blur-sm disabled:opacity-60"
+            className="flex-1 py-2 bg-white/15 border border-white/25 rounded-lg text-sm font-medium text-white hover:bg-white/25 transition-colors"
           >
             {isSharing ? 'Đang tạo ảnh...' : 'Chia sẻ chuỗi'}
           </button>
