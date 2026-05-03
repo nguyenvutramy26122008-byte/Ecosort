@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, doc, onSnapshot, orderBy, query, Timestamp } from 'firebase/firestore';
 import TopBar from '@/components/layout/TopBar';
@@ -9,7 +9,11 @@ import StreakCard from '@/components/ui/StreakCard';
 import { showPointsToast } from '@/components/ui/PointsToast';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/services/firebaseConfig';
-import { getLeaderboard, type LeaderboardPeriod } from '@/services/pointsService';
+import {
+  getLeaderboard,
+  getUserLeaderboardRank,
+  type LeaderboardPeriod,
+} from '@/services/pointsService';
 import {
   getMaxRedeemableCount,
   redeemReward,
@@ -113,6 +117,7 @@ export default function RewardsPage() {
   const [redemptions, setRedemptions] = useState<RewardRedemptionRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(true);
+  const [currentRank, setCurrentRank] = useState<number | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [selectedReward, setSelectedReward] = useState<RewardCatalogItem | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState(1);
@@ -277,6 +282,25 @@ export default function RewardsPage() {
   }, [leaderboardPeriod]);
 
   useEffect(() => {
+    const fetchCurrentRank = async () => {
+      if (!user) {
+        setCurrentRank(null);
+        return;
+      }
+
+      try {
+        const rank = await getUserLeaderboardRank(user.uid, 'all');
+        setCurrentRank(rank);
+      } catch (error) {
+        console.error('Error fetching current rank:', error);
+        setCurrentRank(null);
+      }
+    };
+
+    fetchCurrentRank();
+  }, [user, snapshot.totalPoints]);
+
+  useEffect(() => {
     if (!bannerMessage) return;
     const timer = setTimeout(() => setBannerMessage(''), 3000);
     return () => clearTimeout(timer);
@@ -298,12 +322,6 @@ export default function RewardsPage() {
     ? snapshot.lastScanDate ===
       new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
     : false;
-  const userRank = leaderboard.find((entry) => entry.uid === user?.uid)?.rank ?? 'N/A';
-  const totalRedeemedPoints = useMemo(
-    () => redemptions.reduce((sum, item) => sum + item.totalPointsSpent, 0),
-    [redemptions]
-  );
-
   useEffect(() => {
     if (!selectedReward) return;
     if (selectedRewardMax === 0) {
@@ -400,6 +418,7 @@ export default function RewardsPage() {
                 totalScans={snapshot.totalScans}
                 remainingShields={snapshot.streakShields}
                 hasScannedToday={hasScannedToday}
+                currentRank={currentRank}
                 onScanNow={() => router.push('/scan')}
               />
 
@@ -424,7 +443,9 @@ export default function RewardsPage() {
                   <p className="text-xs text-gray-500 font-medium">
                     Hạng hiện tại
                   </p>
-                  <p className="mt-2 text-2xl font-bold text-gray-800">{userRank}</p>
+                  <p className="mt-2 text-2xl font-bold text-gray-800">
+                    {currentRank ? `#${currentRank}` : '--'}
+                  </p>
                 </div>
               </div>
 

@@ -4,6 +4,7 @@ import {
   collection,
   collectionGroup,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   limit,
@@ -30,15 +31,73 @@ export const POINTS = {
 } as const;
 
 export const STREAK_MILESTONES = [
-  { days: 3, badge: 'Mam xanh', points: POINTS.STREAK_3 },
-  { days: 7, badge: 'Nguoi quen viec', points: POINTS.STREAK_7 },
-  { days: 14, badge: 'Chien si xanh', points: POINTS.STREAK_14 },
-  { days: 30, badge: 'Nguoi bao ve moi truong', points: POINTS.STREAK_30 },
-  { days: 100, badge: 'Anh hung xanh', points: POINTS.STREAK_100 },
-  { days: 200, badge: 'Huyen thoai xanh', points: POINTS.STREAK_200 },
-  { days: 300, badge: 'Vua tai che', points: POINTS.STREAK_300 },
-  { days: 365, badge: 'Chien binh Trai Dat', points: POINTS.STREAK_365 },
+  {
+    key: 'mam-xanh',
+    days: 3,
+    badge: 'Mầm xanh',
+    points: POINTS.STREAK_3,
+    imageSrc: '/streak-badges/mam-xanh.png',
+    description: 'Bắt đầu hình thành thói quen phân loại rác mỗi ngày.',
+  },
+  {
+    key: 'nguoi-quen-viec',
+    days: 7,
+    badge: 'Người quen việc',
+    points: POINTS.STREAK_7,
+    imageSrc: '/streak-badges/nguoi-quen-viec.png',
+    description: 'Giữ nhịp một tuần liên tiếp và bắt đầu vào guồng.',
+  },
+  {
+    key: 'chien-si-xanh',
+    days: 14,
+    badge: 'Chiến sĩ xanh',
+    points: POINTS.STREAK_14,
+    imageSrc: '/streak-badges/chien-si-xanh.png',
+    description: 'Hai tuần bền bỉ, đủ chắc để biến streak thành kỷ luật.',
+  },
+  {
+    key: 'nguoi-bao-ve-moi-truong',
+    days: 30,
+    badge: 'Người bảo vệ môi trường',
+    points: POINTS.STREAK_30,
+    imageSrc: '/streak-badges/nguoi-bao-ve-moi-truong.png',
+    description: 'Chạm mốc 30 ngày với tác động xanh đã nhìn thấy rõ.',
+  },
+  {
+    key: 'anh-hung-xanh',
+    days: 100,
+    badge: 'Anh hùng xanh',
+    points: POINTS.STREAK_100,
+    imageSrc: '/streak-badges/anh-hung-xanh.png',
+    description: '100 ngày liên tiếp, một cột mốc lớn của cộng đồng EcoSort.',
+  },
+  {
+    key: 'huyen-thoai-xanh',
+    days: 200,
+    badge: 'Huyền thoại xanh',
+    points: POINTS.STREAK_200,
+    imageSrc: '/streak-badges/huyen-thoai-xanh.png',
+    description: '200 ngày bền bỉ, cấp độ hiếm dành cho người dùng cực kỳ ổn định.',
+  },
+  {
+    key: 'vua-tai-che',
+    days: 300,
+    badge: 'Vua tái chế',
+    points: POINTS.STREAK_300,
+    imageSrc: '/streak-badges/vua-tai-che.png',
+    description: '300 ngày liên tiếp, biểu tượng của thói quen xanh ở mức rất cao.',
+  },
+  {
+    key: 'chien-binh-trai-dat',
+    days: 365,
+    badge: 'Chiến binh Trái Đất',
+    points: POINTS.STREAK_365,
+    imageSrc: '/streak-badges/chien-binh-trai-dat.png',
+    description: 'Trọn vẹn 1 năm liên tiếp đồng hành cùng Trái Đất.',
+  },
 ] as const;
+
+export type StreakMilestone = (typeof STREAK_MILESTONES)[number];
 
 export type LeaderboardPeriod = 'week' | 'month' | 'all';
 export type PointsHistoryStatus = 'confirmed' | 'pending';
@@ -63,6 +122,22 @@ export interface ScanRewardResult {
   remainingShields: number;
   reachedDailyCap: boolean;
   awardedMilestoneBadge: string | null;
+}
+
+export function getNextStreakMilestone(streak: number): StreakMilestone {
+  return (
+    STREAK_MILESTONES.find((item) => item.days > streak) ??
+    STREAK_MILESTONES[STREAK_MILESTONES.length - 1]
+  );
+}
+
+export function getHighestReachedStreakMilestone(streak: number): StreakMilestone | null {
+  return (
+    STREAK_MILESTONES
+      .slice()
+      .reverse()
+      .find((item) => item.days <= streak) ?? null
+  );
 }
 
 function getLocalPoints(): number {
@@ -307,8 +382,8 @@ export async function registerScanReward(userId: string, co2SavedKg: number): Pr
       const scanHistoryRef = doc(collection(db, 'users', userId, 'pointsHistory'));
       transaction.set(scanHistoryRef, {
         amount: scanPointsAwarded,
-        reason: 'Phan loai rac thanh cong',
-        description: 'Phan loai rac thanh cong',
+        reason: 'Phân loại rác thành công',
+        description: 'Phân loại rác thành công',
         type: 'scan',
         status: 'confirmed',
         createdAt: serverTimestamp(),
@@ -319,8 +394,8 @@ export async function registerScanReward(userId: string, co2SavedKg: number): Pr
       const milestoneRef = doc(collection(db, 'users', userId, 'pointsHistory'));
       transaction.set(milestoneRef, {
         amount: milestone.points,
-        reason: `Milestone streak ${milestone.days} ngay - ${milestone.badge}`,
-        description: `Milestone streak ${milestone.days} ngay - ${milestone.badge}`,
+        reason: `Chạm mốc streak ${milestone.days} ngày - ${milestone.badge}`,
+        description: `Chạm mốc streak ${milestone.days} ngày - ${milestone.badge}`,
         type: 'streak_milestone',
         status: 'confirmed',
         createdAt: serverTimestamp(),
@@ -369,6 +444,29 @@ export async function getLeaderboard(period: LeaderboardPeriod = 'all', limitCou
       monthlyPoints: (data.monthlyPoints as number) || 0,
     };
   });
+}
+
+export async function getUserLeaderboardRank(
+  userId: string,
+  period: LeaderboardPeriod = 'all'
+): Promise<number | null> {
+  if (!userId) return null;
+
+  const publicRef = doc(db, 'users', userId, 'public', 'profile');
+  const publicSnap = await getDoc(publicRef);
+  if (!publicSnap.exists()) return null;
+
+  const data = publicSnap.data();
+  const field =
+    period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
+  const currentValue = Number(data[field] || 0);
+
+  const higherScoreQuery = query(
+    collectionGroup(db, 'public'),
+    where(field, '>', currentValue)
+  );
+  const higherScoreCount = await getCountFromServer(higherScoreQuery);
+  return higherScoreCount.data().count + 1;
 }
 
 export async function getPeriodTransactionLeaderboard(

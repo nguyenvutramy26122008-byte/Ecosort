@@ -1,7 +1,12 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
-import { STREAK_MILESTONES } from '@/services/pointsService';
+import Image from 'next/image';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getHighestReachedStreakMilestone,
+  getNextStreakMilestone,
+  STREAK_MILESTONES,
+} from '@/services/pointsService';
 import { shareGeneratedCard } from '@/utils/shareCard';
 
 interface StreakCardProps {
@@ -11,14 +16,8 @@ interface StreakCardProps {
   totalScans: number;
   remainingShields: number;
   hasScannedToday: boolean;
+  currentRank: number | null;
   onScanNow?: () => void;
-}
-
-function getNextMilestone(streak: number) {
-  return (
-    STREAK_MILESTONES.find((item) => item.days > streak) ??
-    STREAK_MILESTONES[STREAK_MILESTONES.length - 1]
-  );
 }
 
 export default function StreakCard({
@@ -28,24 +27,40 @@ export default function StreakCard({
   totalScans,
   remainingShields,
   hasScannedToday,
+  currentRank,
   onScanNow,
 }: StreakCardProps) {
   const [isSharing, setIsSharing] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const shareRef = useRef<HTMLDivElement | null>(null);
 
-  const nextMilestone = useMemo(() => getNextMilestone(currentStreak), [currentStreak]);
-  const daysRemaining = Math.max(nextMilestone.days - currentStreak, 0);
-  const baseMilestone =
-    STREAK_MILESTONES
-      .slice()
-      .reverse()
-      .find((item) => item.days <= currentStreak)?.days ?? 0;
-  const progressPercent = Math.min(
-    100,
-    Math.round(
-      ((currentStreak - baseMilestone) / Math.max(nextMilestone.days - baseMilestone, 1)) * 100
-    )
+  const highestReachedMilestone = useMemo(
+    () => getHighestReachedStreakMilestone(currentStreak),
+    [currentStreak]
   );
+  const nextMilestone = useMemo(() => getNextStreakMilestone(currentStreak), [currentStreak]);
+  const isAtMaxMilestone = currentStreak >= STREAK_MILESTONES[STREAK_MILESTONES.length - 1].days;
+  const daysRemaining = isAtMaxMilestone ? 0 : Math.max(nextMilestone.days - currentStreak, 0);
+  const baseMilestone = highestReachedMilestone?.days ?? 0;
+  const progressPercent = isAtMaxMilestone
+    ? 100
+    : Math.min(
+        100,
+        Math.round(
+          ((currentStreak - baseMilestone) /
+            Math.max(nextMilestone.days - baseMilestone, 1)) *
+            100
+        )
+      );
+
+  useEffect(() => {
+    if (!isDetailOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isDetailOpen]);
 
   const handleShare = async () => {
     if (!shareRef.current) return;
@@ -64,14 +79,14 @@ export default function StreakCard({
 
   return (
     <>
-      <div className="rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 p-4 mb-4 text-white shadow-sm">
+      <div className="mb-4 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 p-4 text-white shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm opacity-80">Streak</p>
             <h3 className="text-3xl font-bold">{currentStreak} ngày</h3>
             <p className="mt-1 text-sm text-green-50/90">Kỷ lục của bạn: {longestStreak} ngày</p>
           </div>
-          <div className="bg-white/20 rounded-lg px-3 py-2 text-right">
+          <div className="rounded-lg bg-white/20 px-3 py-2 text-right">
             <p className="text-xs text-green-100/80">Shield tháng này</p>
             <p className="text-2xl font-black">🛡️ {remainingShields}/3</p>
           </div>
@@ -86,17 +101,33 @@ export default function StreakCard({
           )}
         </div>
 
-        <div className="mt-4 bg-white/10 rounded-xl p-3">
+        <button
+          type="button"
+          onClick={() => setIsDetailOpen(true)}
+          className="mt-4 block w-full rounded-xl bg-white/10 p-3 text-left transition hover:bg-white/15"
+        >
           <div className="mb-2 flex items-center justify-between text-sm">
-            <span>Còn {daysRemaining} ngày nữa đến badge {nextMilestone.badge}</span>
-            <span>{nextMilestone.days} ngày</span>
+            <span>
+              {isAtMaxMilestone
+                ? 'Bạn đã mở khóa toàn bộ badge streak'
+                : `Còn ${daysRemaining} ngày nữa đến badge ${nextMilestone.badge}`}
+            </span>
+            <span>{isAtMaxMilestone ? 'Hoàn thành' : `${nextMilestone.days} ngày`}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-white/20">
             <div className="h-full rounded-full bg-white" style={{ width: `${progressPercent}%` }} />
           </div>
-        </div>
+          <div className="mt-3 flex items-center justify-between text-xs font-medium text-green-50/90">
+            <span>
+              {highestReachedMilestone
+                ? `Badge hiện tại: ${highestReachedMilestone.badge}`
+                : 'Bạn đang trên đường mở khóa badge đầu tiên'}
+            </span>
+            <span>Xem mốc & hạng</span>
+          </div>
+        </button>
 
-        <div className="mt-3 flex items-center justify-between gap-3 bg-white/10 rounded-xl px-3 py-3">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-3">
           <div>
             <p className="text-sm font-semibold">
               {hasScannedToday ? '✅ Hôm nay đã scan' : '⚠️ Scan hôm nay để giữ chuỗi'}
@@ -110,7 +141,7 @@ export default function StreakCard({
           {!hasScannedToday && onScanNow && (
             <button
               onClick={onScanNow}
-              className="px-4 py-2 bg-white text-green-600 rounded-lg font-bold text-sm active:scale-95 transition-transform"
+              className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-green-600 transition-transform active:scale-95"
             >
               Quét ngay
             </button>
@@ -121,7 +152,7 @@ export default function StreakCard({
           <button
             onClick={handleShare}
             disabled={isSharing}
-            className="flex-1 py-2 bg-white/15 border border-white/25 rounded-lg text-sm font-medium text-white hover:bg-white/25 transition-colors"
+            className="flex-1 rounded-lg border border-white/25 bg-white/15 py-2 text-sm font-medium text-white transition-colors hover:bg-white/25"
           >
             {isSharing ? 'Đang tạo ảnh...' : 'Chia sẻ chuỗi'}
           </button>
@@ -130,6 +161,192 @@ export default function StreakCard({
           </div>
         </div>
       </div>
+
+      {isDetailOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 pb-20 sm:items-center sm:p-6"
+          onClick={() => setIsDetailOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] bg-white shadow-2xl sm:rounded-[32px]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-600">
+                  Streak Milestones
+                </p>
+                <h3 className="mt-1 text-xl font-bold text-gray-900">Lộ trình huy hiệu của bạn</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDetailOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-xl text-gray-600"
+                aria-label="Đóng chi tiết streak"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="space-y-5 p-5">
+              <div className="rounded-[28px] bg-gradient-to-r from-green-500 to-emerald-600 p-5 text-white shadow-sm">
+                <div className="flex items-center gap-4">
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-white/15 p-2 ring-1 ring-white/20">
+                    {highestReachedMilestone ? (
+                      <Image
+                        src={highestReachedMilestone.imageSrc}
+                        alt={highestReachedMilestone.badge}
+                        fill
+                        className="object-contain p-2"
+                        sizes="80px"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-4xl">🌱</div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-green-50/90">
+                      {highestReachedMilestone ? 'Badge cao nhất đã đạt' : 'Badge đang hướng tới'}
+                    </p>
+                    <h4 className="mt-1 text-2xl font-bold">
+                      {highestReachedMilestone?.badge ?? nextMilestone.badge}
+                    </h4>
+                    <p className="mt-1 text-sm text-green-50/90">
+                      {highestReachedMilestone?.description ?? nextMilestone.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl bg-white/12 p-4">
+                    <p className="text-xs text-green-100/80">Streak hiện tại</p>
+                    <p className="mt-2 text-2xl font-black">{currentStreak} ngày</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/12 p-4">
+                    <p className="text-xs text-green-100/80">Hạng hiện tại</p>
+                    <p className="mt-2 text-2xl font-black">
+                      {currentRank ? `#${currentRank}` : '—'}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-white/12 p-4">
+                    <p className="text-xs text-green-100/80">Điểm hiện có</p>
+                    <p className="mt-2 text-2xl font-black">{currentPoints.toLocaleString('vi-VN')}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-[28px] bg-[#F5F8F3] p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-green-700">
+                      Mốc tiếp theo
+                    </p>
+                    <h4 className="mt-1 text-lg font-bold text-gray-900">{nextMilestone.badge}</h4>
+                    <p className="mt-1 text-sm text-gray-600">
+                      {isAtMaxMilestone
+                        ? 'Bạn đã đi hết toàn bộ lộ trình streak trong EcoSort.'
+                        : `Khi đạt ${nextMilestone.days} ngày, bạn nhận thêm ${nextMilestone.points} điểm thưởng.`}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-white px-4 py-3 text-right shadow-sm">
+                    <p className="text-xs text-gray-400">{isAtMaxMilestone ? 'Hoàn thành' : 'Thưởng mốc'}</p>
+                    <p className="mt-1 text-2xl font-black text-green-700">
+                      {isAtMaxMilestone ? '∞' : `+${nextMilestone.points}`}
+                    </p>
+                  </div>
+                </div>
+                {!isAtMaxMilestone && (
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-500"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-lg font-bold text-gray-900">Các mốc huy hiệu</h4>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Xem trước phần thưởng và theo dõi hành trình chạm mốc mới.
+                    </p>
+                  </div>
+                  <div className="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700">
+                    🛡️ {remainingShields}/3 shield
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {STREAK_MILESTONES.map((milestone) => {
+                    const isUnlocked = currentStreak >= milestone.days;
+                    const isCurrentTarget = !isUnlocked && milestone.days === nextMilestone.days;
+
+                    return (
+                      <div
+                        key={milestone.key}
+                        className={`rounded-[24px] p-4 transition ${
+                          isUnlocked
+                            ? 'bg-green-50 ring-1 ring-green-100'
+                            : isCurrentTarget
+                              ? 'bg-[#F5F8F3] ring-1 ring-green-200'
+                              : 'bg-white ring-1 ring-gray-100'
+                        }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-100">
+                            <Image
+                              src={milestone.imageSrc}
+                              alt={milestone.badge}
+                              fill
+                              className="object-contain p-2"
+                              sizes="72px"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h5 className="text-base font-bold text-gray-900">{milestone.badge}</h5>
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                                  isUnlocked
+                                    ? 'bg-green-600 text-white'
+                                    : isCurrentTarget
+                                      ? 'bg-green-100 text-green-700'
+                                      : 'bg-gray-100 text-gray-500'
+                                }`}
+                              >
+                                {isUnlocked ? 'Đã đạt' : isCurrentTarget ? 'Mốc tiếp theo' : 'Chưa mở'}
+                              </span>
+                            </div>
+
+                            <p className="mt-1 text-sm text-gray-600">{milestone.description}</p>
+
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-100">
+                                {milestone.days} ngày
+                              </span>
+                              <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-green-700 ring-1 ring-green-100">
+                                +{milestone.points} điểm
+                              </span>
+                              {!isUnlocked && (
+                                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-gray-500 ring-1 ring-gray-100">
+                                  Còn {Math.max(milestone.days - currentStreak, 0)} ngày
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div aria-hidden="true" className="pointer-events-none absolute overflow-hidden" style={{ width: 0, height: 0 }}>
         <div
@@ -147,7 +364,9 @@ export default function StreakCard({
               <div className="h-full rounded-full bg-white" style={{ width: `${progressPercent}%` }} />
             </div>
             <p className="text-3xl font-semibold">
-              Còn {daysRemaining} ngày nữa đến “{nextMilestone.badge}”
+              {isAtMaxMilestone
+                ? 'Bạn đã mở khóa toàn bộ huy hiệu streak'
+                : `Còn ${daysRemaining} ngày nữa đến “${nextMilestone.badge}”`}
             </p>
             <p className="mt-6 text-3xl">
               Tổng: {currentPoints.toLocaleString('vi-VN')}⭐ | {totalScans} lần scan
