@@ -10,6 +10,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
 import { useScanStore } from '@/store/scanStore';
 
+const APP_VERSION = '3.2.1';
+
+type ProfileModal = 'intro' | 'faq' | 'privacy' | null;
+
 interface UserStatsSnapshot {
   totalPoints: number;
   totalScans: number;
@@ -42,6 +46,8 @@ export default function ProfilePage() {
   const impact = useGreenImpact();
   const [firebaseStats, setFirebaseStats] = useState<UserStatsSnapshot | null>(null);
   const [showQRModal, setShowQRModal] = useState(false);
+  const [activeModal, setActiveModal] = useState<ProfileModal>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -73,25 +79,66 @@ export default function ProfilePage() {
     };
   }, [firebaseStats, impact.totalCO2Saved, scanHistory.length, user]);
 
+  const faqItems = [
+    {
+      q: 'EcoSort có miễn phí không?',
+      a: 'Hoàn toàn miễn phí. EcoSort không thu phí người dùng ở bất kỳ tính năng nào.',
+    },
+    {
+      q: 'Dữ liệu của tôi được lưu ở đâu?',
+      a: 'Dữ liệu tài khoản, điểm thưởng, lịch sử scan và báo cáo được lưu để vận hành tính năng. QR cá nhân chỉ mã hóa UID, không chứa email hay số điện thoại.',
+    },
+    {
+      q: 'AI nhận diện rác có chính xác không?',
+      a: 'EcoSort sử dụng Gemini AI của Google. Độ chính xác phụ thuộc vào chất lượng ảnh chụp, vì vậy hãy chụp rõ nét và đủ sáng để có kết quả tốt nhất.',
+    },
+    {
+      q: 'Ảnh tôi chụp có bị lưu lại không?',
+      a: 'Ảnh scan và ảnh báo cáo chỉ được dùng cho phân tích và các tính năng liên quan mà bạn chủ động sử dụng trong ứng dụng.',
+    },
+    {
+      q: 'Điểm tích lũy dùng để làm gì?',
+      a: 'Điểm tích lũy dùng để đổi voucher, quà tặng và theo dõi streak trong tab Thưởng.',
+    },
+    {
+      q: 'Tại sao cần phân loại rác tại nguồn?',
+      a: 'Phân loại tại nguồn giúp tăng tỉ lệ tái chế, giảm lượng rác chôn lấp và giảm chi phí xử lý môi trường.',
+    },
+  ];
+
   return (
     <>
-      <TopBar title="Ho so" />
+      <TopBar title="Hồ sơ" />
       <div className="flex-1 overflow-y-auto bg-[#F6F8F4]">
         <div className="mx-auto w-full max-w-3xl p-4 pb-24">
           <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#14532D] via-[#166534] to-[#10B981] p-5 text-white shadow-xl">
             <div className="flex items-center gap-4">
               <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/30 bg-white/10">
                 {user?.photoURL ? (
-                  <img src={user.photoURL} alt="Avatar nguoi dung" className="h-full w-full object-cover" />
+                  <img
+                    src={user.photoURL}
+                    alt="Avatar người dùng"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-4xl">👤</div>
+                  <div className="flex h-full w-full items-center justify-center text-4xl">
+                    👤
+                  </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm uppercase tracking-[0.2em] text-green-100">Tai khoan EcoSort</p>
-                <h2 className="mt-1 truncate text-2xl font-black">{user?.displayName || 'Nguoi dung an danh'}</h2>
-                <p className="truncate text-sm text-green-50/90">{user?.email || 'Dang su dung o che do khach'}</p>
-                <p className="mt-2 text-sm text-green-100/90">Streak hien tai: {summary.currentStreak} ngay</p>
+                <p className="text-sm uppercase tracking-[0.2em] text-green-100">
+                  Tài khoản EcoSort
+                </p>
+                <h2 className="mt-1 truncate text-2xl font-black">
+                  {user?.displayName || 'Người dùng ẩn danh'}
+                </h2>
+                <p className="truncate text-sm text-green-50/90">
+                  {user?.email || 'Đang sử dụng ở chế độ khách'}
+                </p>
+                <p className="mt-2 text-sm text-green-100/90">
+                  Streak hiện tại: {summary.currentStreak} ngày
+                </p>
               </div>
             </div>
 
@@ -104,7 +151,7 @@ export default function ProfilePage() {
                   }}
                   className="rounded-full bg-white px-4 py-3 text-sm font-semibold text-green-700"
                 >
-                  Dang nhap voi Google
+                  Đăng nhập với Google
                 </button>
               ) : (
                 <>
@@ -112,13 +159,13 @@ export default function ProfilePage() {
                     onClick={() => setShowQRModal(true)}
                     className="rounded-full bg-white px-4 py-3 text-sm font-semibold text-green-700"
                   >
-                    Ma QR cua toi
+                    Mã QR của tôi
                   </button>
                   <button
                     onClick={logout}
                     className="rounded-full border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white"
                   >
-                    Dang xuat
+                    Đăng xuất
                   </button>
                 </>
               )}
@@ -126,22 +173,38 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <ProfileStat label="Tong scan" value={summary.totalScans.toLocaleString('vi-VN')} tone="bg-white shadow-sm" />
-            <ProfileStat label="Tong diem" value={summary.totalPoints.toLocaleString('vi-VN')} tone="bg-white shadow-sm" />
-            <ProfileStat label="CO2 tiet kiem" value={`${summary.totalCO2Saved.toFixed(2)} kg`} tone="bg-white shadow-sm" />
+            <ProfileStat
+              label="Tổng scan"
+              value={summary.totalScans.toLocaleString('vi-VN')}
+              tone="bg-white shadow-sm"
+            />
+            <ProfileStat
+              label="Tổng điểm"
+              value={summary.totalPoints.toLocaleString('vi-VN')}
+              tone="bg-white shadow-sm"
+            />
+            <ProfileStat
+              label="CO2 tiết kiệm"
+              value={`${summary.totalCO2Saved.toFixed(2)} kg`}
+              tone="bg-white shadow-sm"
+            />
           </div>
 
           <div className="mt-6 rounded-[28px] bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm uppercase tracking-[0.16em] text-green-700">Settings</p>
-                <h3 className="mt-1 text-xl font-bold text-gray-900">Cai dat tai khoan</h3>
+                <p className="text-sm uppercase tracking-[0.16em] text-green-700">
+                  Cài đặt
+                </p>
+                <h3 className="mt-1 text-xl font-bold text-gray-900">
+                  Cài đặt tài khoản
+                </h3>
               </div>
               <Link
                 href="/rewards"
                 className="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700"
               >
-                Mo Phan thuong
+                Mở phần thưởng
               </Link>
             </div>
 
@@ -149,21 +212,32 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between rounded-2xl bg-[#F7FAF7] px-4 py-4">
                 <div className="pr-4">
                   <p className="text-sm font-semibold text-gray-900">Scan nhanh</p>
-                  <p className="mt-1 text-xs text-gray-500">Bo qua buoc xem truoc anh, phan tich ngay sau khi chup.</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Bỏ qua bước xem trước ảnh, phân tích ngay sau khi chụp.
+                  </p>
                 </div>
                 <button
                   role="switch"
                   aria-checked={quickScan}
                   onClick={() => setQuickScan(!quickScan)}
-                  className={`relative h-7 w-14 rounded-full transition-colors ${quickScan ? 'bg-green-500' : 'bg-gray-300'}`}
+                  className={`relative h-7 w-14 rounded-full transition-colors ${
+                    quickScan ? 'bg-green-500' : 'bg-gray-300'
+                  }`}
                 >
-                  <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${quickScan ? 'translate-x-8' : 'translate-x-1'}`} />
+                  <span
+                    className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                      quickScan ? 'translate-x-8' : 'translate-x-1'
+                    }`}
+                  />
                 </button>
               </div>
 
               <div className="rounded-2xl bg-[#F7FAF7] p-4">
-                <p className="text-sm font-semibold text-gray-900">Thong bao</p>
-                <p className="mt-1 text-xs text-gray-500">Phase hien tai chua bat module push notification. UI nay duoc giu de noi voi phase sau.</p>
+                <p className="text-sm font-semibold text-gray-900">Thông báo</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Phase hiện tại chưa bật module push notification. UI này được giữ
+                  để nối với phase sau.
+                </p>
               </div>
 
               {isAdmin && (
@@ -172,8 +246,10 @@ export default function ProfilePage() {
                   className="flex items-center justify-between rounded-2xl bg-[#111827] px-4 py-4 text-white"
                 >
                   <div>
-                    <p className="text-sm font-semibold">Trang quan tri</p>
-                    <p className="mt-1 text-xs text-gray-300">Truy cap dashboard admin cua EcoSort.</p>
+                    <p className="text-sm font-semibold">Trang quản trị</p>
+                    <p className="mt-1 text-xs text-gray-300">
+                      Truy cập dashboard admin của EcoSort.
+                    </p>
                   </div>
                   <span className="text-xl">→</span>
                 </Link>
@@ -182,11 +258,136 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-6 rounded-[28px] bg-white p-5 shadow-sm">
-            <p className="text-sm uppercase tracking-[0.16em] text-green-700">EcoSort V2</p>
-            <h3 className="mt-1 text-xl font-bold text-gray-900">Trang ca nhan gon hon, dung muc dich hon</h3>
-            <p className="mt-2 text-sm text-gray-600">
-              Lich su scan, diem, streak va bang xep hang da duoc dua sang tab Thuong. Ho so nay tap trung vao dinh danh, QR ca nhan va cai dat.
-            </p>
+            <h3 className="text-sm font-semibold text-gray-800">Về EcoSort</h3>
+            <div className="mt-3 flex flex-col divide-y divide-gray-100">
+              <button
+                onClick={() => setActiveModal('intro')}
+                className="-mx-4 flex items-center gap-3 px-4 py-3 text-left transition hover:bg-gray-50"
+              >
+                <svg
+                  className="h-5 w-5 shrink-0 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <span className="flex-1 text-sm text-gray-700">Về chúng tôi</span>
+                <svg
+                  className="h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+
+              <button
+                onClick={() => setActiveModal('faq')}
+                className="-mx-4 flex items-center gap-3 px-4 py-3 text-left transition hover:bg-gray-50"
+              >
+                <svg
+                  className="h-5 w-5 shrink-0 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                <span className="flex-1 text-sm text-gray-700">
+                  Câu hỏi thường gặp
+                </span>
+                <svg
+                  className="h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+
+              <button
+                onClick={() => setActiveModal('privacy')}
+                className="-mx-4 flex items-center gap-3 px-4 py-3 text-left transition hover:bg-gray-50"
+              >
+                <svg
+                  className="h-5 w-5 shrink-0 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                  />
+                </svg>
+                <span className="flex-1 text-sm text-gray-700">
+                  Chính sách bảo mật
+                </span>
+                <svg
+                  className="h-4 w-4 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+
+              <div className="-mx-4 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <svg
+                    className="h-5 w-5 shrink-0 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
+                    />
+                  </svg>
+                  <div>
+                    <p className="text-xs text-gray-500">© 2026 EcoSort</p>
+                    <p className="text-xs text-gray-400">Phiên bản {APP_VERSION}</p>
+                    <p className="text-xs text-gray-400">
+                      Phát triển bởi Lương Hải Anh - Giáo viên trường THPT Chuyên Nguyễn Trãi
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -196,8 +397,204 @@ export default function ProfilePage() {
           isOpen={showQRModal}
           onClose={() => setShowQRModal(false)}
           uid={user.uid}
-          displayName={user.displayName || 'Nguoi dung EcoSort'}
+          displayName={user.displayName || 'Người dùng EcoSort'}
         />
+      )}
+
+      {activeModal === 'intro' && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Giới thiệu về EcoSort
+                </h2>
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-transform hover:bg-gray-200 active:scale-95"
+                  aria-label="Đóng"
+                >
+                  <svg
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div className="p-6">
+              <p className="mb-4 text-sm leading-relaxed text-gray-600">
+                EcoSort là ứng dụng phân loại rác thải thông minh sử dụng AI, được
+                phát triển nhằm góp phần thực hiện mục tiêu chuyển đổi xanh của thành
+                phố Hải Phòng.
+              </p>
+              <p className="mb-4 text-sm leading-relaxed text-gray-600">
+                Chỉ cần chụp ảnh rác thải, AI sẽ nhận diện loại rác và hướng dẫn bạn
+                phân loại, xử lý đúng cách, giúp giảm thiểu ô nhiễm và bảo vệ môi
+                trường.
+              </p>
+              <p className="text-sm leading-relaxed text-gray-600">
+                Mỗi lần bạn phân loại đúng là một hành động nhỏ tạo nên sự thay đổi
+                lớn cho thành phố xanh.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'faq' && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Câu hỏi thường gặp
+                </h2>
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-transform hover:bg-gray-200 active:scale-95"
+                  aria-label="Đóng"
+                >
+                  <svg
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div className="p-4">
+              {faqItems.map((item, index) => (
+                <div key={index} className="border-b border-gray-100 last:border-0">
+                  <button
+                    onClick={() => setOpenFaq(openFaq === index ? null : index)}
+                    className="flex w-full items-center justify-between py-4 text-left"
+                  >
+                    <span className="flex-1 pr-4 text-sm font-medium text-gray-800">
+                      {item.q}
+                    </span>
+                    <svg
+                      className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${
+                        openFaq === index ? 'rotate-180' : ''
+                      }`}
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  {openFaq === index && (
+                    <div className="pb-4">
+                      <p className="text-sm leading-relaxed text-gray-500">{item.a}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeModal === 'privacy' && (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Chính sách bảo mật
+                </h2>
+                <button
+                  onClick={() => setActiveModal(null)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition-transform hover:bg-gray-200 active:scale-95"
+                  aria-label="Đóng"
+                >
+                  <svg
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div className="p-6">
+              <p className="mb-6 text-xs text-gray-400">
+                Cập nhật lần cuối: tháng 5 năm 2026
+              </p>
+
+              <h3 className="mb-2 text-sm font-bold text-gray-800">THU THẬP DỮ LIỆU</h3>
+              <p className="mb-6 text-sm leading-relaxed text-gray-600">
+                EcoSort lưu các dữ liệu cần thiết để vận hành tính năng như tài khoản,
+                lịch sử scan, điểm thưởng, báo cáo vi phạm và ảnh bạn chủ động gửi lên.
+              </p>
+
+              <h3 className="mb-2 text-sm font-bold text-gray-800">QR CÁ NHÂN</h3>
+              <p className="mb-6 text-sm leading-relaxed text-gray-600">
+                Mã QR cá nhân chỉ mã hóa UID của Firebase Auth. EcoSort không đưa email,
+                số điện thoại hay thông tin nhận dạng nhạy cảm vào QR.
+              </p>
+
+              <h3 className="mb-2 text-sm font-bold text-gray-800">ẢNH VÀ AI</h3>
+              <p className="mb-6 text-sm leading-relaxed text-gray-600">
+                Ảnh bạn chụp được dùng cho phân tích AI và các tính năng tương ứng trong
+                ứng dụng. Việc xử lý phụ thuộc vào luồng scan hoặc báo cáo mà bạn chủ động sử dụng.
+              </p>
+
+              <h3 className="mb-2 text-sm font-bold text-gray-800">QUYỀN TRUY CẬP</h3>
+              <p className="text-sm leading-relaxed text-gray-600">
+                EcoSort chỉ yêu cầu các quyền cần thiết như camera để quét ảnh. Ứng dụng
+                không tự ý truy cập danh bạ hay các dữ liệu cá nhân không liên quan.
+              </p>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
