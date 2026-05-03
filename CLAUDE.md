@@ -1,7 +1,7 @@
-# CLAUDE.md — EcoSort Project Guide
+# CLAUDE.md — EcoSort v3.2.2 Project Guide
 
 This file provides guidance to AI coding assistants when working with this repository.
-**Last updated**: 2026-05-02
+**Last updated**: 2026-05-03
 
 ## Golden Rule
 
@@ -19,11 +19,11 @@ Toàn bộ app dùng **Next.js 16.2.2** + **React 19.2.4**. Nhiều API, convent
 
 ## Project Overview
 
-EcoSort là PWA phân loại rác bằng AI (Google Gemini Vision), mobile-first cho người Việt. Có Firebase Auth + Firestore cho user, lịch sử quét, điểm, bảng xếp hạng, và trang admin.
+EcoSort là PWA phân loại rác bằng AI (Google Gemini Vision), mobile-first cho người Việt. Có Firebase Auth + Firestore cho user, lịch sử quét, điểm, bảng xếp hạng, streak system, cửa hàng phần thưởng, mẹo xanh, chatbot xanh, bản đồ điểm thu gom, báo cáo vi phạm, và trang admin.
 
 App nằm trong `ecosort-web/`. Mọi lệnh chạy từ thư mục đó.
 
-**Stack**: Next.js 16.2 · React 19 · TypeScript 5 · Tailwind CSS 4 · Zustand 5 · Vitest 4 · Firebase 12 · Leaflet + react-leaflet · Recharts · rss-parser
+**Stack**: Next.js 16.2 · React 19 · TypeScript 5 · Tailwind CSS 4 · Zustand 5 · Vitest 4 · Firebase 12 · Leaflet + react-leaflet · Recharts · rss-parser · html2canvas
 
 ## Commands
 
@@ -64,12 +64,13 @@ ecosort-web/
 │   │   └── rss/route.ts          # RSS aggregator (7 sources)
 │   ├── scan/                     # AI camera scan + result
 │   ├── waste-types/              # 6 waste categories + [category] detail
-│   ├── knowledge/                # Educational articles
+│   ├── knowledge/                # Educational articles (4 bài viết)
 │   ├── tin-tuc/                  # RSS news + AQI widget
 │   ├── map/                      # OpenStreetMap + Leaflet
-│   ├── rewards/                  # Points system
+│   ├── meo-xanh/                 # 80+ mẹo xanh (10 nhóm chủ đề)
+│   ├── rewards/                  # Cửa hàng phần thưởng + lịch sử đổi
 │   ├── leaderboard/              # Community rankings
-│   ├── profile/                  # User history + stats
+│   ├── profile/                  # User history + stats + QR code
 │   ├── onboarding/               # First-run flow
 │   ├── [article]/                # Dynamic article pages
 │   └── admin/                    # Admin dashboard (auth-gated)
@@ -79,23 +80,29 @@ ecosort-web/
 │       └── violations/           # Violation moderation
 ├── components/
 │   ├── layout/                   # BottomNav, TopBar, MobileContainer, ClientLayout
-│   ├── scan/                     # CameraView, WasteResultCard, GreenImpactCard
+│   ├── scan/                     # CameraView, WasteResultCard, GreenImpactCard,
+│   │                             # MiniImpactCard, ScanLanding
 │   ├── map/                      # MapView (Leaflet), ViolationReportModal
 │   ├── chat/                     # GreenChatbot (floating button + drawer)
 │   ├── auth/                     # LoginModal, AuthGuard
 │   ├── admin/                    # Admin-specific components
 │   ├── knowledge/                # ArticleCard
 │   ├── onboarding/               # OnboardingSlides
+│   ├── profile/                  # QRModal (avatar + QR + share/save)
 │   ├── waste/                    # WasteTypeCard, WasteDetailSection
-│   └── ui/                       # Badge, PointsToast, LoadingSpinner, ComingSoon
+│   └── ui/                       # Badge, PointsToast, LoadingSpinner,
+│                                 # ComingSoon, ShareButton, StreakCard
 ├── services/
 │   ├── firebaseConfig.ts         # Firebase init (Auth + Firestore + Storage)
 │   ├── geminiService.ts          # Client → /api/analyze
-│   ├── adminService.ts           # Admin CRUD + points awarding
-│   ├── violationService.ts       # Violation CRUD + upvote + GPS
+│   ├── adminService.ts           # Admin CRUD + cấp điểm thưởng
+│   ├── violationService.ts       # Vi phạm CRUD + upvote + GPS
 │   ├── scanHistoryService.ts     # Per-user scan history (Firestore)
-│   ├── pointsService.ts          # Points/leaderboard queries
-│   ├── osmService.ts             # OpenStreetMap: Nominatim search + Overpass POIs
+│   ├── pointsService.ts          # Points, streak, milestone, leaderboard
+│   ├── rewardsService.ts         # Đổi thưởng, danh mục phần thưởng
+│   ├── compostService.ts         # Hướng dẫn ủ phân hữu cơ
+│   ├── publicProfileService.ts   # Hồ sơ công khai (cho QR/share)
+│   ├── osmService.ts             # OpenStreetMap: Nominatim + Overpass POIs
 │   ├── rssService.ts             # Client → /api/rss
 │   ├── aqiService.ts             # Client → /api/aqi
 │   └── settingsService.ts        # App settings (localStorage)
@@ -108,11 +115,13 @@ ecosort-web/
 │   └── scanStore.ts              # Zustand: scan image/base64/result/error
 ├── utils/
 │   ├── chatGuard.ts              # Chatbot topic filter + rate limiter
+│   ├── shareCard.ts              # html2canvas share card generator + CORS fallback
 │   ├── formatters.ts             # Date/number formatting
 │   └── rssHelpers.ts             # RSS dedup/filter helpers
 ├── constants/
 │   ├── wasteCategories.ts        # 6 waste types with colors/icons
-│   └── knowledgeData.ts          # Educational article content
+│   ├── knowledgeData.ts          # Educational article content
+│   └── greenTips.ts              # 80+ mẹo xanh + GROUP_ICONS mapping
 ├── public/                       # Static assets, manifest.json, icons
 ├── __tests__/                    # Vitest unit tests
 ├── firebase.json                 # Firebase project config
@@ -163,7 +172,7 @@ Key files:
 
 - **Zustand** (`store/scanStore.ts`) — scan state across navigation
 - **Firebase** (`services/firebaseConfig.ts` + `firebase.json`) — Auth (anonymous + Google), Firestore, Storage
-- **localStorage** — `scanHistoryService` (per-user history), `settingsService`, AQI cache (1h TTL), chat rate limit
+- **localStorage** — `settingsService`, AQI cache (1h TTL), chat rate limit
 - **sessionStorage** — RSS cache (30 min TTL)
 
 ### Firestore Collections
@@ -189,11 +198,37 @@ violations/{violationId}
 scanStats/{userId}
   ├── totalScans, lastScanAt
   └── categoryCounts: { recyclable, organic, ... }
+
+rewards/                            # Phần thưởng catalog
+  └── redemptions/{redemptionId}    # Lịch sử đổi thưởng
 ```
 
 **Storage paths**: `violations/{violationId}/{fileName}` — max 3 images, 10MB each, image/* only.
 
 **Security rules**: `firestore.rules` uses `isAdmin()` helper (checks `users/{uid}.role == 'admin'`) and `isOwner(userId)` for row-level security. Admin can read all `scanHistory` via collectionGroup query.
+
+### Share Card Architecture (`utils/shareCard.ts`)
+
+```
+shareGeneratedCard()
+  │  1. Detect hidden container (width=0/height=0)
+  │  2. Temporarily reveal for html2canvas capture
+  ▼
+captureElement() → html2canvas
+  │  useCORS=true (try first)
+  │  fallback: allowTaint=true (retry on cross-origin failure)
+  ▼
+canvasToBlob() → PNG
+  │
+  ├─ navigator.share (mobile) → native share sheet
+  └─ fallback → download as file
+```
+
+Used by:
+- `QRModal` — personal QR code card with avatar
+- `StreakCard` — streak achievement card (1080×1080)
+
+**Important**: Share card templates live in hidden containers (`width:0, height:0`). The `captureElement()` function auto-reveals them during capture. Cross-origin images (Google profile photos) need `crossOrigin="anonymous"` + `referrerPolicy="no-referrer"` on `<img>` tags.
 
 ### Map & OSM Architecture
 
@@ -217,6 +252,24 @@ Layout (top-right column):
 - `fetchNearbyPOIs(lat, lng)` → Overpass API querying `amenity=recycling`, `landuse=landfill`, `amenity=waste_disposal` etc.
 - Both APIs are **free, no API key** needed. Rate limit: 1 req/sec (Nominatim policy).
 
+### Streak & Points System (`services/pointsService.ts`)
+
+```
+Scan → +10 points base
+  ├── Streak day +1 (if scanned today)
+  ├── Streak bonus at milestones:
+  │   3 days → +20, 7 days → +50, 14 days → +100
+  │   30 days → +200, 60 days → +500, 100 days → +1000
+  └── Shield: 3/month, auto-used to protect streak on missed days
+```
+
+### Green Tips (`constants/greenTips.ts`)
+
+80+ tips across 10 groups with emoji icons (GROUP_ICONS mapping):
+- 🏠 Nhà bếp, 🏢 Văn phòng, 🛒 Mua sắm, ✈️ Du lịch
+- 👨‍👩‍👧‍👦 Cộng đồng, 🏫 Trường học, 🏥 Y tế
+- 🔧 DIY & Tái sử dụng, 📱 Công nghệ, 🌳 Vườn & Ngoài trời
+
 ### Routes
 
 | Route | Purpose |
@@ -225,8 +278,10 @@ Layout (top-right column):
 | `/waste-types`, `/waste-types/[category]` | 6 waste categories guide |
 | `/knowledge`, `/knowledge/[article]` | Color-coded educational articles |
 | `/tin-tuc` | RSS news + AQI widget + Green Chatbot UI |
-| `/map` | OpenStreetMap + Leaflet — POIs (Overpass), Nominatim address search |
-| `/rewards`, `/leaderboard`, `/profile` | Gamification + user history |
+| `/map` | OpenStreetMap + Leaflet — POIs, address search, violation reports |
+| `/meo-xanh` | 80+ mẹo xanh, 10 nhóm, share per tip |
+| `/rewards` | Cửa hàng phần thưởng + lịch sử đổi |
+| `/leaderboard`, `/profile` | Gamification + user history + QR code |
 | `/onboarding` | First-run flow |
 | `/admin`, `/admin/users`, `/admin/scans`, `/admin/violations` | Admin dashboard (auth-gated) |
 
@@ -267,13 +322,30 @@ NEXT_PUBLIC_FIREBASE_APP_ID=
 
 `NEXT_PUBLIC_GEMINI_API_KEY` and `NEXT_PUBLIC_AQICN_API_KEY` are **legacy/deprecated** — keys must stay server-side via `/api/*`. Don't reintroduce them.
 
-## Design tokens
+## Design tokens & UI conventions
 
 - Primary `#22C55E` (green-500) — also PWA theme color in manifest/viewport
-- Background `#F0FDF4` (green-50)
+- Background `#F0FDF4` (green-50) or `#FFFFFF` — **KHÔNG dùng** `#F4F7F4`
+- Cards: `bg-white rounded-xl shadow-sm border border-gray-100`
+- Highlight cards: `bg-gradient-to-r from-green-500 to-emerald-600`
+- Tab switcher: `bg-gray-100 rounded-xl p-1` — active: `bg-white text-green-600 shadow`
+- Tab active đậm: `bg-green-600 text-white` **chỉ dùng cho action button**, KHÔNG dùng cho tab nav
+- Tiêu đề mục: `text-gray-800` hoặc `text-green-800`
 - `MobileContainer` max-width `430px`
 - Touch targets ≥ 44×44 px
 - Safe areas: `env(safe-area-inset-bottom)` on BottomNav and camera controls
+- **Tất cả text tiếng Việt phải có dấu** — không bao giờ dùng tiếng Việt không dấu
+
+### Phong cách thiết kế (Legacy Green Theme)
+
+Khi thêm component mới hoặc sửa UI, tuân thủ nguyên tắc:
+1. Nền trang: `bg-white` hoặc `bg-[#F0FDF4]`
+2. Card: `bg-white rounded-xl shadow-sm border border-gray-100`
+3. Card highlight: `bg-gradient-to-r from-green-500 to-emerald-600`
+4. Chữ header trong card gradient: font thường, `opacity-80` — KHÔNG dùng `uppercase tracking`
+5. Modal: `fixed inset-0` với `overflow: hidden` trên body — giới hạn trong viewport, KHÔNG vượt ra ngoài
+6. Content area: `pb-20` hoặc `pb-24` để tránh bị menu bar che khuất
+7. CO₂ hiển thị đúng công thức hoá học: `CO<sub>2</sub>` hoặc `CO₂` (subscript 2)
 
 ## Accessibility
 
@@ -298,6 +370,9 @@ NEXT_PUBLIC_FIREBASE_APP_ID=
 9. **Empty `eslint-disable` comments** — always justify why
 10. **Mock data on map** — always use real OSM data via Overpass API
 11. **Bottom-right floating buttons on map** — conflicts with chatbot; use top-right column
+12. **Tiếng Việt không dấu** — tất cả UI text, toast, alert, status label PHẢI có dấu đầy đủ
+13. **Share card `left:-9999px`** — dùng `width:0 height:0 overflow:hidden` + auto-reveal thay thế
+14. **`<img>` cross-origin thiếu attributes** — luôn thêm `crossOrigin="anonymous" referrerPolicy="no-referrer"` cho ảnh từ Google/external
 
 ## Review workflow
 
@@ -334,3 +409,14 @@ git push origin main
 ```
 
 Commit convention: `feat:`, `fix:`, `chore:`, `docs:`
+
+## BottomNav Tab Order
+
+Menu bar hiển thị theo thứ tự:
+1. 📸 Scan (`/scan`)
+2. 📚 Kiến thức (`/knowledge`)
+3. 🗺️ Bản đồ (`/map`)
+4. 📰 Tin tức (`/tin-tuc`)
+5. 🌿 Mẹo xanh (`/meo-xanh`)
+6. 🏆 Thưởng (`/rewards`)
+7. 👤 Hồ sơ (`/profile`)
