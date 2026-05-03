@@ -216,15 +216,36 @@ export async function migrateLocalScansToFirestore(uid: string): Promise<void> {
 
   await batch.commit();
   clearLocalScanHistory();
+}/**
+ * Upload a scan image to Firebase Storage (can be called in parallel with AI analysis).
+ * Returns the download URL or null if upload fails or user is not logged in.
+ */
+export async function uploadScanImage(base64: string, imageDataUrl: string): Promise<string | null> {
+  const user = auth.currentUser;
+  if (!user || user.isAnonymous) return null;
+
+  try {
+    const id = `scan_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const storageRef = ref(storage, `users/${user.uid}/scans/${id}.jpg`);
+    const base64Data = imageDataUrl.startsWith('data:') ? imageDataUrl.split(',')[1] : base64;
+    const contentType = imageDataUrl.match(/data:(image\/\w+);/)?.[1] || 'image/jpeg';
+    await uploadString(storageRef, base64Data, 'base64', { contentType });
+    return await getDownloadURL(storageRef);
+  } catch (error) {
+    console.error('Failed to pre-upload scan image:', error);
+    return null;
+  }
 }
 
 /**
  * Add a new scan item to history and save to Firebase if logged in.
  * Images are uploaded at ORIGINAL quality (no compression) to Firebase Storage.
+ * Accepts optional pre-started upload promise for parallel upload.
  */
 export async function addScanItem(
   result: WasteAnalysisResult,
-  imageDataUrl: string
+  imageDataUrl: string,
+  uploadPromise?: Promise<string | null> | null
 ): Promise<ScanHistoryItem | null> {
   if (!result.detected || !result.category || !result.bin_color) {
     return null;
@@ -260,14 +281,21 @@ export async function addScanItem(
     // Sync to Firebase if user is logged in
     if (user && !user.isAnonymous) {
       try {
-        // Upload ORIGINAL quality image to Storage (no compression)
-        const storageRef = ref(storage, `users/${user.uid}/scans/${id}.jpg`);
-        const base64Data = imageDataUrl.split(',')[1];
-        const contentType = imageDataUrl.match(/data:(image\/\w+);/)?.[1] || 'image/jpeg';
-        await uploadString(storageRef, base64Data, 'base64', { contentType });
+        // Use pre-uploaded image URL if available, otherwise upload now
+        let downloadURL: string | null = null;
+        if (uploadPromise) {
+          downloadURL = await uploadPromise;
+        }
         
-        // Get the download URL
-        const downloadURL = await getDownloadURL(storageRef);
+        if (!downloadURL) {
+          // Fallback: upload now if parallel upload wasn't started or failed
+          const storageRef = ref(storage, `users/${user.uid}/scans/${id}.jpg`);
+          const base64Data = imageDataUrl.split(',')[1];
+          const contentType = imageDataUrl.match(/data:(image\/\w+);/)?.[1] || 'image/jpeg';
+          await uploadString(storageRef, base64Data, 'base64', { contentType });
+          downloadURL = await getDownloadURL(storageRef);
+        }
+        
         newItem.imageDataUrl = downloadURL; // Replace base64 with remote URL
         
         // Save to Firestore (only URL, not base64 — saves Firestore space)

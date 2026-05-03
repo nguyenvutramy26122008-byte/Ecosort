@@ -8,7 +8,7 @@ interface UseGeminiScanReturn {
   error: string | null;
   result: WasteAnalysisResult | null;
   imageUri: string | null;
-  analyzeWaste: (base64: string, imageUri: string) => Promise<WasteAnalysisResult | null>;
+  analyzeWaste: (base64: string, imageUri: string, uploadPromise?: Promise<string | null> | null) => Promise<WasteAnalysisResult | null>;
   retry: () => Promise<WasteAnalysisResult | null>;
   reset: () => void;
 }
@@ -20,7 +20,11 @@ export const useGeminiScan = (): UseGeminiScanReturn => {
   const result = useScanStore((s) => s.lastResult);
   const imageUri = useScanStore((s) => s.lastImageUri);
 
-  const analyzeWaste = useCallback(async (base64: string, uri: string): Promise<WasteAnalysisResult | null> => {
+  const analyzeWaste = useCallback(async (
+    base64: string,
+    uri: string,
+    uploadPromise?: Promise<string | null> | null
+  ): Promise<WasteAnalysisResult | null> => {
     const store = useScanStore.getState();
     if (store.isScanning) {
       return null;
@@ -39,7 +43,7 @@ export const useGeminiScan = (): UseGeminiScanReturn => {
       // Add to scan history if waste was detected
       if (analysisResult.detected) {
         try {
-          const savedItem = await addScanItem(analysisResult, uri);
+          const savedItem = await addScanItem(analysisResult, uri, uploadPromise);
           if (savedItem) {
             useScanStore.getState().addToHistory(savedItem);
           }

@@ -4,7 +4,6 @@ import {
   collection,
   collectionGroup,
   doc,
-  getCountFromServer,
   getDoc,
   getDocs,
   limit,
@@ -452,37 +451,23 @@ export async function getUserLeaderboardRank(
 ): Promise<number | null> {
   if (!userId) return null;
 
-  const userRef = doc(db, 'users', userId);
-  const userSnap = await getDoc(userRef);
-  if (!userSnap.exists()) return null;
-
-  const data = userSnap.data();
-  const field =
-    period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
-  const currentValue = Number(data[field] || 0);
-
   try {
-    const usersRef = collection(db, 'users');
-    const higherScoreQuery = query(
-      usersRef,
-      where(field, '>', currentValue)
-    );
-    const higherScoreCount = await getCountFromServer(higherScoreQuery);
-    return higherScoreCount.data().count + 1;
-  } catch {
-    // Fallback: fetch leaderboard and find position
-    try {
-      const allProfiles = await getLeaderboard('all', 100);
-      const sorted = allProfiles.sort((a, b) => {
-        const aVal = period === 'week' ? a.weeklyPoints : period === 'month' ? a.monthlyPoints : a.totalPoints;
-        const bVal = period === 'week' ? b.weeklyPoints : period === 'month' ? b.monthlyPoints : b.totalPoints;
-        return bVal - aVal;
-      });
-      const index = sorted.findIndex((entry) => entry.uid === userId);
-      return index >= 0 ? index + 1 : sorted.length + 1;
-    } catch {
-      return null;
-    }
+    // Fetch all users and sort to find position
+    const allProfiles = await getLeaderboard(period, 100);
+    
+    if (allProfiles.length === 0) return 1; // Only user
+    
+    const sorted = allProfiles.sort((a, b) => {
+      const aVal = period === 'week' ? a.weeklyPoints : period === 'month' ? a.monthlyPoints : a.totalPoints;
+      const bVal = period === 'week' ? b.weeklyPoints : period === 'month' ? b.monthlyPoints : b.totalPoints;
+      return bVal - aVal;
+    });
+    
+    const index = sorted.findIndex((entry) => entry.uid === userId);
+    return index >= 0 ? index + 1 : sorted.length + 1;
+  } catch (error) {
+    console.error('Error fetching user rank:', error);
+    return null;
   }
 }
 

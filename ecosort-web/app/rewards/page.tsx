@@ -371,21 +371,21 @@ export default function RewardsPage() {
       <TopBar title="Thưởng" />
       <div className="flex-1 overflow-y-auto">
         <div className="w-full p-4 pb-24">
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
-            <p className="text-sm opacity-80">Điểm tích lũy của bạn</p>
+          <div className="bg-white border-2 border-green-300 rounded-xl p-4 mb-6">
+            <p className="text-sm text-green-700 font-medium">Điểm tích lũy của bạn</p>
             <div className="flex items-center gap-2">
-              <p className="text-3xl font-bold">
+              <p className="text-3xl font-bold text-green-800">
                 {snapshot.totalPoints.toLocaleString('vi-VN')}
-                <span className="text-lg"> điểm</span>
+                <span className="text-lg text-green-600"> điểm</span>
               </p>
               <span className="text-lg">{getTierEmoji(getCurrentTier(snapshot.totalPoints).key)}</span>
             </div>
-            <p className="text-xs opacity-80 mt-1">
+            <p className="text-xs text-green-600/80 mt-1">
               Scan thành công +5 điểm · tối đa 50 điểm/ngày
             </p>
             <button
               onClick={() => setShowTiersModal(true)}
-              className="mt-2 px-4 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg text-xs font-medium transition-colors"
+              className="mt-2 px-4 py-1.5 bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg text-xs font-medium text-green-700 transition-colors"
             >
               {getTierEmoji(getCurrentTier(snapshot.totalPoints).key)} Xem mốc thưởng →
             </button>

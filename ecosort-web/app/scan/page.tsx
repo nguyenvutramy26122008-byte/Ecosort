@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import TopBar from '@/components/layout/TopBar';
@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useGeminiScan } from '@/hooks/useGeminiScan';
 import { useScanStore } from '@/store/scanStore';
 import { loadScanHistory } from '@/services/scanHistoryService';
+import { uploadScanImage } from '@/services/scanHistoryService';
 import { shouldShowOnboarding } from '@/components/onboarding/OnboardingScreen';
 
 const CameraView = dynamic(() => import('@/components/scan/CameraView'), {
@@ -40,6 +41,7 @@ export default function ScanPage() {
   const quickScan = useScanStore((s) => s.quickScan);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
   const [checked, setChecked] = useState(false);
+  const uploadPromiseRef = useRef<Promise<string | null> | null>(null);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -82,7 +84,13 @@ export default function ScanPage() {
   }
 
   const handleCapture = async (base64: string, imageUri: string) => {
-    const result = await analyzeWaste(base64, imageUri);
+    // Close camera immediately so user sees loading spinner
+    setCameraActive(false);
+
+    // Start uploading image to Firebase Storage in parallel with AI analysis
+    uploadPromiseRef.current = uploadScanImage(base64, imageUri);
+
+    const result = await analyzeWaste(base64, imageUri, uploadPromiseRef.current);
     if (result) {
       router.push('/scan/result');
     }
