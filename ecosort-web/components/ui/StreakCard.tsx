@@ -131,10 +131,11 @@ export default function StreakCard({
         </div>
       </div>
 
-      <div className="pointer-events-none fixed left-[-9999px] top-0 z-[-1]">
+      <div aria-hidden="true" className="pointer-events-none absolute overflow-hidden" style={{ width: 0, height: 0 }}>
         <div
           ref={shareRef}
-          className="flex h-[1080px] w-[1080px] flex-col justify-between overflow-hidden rounded-[48px] bg-[radial-gradient(circle_at_top,#86efac_0%,#166534_45%,#0f172a_100%)] p-16 text-white"
+          style={{ width: 1080, height: 1080 }}
+          className="flex flex-col justify-between overflow-hidden rounded-[48px] bg-[radial-gradient(circle_at_top,#86efac_0%,#166534_45%,#0f172a_100%)] p-16 text-white"
         >
           <div>
             <p className="text-5xl font-black tracking-[0.18em]">EcoSort</p>
