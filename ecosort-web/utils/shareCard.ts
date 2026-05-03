@@ -5,12 +5,14 @@ export async function generateCardImageBlob(element: HTMLElement): Promise<Blob>
     backgroundColor: null,
     scale: 2,
     useCORS: true,
+    allowTaint: false,
+    logging: false,
   });
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (!blob) {
-        reject(new Error('Khong the tao anh chia se.'));
+        reject(new Error('Không thể tạo ảnh chia sẻ.'));
         return;
       }
       resolve(blob);
@@ -24,7 +26,29 @@ export async function shareGeneratedCard(options: {
   title: string;
   text: string;
 }): Promise<void> {
-  const blob = await generateCardImageBlob(options.element);
+  let blob: Blob;
+  try {
+    blob = await generateCardImageBlob(options.element);
+  } catch {
+    // Fallback: retry with allowTaint for cross-origin images
+    const canvas = await html2canvas(options.element, {
+      backgroundColor: null,
+      scale: 2,
+      useCORS: false,
+      allowTaint: true,
+      logging: false,
+    });
+    blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((b) => {
+        if (!b) {
+          reject(new Error('Không thể tạo ảnh chia sẻ.'));
+          return;
+        }
+        resolve(b);
+      }, 'image/png');
+    });
+  }
+
   const file = new File([blob], options.fileName, { type: 'image/png' });
 
   if (

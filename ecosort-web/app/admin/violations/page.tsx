@@ -28,10 +28,10 @@ type StatusFilter = '' | 'pending' | 'processing' | 'approved' | 'rejected';
 type ActionType = 'approve' | 'process' | 'reject' | 'delete';
 
 const STATUS_CONFIG = {
-  pending: { label: 'Cho duyet', color: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
-  processing: { label: 'Dang xu ly', color: 'bg-amber-100 text-amber-700', icon: Clock },
-  approved: { label: 'Da duyet', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
-  rejected: { label: 'Tu choi', color: 'bg-rose-100 text-rose-700', icon: Ban },
+  pending: { label: 'Chờ duyệt', color: 'bg-blue-100 text-blue-700', icon: AlertTriangle },
+  processing: { label: 'Đang xử lý', color: 'bg-amber-100 text-amber-700', icon: Clock },
+  approved: { label: 'Đã duyệt', color: 'bg-green-100 text-green-700', icon: CheckCircle2 },
+  rejected: { label: 'Từ chối', color: 'bg-rose-100 text-rose-700', icon: Ban },
 } as const;
 
 export default function AdminViolationsPage() {
@@ -159,41 +159,41 @@ export default function AdminViolationsPage() {
 
     if (type === 'approve') {
       return {
-        title: 'Duyet bao cao',
-        message: `Xac nhan duyet vi pham "${violation.type}" do ${violation.userName} bao cao? User se duoc cong them 10 diem bonus.`,
+        title: 'Duyệt báo cáo',
+        message: `Xác nhận duyệt vi phạm "${violation.type}" do ${violation.userName} báo cáo? Người dùng sẽ được cộng thêm 10 điểm bonus.`,
         variant: 'info' as const,
       };
     }
 
     if (type === 'process') {
       return {
-        title: 'Danh dau dang xu ly',
-        message: `Chuyen bao cao "${violation.type}" sang trang thai dang xu ly?`,
+        title: 'Đánh dấu đang xử lý',
+        message: `Chuyển báo cáo "${violation.type}" sang trạng thái đang xử lý?`,
         variant: 'warning' as const,
       };
     }
 
     if (type === 'reject') {
       return {
-        title: 'Tu choi bao cao',
-        message: `Danh dau bao cao "${violation.type}" la khong hop le? User van giu 50 diem da nhan khi gui bao cao.`,
+        title: 'Từ chối báo cáo',
+        message: `Đánh dấu báo cáo "${violation.type}" là không hợp lệ? Người dùng vẫn giữ 50 điểm đã nhận khi gửi báo cáo.`,
         variant: 'danger' as const,
       };
     }
 
     return {
-      title: 'Xoa bao cao',
-      message: 'Ban chac chan muon xoa bao cao nay? Thao tac nay khong the hoan tac.',
+      title: 'Xoá báo cáo',
+      message: 'Bạn chắc chắn muốn xoá báo cáo này? Thao tác này không thể hoàn tác.',
       variant: 'danger' as const,
     };
   };
 
   const statusTabs: { value: StatusFilter; label: string }[] = [
-    { value: '', label: 'Tat ca' },
-    { value: 'pending', label: 'Cho duyet' },
-    { value: 'processing', label: 'Dang xu ly' },
-    { value: 'approved', label: 'Da duyet' },
-    { value: 'rejected', label: 'Tu choi' },
+    { value: '', label: 'Tất cả' },
+    { value: 'pending', label: 'Chờ duyệt' },
+    { value: 'processing', label: 'Đang xử lý' },
+    { value: 'approved', label: 'Đã duyệt' },
+    { value: 'rejected', label: 'Từ chối' },
   ];
 
   return (
@@ -261,8 +261,8 @@ export default function AdminViolationsPage() {
       ) : violations.length === 0 ? (
         <div className="rounded-2xl border border-gray-100 bg-white p-12 text-center">
           <AlertTriangle className="mx-auto mb-4 h-16 w-16 text-gray-300" />
-          <h3 className="mb-1 text-lg font-semibold text-gray-600">Chua co bao cao vi pham</h3>
-          <p className="text-sm text-gray-400">Khong tim thay ket qua phu hop.</p>
+          <h3 className="mb-1 text-lg font-semibold text-gray-600">Chưa có báo cáo vi phạm</h3>
+          <p className="text-sm text-gray-400">Không tìm thấy kết quả phù hợp.</p>
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
@@ -374,7 +374,7 @@ export default function AdminViolationsPage() {
                             <button
                               onClick={() => handleAction('process', violation)}
                               className="rounded-lg p-2 text-amber-600 transition-colors hover:bg-amber-50"
-                              title="Danh dau dang xu ly"
+                              title="Đánh dấu đang xử lý"
                             >
                               <Clock className="h-4 w-4" />
                             </button>
@@ -383,7 +383,7 @@ export default function AdminViolationsPage() {
                             <button
                               onClick={() => handleAction('approve', violation)}
                               className="rounded-lg p-2 text-green-600 transition-colors hover:bg-green-50"
-                              title="Duyet (+10 bonus)"
+                              title="Duyệt (+10 bonus)"
                             >
                               <Award className="h-4 w-4" />
                             </button>
@@ -392,7 +392,7 @@ export default function AdminViolationsPage() {
                             <button
                               onClick={() => handleAction('reject', violation)}
                               className="rounded-lg p-2 text-rose-600 transition-colors hover:bg-rose-50"
-                              title="Tu choi"
+                              title="Từ chối"
                             >
                               <Ban className="h-4 w-4" />
                             </button>
@@ -400,7 +400,7 @@ export default function AdminViolationsPage() {
                           <button
                             onClick={() => handleAction('delete', violation)}
                             className="rounded-lg p-2 text-red-500 transition-colors hover:bg-red-50"
-                            title="Xoa"
+                            title="Xoá"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -423,10 +423,10 @@ export default function AdminViolationsPage() {
                 {loadingMore ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Dang tai...
+                    Đang tải...
                   </span>
                 ) : (
-                  'Tai them'
+                  'Tải thêm'
                 )}
               </button>
             </div>

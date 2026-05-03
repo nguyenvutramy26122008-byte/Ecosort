@@ -411,6 +411,7 @@ export default function ProfilePage() {
           onClose={() => setShowQRModal(false)}
           uid={user.uid}
           displayName={user.displayName || 'Người dùng EcoSort'}
+          photoURL={user.photoURL}
         />
       )}
 

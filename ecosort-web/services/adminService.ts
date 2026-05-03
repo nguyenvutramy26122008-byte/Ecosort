@@ -241,7 +241,7 @@ export async function awardPointsForViolation(userId: string): Promise<void> {
   await addPoints(
     userId,
     POINTS.VIOLATION_APPROVED_BONUS,
-    'Vi pham duoc xac nhan',
+    'Vi phạm được xác nhận',
     'violation_bonus',
     'confirmed'
   );
