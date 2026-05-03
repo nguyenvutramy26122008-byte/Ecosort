@@ -5,6 +5,7 @@ import { Recycle, Loader2, RefreshCw, AlertCircle, SlidersHorizontal } from 'luc
 import { getAllScans, ScanData } from '@/services/adminService';
 import { WASTE_COLORS, WasteCategory } from '@/constants/wasteCategories';
 import { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
+import { LightboxThumbnail } from '@/components/ui/ImageLightbox';
 
 const CATEGORY_LABELS: Record<string, string> = {
   recyclable: 'Tái chế',
@@ -208,11 +209,10 @@ export default function AdminScansPage() {
                   >
                     <td className="px-6 py-4">
                       {scan.imageDataUrl ? (
-                        <img
+                        <LightboxThumbnail
                           src={scan.imageDataUrl}
-                          alt="Scan"
+                          alt={scan.wasteType}
                           className="w-12 h-12 rounded-lg object-cover"
-                          referrerPolicy="no-referrer"
                         />
                       ) : (
                         <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">

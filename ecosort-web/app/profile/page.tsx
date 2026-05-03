@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import TopBar from '@/components/layout/TopBar';
 import QRModal from '@/components/profile/QRModal';
+import PointTiersModal, { getCurrentTier, getTierEmoji } from '@/components/ui/PointTiersModal';
 import { db } from '@/services/firebaseConfig';
 import { useAuth } from '@/hooks/useAuth';
 import { useGreenImpact } from '@/hooks/useGreenImpact';
@@ -13,6 +14,7 @@ import { useScanStore } from '@/store/scanStore';
 const APP_VERSION = '3.2.2';
 
 type ProfileModal = 'intro' | 'faq' | 'privacy' | null;
+type OverlayModal = 'qr' | 'tiers' | null;
 
 interface UserStatsSnapshot {
   totalPoints: number;
@@ -47,6 +49,7 @@ export default function ProfilePage() {
   const impact = useGreenImpact();
   const [firebaseStats, setFirebaseStats] = useState<UserStatsSnapshot | null>(null);
   const [showQRModal, setShowQRModal] = useState(false);
+  const [showTiersModal, setShowTiersModal] = useState(false);
   const [activeModal, setActiveModal] = useState<ProfileModal>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -164,22 +167,30 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4">
-            <ProfileStat
-              icon="📷"
-              label="Tổng scan"
-              value={summary.totalScans.toLocaleString('vi-VN')}
-            />
-            <ProfileStat
-              icon="⭐"
-              label="Tổng điểm"
-              value={summary.totalPoints.toLocaleString('vi-VN')}
-            />
-            <ProfileStat
-              icon="🌿"
-              label={<>CO<sub className="text-[0.6em] font-bold align-baseline relative top-[0.3em]">2</sub> tiết kiệm</>}
-              value={`${summary.totalCO2Saved.toFixed(2)} kg`}
-            />
+          <div className="mt-4 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4">
+            <div className="grid grid-cols-3 gap-3">
+              <ProfileStat
+                icon="📷"
+                label="Tổng scan"
+                value={summary.totalScans.toLocaleString('vi-VN')}
+              />
+              <ProfileStat
+                icon="⭐"
+                label={<><span className="text-xs">{getTierEmoji(getCurrentTier(summary.totalPoints).key)}</span> Tổng điểm</>}
+                value={summary.totalPoints.toLocaleString('vi-VN')}
+              />
+              <ProfileStat
+                icon="🌿"
+                label={<>CO<sub className="text-[0.6em] font-bold align-baseline relative top-[0.3em]">2</sub> tiết kiệm</>}
+                value={`${summary.totalCO2Saved.toFixed(2)} kg`}
+              />
+            </div>
+            <button
+              onClick={() => setShowTiersModal(true)}
+              className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-white/15 hover:bg-white/25 rounded-lg text-sm font-medium text-white transition-colors active:scale-95"
+            >
+              {getTierEmoji(getCurrentTier(summary.totalPoints).key)} Xem mốc thưởng →
+            </button>
           </div>
 
           <div className="mt-6 rounded-xl bg-white p-4 shadow-sm">
@@ -596,6 +607,12 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
+
+      <PointTiersModal
+        isOpen={showTiersModal}
+        onClose={() => setShowTiersModal(false)}
+        currentPoints={summary.totalPoints}
+      />
     </>
   );
 }

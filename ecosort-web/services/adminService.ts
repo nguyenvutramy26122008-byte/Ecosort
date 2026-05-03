@@ -1,4 +1,4 @@
-import { db } from './firebaseConfig';
+import { db, storage } from './firebaseConfig';
 import {
   collection,
   collectionGroup,
@@ -16,8 +16,10 @@ import {
   QueryDocumentSnapshot,
   DocumentData,
 } from 'firebase/firestore';
+import { ref, uploadString, getDownloadURL } from 'firebase/storage';
 import { WasteCategory } from '../constants/wasteCategories';
 import { addPoints, POINTS } from './pointsService';
+import { POINT_TIERS, getCurrentTier } from '../components/ui/PointTiersModal';
 
 const PAGE_SIZE = 50;
 
@@ -399,4 +401,126 @@ export async function getUserGrowthStats(months = 6): Promise<MonthlyStat[]> {
   });
 
   return Object.entries(monthlyCounts).map(([month, count]) => ({ month, count }));
+}
+
+// ===================== LEADERBOARD FOR ADMIN =====================
+
+export interface AdminLeaderboardEntry {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL: string;
+  totalPoints: number;
+  totalScans: number;
+  currentStreak: number;
+  totalCO2Saved: number;
+  tierKey: string;
+  tierName: string;
+}
+
+export async function getLeaderboardForAdmin(
+  sortBy: 'totalPoints' | 'totalScans' | 'totalCO2Saved' = 'totalPoints',
+  limitCount = 50
+): Promise<AdminLeaderboardEntry[]> {
+  const usersRef = collection(db, 'users');
+  const usersQuery = query(usersRef, orderBy(sortBy, 'desc'), limit(limitCount));
+  const snapshot = await getDocs(usersQuery);
+
+  return snapshot.docs.map((docSnap) => {
+    const row = docSnap.data();
+    const totalPoints = row.totalPoints || 0;
+    const tier = getCurrentTier(totalPoints);
+    return {
+      uid: docSnap.id,
+      displayName: row.displayName || 'Ẩn danh',
+      email: row.email || '',
+      photoURL: row.photoURL || '',
+      totalPoints,
+      totalScans: row.totalScans || 0,
+      currentStreak: row.currentStreak || 0,
+      totalCO2Saved: row.totalCO2Saved || 0,
+      tierKey: tier.key,
+      tierName: tier.name,
+    };
+  });
+}
+
+// ===================== BADGE DISTRIBUTION =====================
+
+export interface BadgeDistribution {
+  tierKey: string;
+  tierName: string;
+  count: number;
+  minPoints: number;
+}
+
+export async function getBadgeDistribution(): Promise<BadgeDistribution[]> {
+  const usersRef = collection(db, 'users');
+  const snapshot = await getDocs(usersRef);
+
+  const tierCounts: Record<string, number> = {};
+  POINT_TIERS.forEach((t) => {
+    tierCounts[t.key] = 0;
+  });
+
+  snapshot.forEach((docSnap) => {
+    const points = docSnap.data().totalPoints || 0;
+    const tier = getCurrentTier(points);
+    tierCounts[tier.key] = (tierCounts[tier.key] || 0) + 1;
+  });
+
+  return POINT_TIERS.map((t) => ({
+    tierKey: t.key,
+    tierName: t.name,
+    count: tierCounts[t.key] || 0,
+    minPoints: t.minPoints,
+  }));
+}
+
+// ===================== MIGRATE BASE64 → STORAGE =====================
+
+export interface MigrationResult {
+  total: number;
+  migrated: number;
+  errors: number;
+}
+
+export async function migrateBase64ImagesToStorage(): Promise<MigrationResult> {
+  const scansRef = collectionGroup(db, 'scanHistory');
+  const scansQuery = query(scansRef, orderBy('timestamp', 'desc'), limit(500));
+  const snapshot = await getDocs(scansQuery);
+
+  const result: MigrationResult = { total: 0, migrated: 0, errors: 0 };
+
+  for (const docSnap of snapshot.docs) {
+    const data = docSnap.data();
+    const imageDataUrl = data.imageDataUrl || '';
+
+    // Skip if already a URL (not base64)
+    if (!imageDataUrl.startsWith('data:')) continue;
+    result.total++;
+
+    try {
+      // Extract uid from path: users/{uid}/scanHistory/{scanId}
+      const pathParts = docSnap.ref.path.split('/');
+      const uid = pathParts[1];
+      const scanId = docSnap.id;
+
+      // Upload to Storage
+      const storageRef = ref(storage, `users/${uid}/scans/${scanId}.jpg`);
+      const base64Data = imageDataUrl.split(',')[1];
+      const contentType = imageDataUrl.match(/data:(image\/\w+);/)?.[1] || 'image/jpeg';
+      await uploadString(storageRef, base64Data, 'base64', { contentType });
+      const downloadURL = await getDownloadURL(storageRef);
+
+      // Update Firestore document with new URL
+      await updateDoc(docSnap.ref, { imageDataUrl: downloadURL });
+      result.migrated++;
+    } catch (err) {
+      console.error(`Failed to migrate scan ${docSnap.id}:`, err);
+      result.errors++;
+    }
+  }
+
+  return result;
 }

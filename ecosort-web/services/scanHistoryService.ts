@@ -8,7 +8,6 @@ import { POINTS, registerScanReward } from './pointsService';
 
 const STORAGE_KEY = 'ecosort_scan_history';
 const MAX_ITEMS = 200;
-const THUMBNAIL_SIZE = 100;
 
 /**
  * CO2 factors by category (kg CO2 saved per kg of waste)
@@ -51,7 +50,7 @@ export function calculateImpact(category: WasteCategory, isBulky: boolean) {
 
 export interface ScanHistoryItem {
   id: string;
-  imageDataUrl: string; // 100x100 thumbnail base64 or Firebase Storage URL
+  imageDataUrl: string; // Firebase Storage URL or base64 fallback
   wasteType: string;
   category: WasteCategory;
   confidence: number;
@@ -88,38 +87,6 @@ function migrateOldData(item: ScanHistoryItem): ScanHistoryItem {
  */
 function generateId(): string {
   return `scan_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-}
-
-/**
- * Resize image to thumbnail using canvas
- * @param dataUrl original image data URL
- * @returns base64 thumbnail
- */
-async function createThumbnail(dataUrl: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = THUMBNAIL_SIZE;
-      canvas.height = THUMBNAIL_SIZE;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Failed to get canvas context'));
-        return;
-      }
-
-      // Calculate crop to center square
-      const size = Math.min(img.width, img.height);
-      const x = (img.width - size) / 2;
-      const y = (img.height - size) / 2;
-
-      // Draw cropped and scaled
-      ctx.drawImage(img, x, y, size, size, 0, 0, THUMBNAIL_SIZE, THUMBNAIL_SIZE);
-      resolve(canvas.toDataURL('image/jpeg', 0.7));
-    };
-    img.onerror = () => reject(new Error('Failed to load image'));
-    img.src = dataUrl;
-  });
 }
 
 /**
@@ -253,6 +220,7 @@ export async function migrateLocalScansToFirestore(uid: string): Promise<void> {
 
 /**
  * Add a new scan item to history and save to Firebase if logged in.
+ * Images are uploaded at ORIGINAL quality (no compression) to Firebase Storage.
  */
 export async function addScanItem(
   result: WasteAnalysisResult,
@@ -263,9 +231,6 @@ export async function addScanItem(
   }
 
   try {
-    // Create thumbnail
-    const thumbnailDataUrl = await createThumbnail(imageDataUrl);
-
     // Calculate impact with bulky multiplier
     const isBulky = result.is_bulky || false;
     const impact = calculateImpact(result.category, isBulky);
@@ -273,7 +238,7 @@ export async function addScanItem(
 
     const newItem: ScanHistoryItem = {
       id,
-      imageDataUrl: thumbnailDataUrl, // default to local base64
+      imageDataUrl, // Keep original quality image
       wasteType: result.waste_type || 'Unknown',
       category: result.category,
       confidence: result.confidence || 0,
@@ -295,17 +260,17 @@ export async function addScanItem(
     // Sync to Firebase if user is logged in
     if (user && !user.isAnonymous) {
       try {
-        // Upload thumbnail to Storage
+        // Upload ORIGINAL quality image to Storage (no compression)
         const storageRef = ref(storage, `users/${user.uid}/scans/${id}.jpg`);
-        // Remove the data URI part: "data:image/jpeg;base64,"
-        const base64Data = thumbnailDataUrl.split(',')[1];
-        await uploadString(storageRef, base64Data, 'base64', { contentType: 'image/jpeg' });
+        const base64Data = imageDataUrl.split(',')[1];
+        const contentType = imageDataUrl.match(/data:(image\/\w+);/)?.[1] || 'image/jpeg';
+        await uploadString(storageRef, base64Data, 'base64', { contentType });
         
         // Get the download URL
         const downloadURL = await getDownloadURL(storageRef);
         newItem.imageDataUrl = downloadURL; // Replace base64 with remote URL
         
-        // Save to Firestore
+        // Save to Firestore (only URL, not base64 — saves Firestore space)
         const docRef = doc(db, `users/${user.uid}/scanHistory/${id}`);
         await setDoc(docRef, newItem);
         

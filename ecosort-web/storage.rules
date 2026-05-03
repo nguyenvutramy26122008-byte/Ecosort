@@ -1,6 +1,7 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Violation report images
     match /violations/{violationId}/{fileName} {
       allow read: if true;
       allow write: if request.auth != null
@@ -10,6 +11,18 @@ service firebase.storage {
       allow delete: if request.auth != null
                     && request.auth.uid ==
                        firestore.get(/databases/(default)/documents/violations/$(violationId)).data.userId;
+    }
+
+    // Scan history images — each user can only write to their own folder
+    match /users/{userId}/scans/{fileName} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.uid == userId
+                   && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if request.auth != null
+                    && request.auth.uid == userId;
     }
   }
 }

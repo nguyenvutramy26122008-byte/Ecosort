@@ -7,6 +7,7 @@ import { collection, doc, onSnapshot, orderBy, query, Timestamp } from 'firebase
 import TopBar from '@/components/layout/TopBar';
 import StreakCard from '@/components/ui/StreakCard';
 import { showPointsToast } from '@/components/ui/PointsToast';
+import PointTiersModal, { getCurrentTier, getTierEmoji } from '@/components/ui/PointTiersModal';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/services/firebaseConfig';
 import {
@@ -124,6 +125,7 @@ export default function RewardsPage() {
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState('');
   const [bannerMessage, setBannerMessage] = useState('');
+  const [showTiersModal, setShowTiersModal] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -371,13 +373,22 @@ export default function RewardsPage() {
         <div className="w-full p-4 pb-24">
           <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl p-4 mb-6 text-white">
             <p className="text-sm opacity-80">Điểm tích lũy của bạn</p>
-            <p className="text-3xl font-bold">
-              {snapshot.totalPoints.toLocaleString('vi-VN')}
-              <span className="text-lg"> điểm</span>
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-3xl font-bold">
+                {snapshot.totalPoints.toLocaleString('vi-VN')}
+                <span className="text-lg"> điểm</span>
+              </p>
+              <span className="text-lg">{getTierEmoji(getCurrentTier(snapshot.totalPoints).key)}</span>
+            </div>
             <p className="text-xs opacity-80 mt-1">
               Scan thành công +5 điểm · tối đa 50 điểm/ngày
             </p>
+            <button
+              onClick={() => setShowTiersModal(true)}
+              className="mt-2 px-4 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg text-xs font-medium transition-colors"
+            >
+              {getTierEmoji(getCurrentTier(snapshot.totalPoints).key)} Xem mốc thưởng →
+            </button>
           </div>
 
           {bannerMessage && (
@@ -1109,6 +1120,12 @@ export default function RewardsPage() {
           </div>
         </div>
       )}
+
+      <PointTiersModal
+        isOpen={showTiersModal}
+        onClose={() => setShowTiersModal(false)}
+        currentPoints={snapshot.totalPoints}
+      />
     </>
   );
 }
