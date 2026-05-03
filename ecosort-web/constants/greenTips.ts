@@ -16,6 +16,19 @@ export interface GreenTip {
   fact: string;
 }
 
+export const GROUP_ICONS: Record<GreenTip['group'], string> = {
+  'Nhựa & rác': '♻️',
+  'Điện & năng lượng': '⚡',
+  'Nước': '💧',
+  'Thực phẩm': '🍎',
+  'Mua sắm': '🛒',
+  'Di lại': '🚶',
+  'Trồng trọt': '🌱',
+  'Rác nguy hại': '☢️',
+  'Điện tử': '📱',
+  'Cộng đồng': '🤝',
+};
+
 export const GREEN_TIPS: GreenTip[] = [
   { id: 1, group: 'Nhựa & rác', title: 'Mang túi vải đi chợ', description: 'Luôn để sẵn 1-2 túi vải trong balo hoặc cốp xe để giảm túi nilon.', fact: '1 túi vải có thể thay thế hàng trăm túi nilon dùng 1 lần.' },
   { id: 2, group: 'Nhựa & rác', title: 'Dùng bình nước cá nhân', description: 'Nạp nước vào bình cá nhân khi đi học, đi làm thay vì mua chai nhựa mới.', fact: 'Thói quen này có thể giảm hàng trăm chai nhựa mỗi năm.' },

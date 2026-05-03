@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import TopBar from '@/components/layout/TopBar';
-import { GREEN_TIPS, getTipOfTheDay, type GreenTip } from '@/constants/greenTips';
+import { GREEN_TIPS, GROUP_ICONS, getTipOfTheDay, type GreenTip } from '@/constants/greenTips';
 import {
   COMPOST_CHECKLIST,
   getCompostProgress,
@@ -98,7 +98,7 @@ export default function MeoXanhPage() {
                   </div>
                   <div className="bg-white/20 rounded-lg px-3 py-2 text-right">
                     <p className="text-xs text-green-100/80">Nhóm</p>
-                    <p className="text-sm font-semibold">{currentTip.group}</p>
+                    <p className="text-sm font-semibold">{GROUP_ICONS[currentTip.group]} {currentTip.group}</p>
                   </div>
                 </div>
                 <div className="mt-4 bg-white/10 rounded-xl p-4 text-sm">
@@ -129,7 +129,7 @@ export default function MeoXanhPage() {
                       tip.id === currentTip.id ? 'bg-green-50 ring-2 ring-green-300' : 'bg-white'
                     }`}
                   >
-                    <p className="text-xs text-green-700 font-medium">{tip.group}</p>
+                    <p className="text-xs text-green-700 font-medium">{GROUP_ICONS[tip.group]} {tip.group}</p>
                     <h4 className="mt-2 font-bold text-gray-900">{tip.title}</h4>
                     <p className="mt-1 text-sm text-gray-600 line-clamp-2">{tip.description}</p>
                   </button>
