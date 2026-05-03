@@ -20,6 +20,7 @@ import {
 } from '@/services/rewardsService';
 
 type RewardsTab = 'overview' | 'catalog' | 'history' | 'leaderboard';
+type HistorySubTab = 'points' | 'scans';
 
 interface UserRewardSnapshot {
   totalPoints: number;
@@ -37,6 +38,16 @@ interface PointsHistoryItem {
   type: string;
   status: string;
   createdAt: number;
+}
+
+interface ScanHistoryEntry {
+  id: string;
+  wasteType: string;
+  category: string;
+  imageDataUrl: string;
+  confidence: number;
+  co2SavedKg: number;
+  timestamp: number;
 }
 
 interface LeaderboardUser {
@@ -96,6 +107,9 @@ export default function RewardsPage() {
     lastScanDate: '',
   });
   const [pointsHistory, setPointsHistory] = useState<PointsHistoryItem[]>([]);
+  const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>([]);
+  const [isLoadingScans, setIsLoadingScans] = useState(true);
+  const [historySubTab, setHistorySubTab] = useState<HistorySubTab>('points');
   const [redemptions, setRedemptions] = useState<RewardRedemptionRecord[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardUser[]>([]);
   const [isLoadingLeaderboard, setIsLoadingLeaderboard] = useState(true);
@@ -196,6 +210,39 @@ export default function RewardsPage() {
       unsubHistory();
       unsubRewards();
     };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setScanHistory([]);
+      setIsLoadingScans(false);
+      return;
+    }
+
+    setIsLoadingScans(true);
+    const scanQuery = query(
+      collection(db, 'users', user.uid, 'scanHistory'),
+      orderBy('timestamp', 'desc')
+    );
+    const unsubScans = onSnapshot(scanQuery, (snap) => {
+      setScanHistory(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            wasteType: String(data.wasteType || ''),
+            category: String(data.category || ''),
+            imageDataUrl: String(data.imageDataUrl || ''),
+            confidence: Number(data.confidence || 0),
+            co2SavedKg: Number(data.co2SavedKg || 0),
+            timestamp: Number(data.timestamp || 0),
+          };
+        })
+      );
+      setIsLoadingScans(false);
+    });
+
+    return () => unsubScans();
   }, [user]);
 
   useEffect(() => {
@@ -531,128 +578,234 @@ export default function RewardsPage() {
 
           {activeTab === 'history' && (
             <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 grid-cols-3">
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm text-gray-500">Giao dịch điểm</p>
-                  <p className="mt-1 text-3xl font-black text-gray-900">
+                  <p className="text-xs text-gray-500">Lịch sử điểm</p>
+                  <p className="mt-1 text-2xl font-black text-gray-900">
                     {pointsHistory.length}
                   </p>
                 </div>
                 <div className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm text-gray-500">Lần đổi thưởng</p>
-                  <p className="mt-1 text-3xl font-black text-gray-900">
+                  <p className="text-xs text-gray-500">Lịch sử quét</p>
+                  <p className="mt-1 text-2xl font-black text-gray-900">
+                    {scanHistory.length}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-white p-4 shadow-sm">
+                  <p className="text-xs text-gray-500">Đổi thưởng</p>
+                  <p className="mt-1 text-2xl font-black text-gray-900">
                     {redemptions.length}
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
-                <h3 className="text-xl font-bold text-gray-900">Timeline điểm</h3>
-                <div className="mt-4 space-y-3">
-                  {isLoadingHistory ? (
-                    <p className="text-sm text-gray-500">Đang tải lịch sử...</p>
-                  ) : pointsHistory.length === 0 ? (
-                    <p className="text-sm text-gray-500">Chưa có giao dịch điểm.</p>
-                  ) : (
-                    pointsHistory.map((item) => {
-                      const isNegative = item.amount < 0;
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex items-center gap-3 rounded-2xl bg-[#F8FAF7] p-3"
-                        >
-                          <div
-                            className={`flex h-11 w-11 items-center justify-center rounded-full ${
-                              isNegative
-                                ? 'bg-red-100 text-red-600'
-                                : item.status === 'pending'
-                                  ? 'bg-gray-200 text-gray-600'
-                                  : 'bg-green-100 text-green-700'
-                            }`}
-                          >
-                            {item.status === 'pending'
-                              ? '⏳'
-                              : getHistoryIcon(item.type, item.amount)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-gray-800">
-                              {item.reason}
-                            </p>
-                            <p className="text-xs text-gray-400">
-                              {formatDate(item.createdAt)}
-                            </p>
-                          </div>
-                          <span
-                            className={`text-sm font-bold ${
-                              isNegative
-                                ? 'text-red-600'
-                                : item.status === 'pending'
-                                  ? 'text-gray-600'
-                                  : 'text-green-700'
-                            }`}
-                          >
-                            {item.amount >= 0 ? '+' : '-'}
-                            {Math.abs(item.amount)}
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
+              {/* Sub-tabs */}
+              <div className="flex gap-2 rounded-2xl bg-white p-1 shadow-sm">
+                {[
+                  { value: 'points' as HistorySubTab, label: '💰 Điểm', count: pointsHistory.length },
+                  { value: 'scans' as HistorySubTab, label: '📷 Quét', count: scanHistory.length },
+                ].map((sub) => (
+                  <button
+                    key={sub.value}
+                    onClick={() => setHistorySubTab(sub.value)}
+                    className={`flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                      historySubTab === sub.value
+                        ? 'bg-green-600 text-white shadow'
+                        : 'text-gray-600'
+                    }`}
+                  >
+                    {sub.label} ({sub.count})
+                  </button>
+                ))}
               </div>
 
-              <div className="rounded-[28px] bg-white p-5 shadow-sm">
-                <h3 className="text-xl font-bold text-gray-900">Lịch sử đổi thưởng</h3>
-                <div className="mt-4 space-y-3">
-                  {redemptions.length === 0 ? (
-                    <p className="text-sm text-gray-500">
-                      Chưa có lần đổi thưởng nào.
-                    </p>
-                  ) : (
-                    redemptions.map((item) => {
-                      const cfg = statusConfig[item.status];
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex gap-4 rounded-2xl bg-[#F8FAF7] p-4"
-                        >
-                          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-gray-100">
-                            <Image
-                              src={item.imageSrc}
-                              alt={item.title}
-                              fill
-                              className="object-cover"
-                              sizes="96px"
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-base font-bold text-gray-900">
-                                {item.title}
-                              </h4>
-                              <span
-                                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cfg.tone}`}
+              {historySubTab === 'points' && (
+                <>
+                  {/* Points timeline */}
+                  <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                    <h3 className="text-lg font-bold text-gray-900">Timeline điểm</h3>
+                    <div className="mt-4 space-y-3">
+                      {isLoadingHistory ? (
+                        <p className="text-sm text-gray-500">Đang tải lịch sử...</p>
+                      ) : pointsHistory.length === 0 ? (
+                        <div className="flex flex-col items-center py-8 text-center">
+                          <span className="text-4xl">📭</span>
+                          <p className="mt-3 text-sm text-gray-500">Chưa có giao dịch điểm nào.</p>
+                          <p className="mt-1 text-xs text-gray-400">Hãy quét rác để nhận điểm!</p>
+                        </div>
+                      ) : (
+                        pointsHistory.map((item) => {
+                          const isNegative = item.amount < 0;
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-3 rounded-2xl bg-[#F8FAF7] p-3"
+                            >
+                              <div
+                                className={`flex h-11 w-11 items-center justify-center rounded-full ${
+                                  isNegative
+                                    ? 'bg-red-100 text-red-600'
+                                    : item.status === 'pending'
+                                      ? 'bg-gray-200 text-gray-600'
+                                      : 'bg-green-100 text-green-700'
+                                }`}
                               >
-                                {cfg.label}
+                                {item.status === 'pending'
+                                  ? '⏳'
+                                  : getHistoryIcon(item.type, item.amount)}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-gray-800">
+                                  {item.reason}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                  {formatDate(item.createdAt)}
+                                </p>
+                              </div>
+                              <span
+                                className={`text-sm font-bold ${
+                                  isNegative
+                                    ? 'text-red-600'
+                                    : item.status === 'pending'
+                                      ? 'text-gray-600'
+                                      : 'text-green-700'
+                                }`}
+                              >
+                                {item.amount >= 0 ? '+' : '-'}
+                                {Math.abs(item.amount)}
                               </span>
                             </div>
-                            <p className="mt-1 text-sm text-gray-500">
-                              {item.quantity} x{' '}
-                              {item.unitPoints.toLocaleString('vi-VN')} điểm
-                            </p>
-                            <p className="mt-1 text-sm text-gray-500">
-                              {formatDate(item.createdAt)}
-                            </p>
-                            <p className="mt-3 text-lg font-bold text-red-600">
-                              -{item.totalPointsSpent.toLocaleString('vi-VN')} điểm
-                            </p>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Redemptions */}
+                  <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                    <h3 className="text-lg font-bold text-gray-900">Lịch sử đổi thưởng</h3>
+                    <div className="mt-4 space-y-3">
+                      {redemptions.length === 0 ? (
+                        <p className="text-sm text-gray-500">
+                          Chưa có lần đổi thưởng nào.
+                        </p>
+                      ) : (
+                        redemptions.map((item) => {
+                          const cfg = statusConfig[item.status];
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex gap-4 rounded-2xl bg-[#F8FAF7] p-4"
+                            >
+                              <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-gray-100">
+                                <Image
+                                  src={item.imageSrc}
+                                  alt={item.title}
+                                  fill
+                                  className="object-cover"
+                                  sizes="96px"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-base font-bold text-gray-900">
+                                    {item.title}
+                                  </h4>
+                                  <span
+                                    className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cfg.tone}`}
+                                  >
+                                    {cfg.label}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-sm text-gray-500">
+                                  {item.quantity} x{' '}
+                                  {item.unitPoints.toLocaleString('vi-VN')} điểm
+                                </p>
+                                <p className="mt-1 text-sm text-gray-500">
+                                  {formatDate(item.createdAt)}
+                                </p>
+                                <p className="mt-3 text-lg font-bold text-red-600">
+                                  -{item.totalPointsSpent.toLocaleString('vi-VN')} điểm
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {historySubTab === 'scans' && (
+                <div className="rounded-[28px] bg-white p-5 shadow-sm">
+                  <h3 className="text-lg font-bold text-gray-900">Lịch sử quét rác</h3>
+                  <div className="mt-4 space-y-3">
+                    {isLoadingScans ? (
+                      <p className="text-sm text-gray-500">Đang tải lịch sử quét...</p>
+                    ) : scanHistory.length === 0 ? (
+                      <div className="flex flex-col items-center py-8 text-center">
+                        <span className="text-4xl">📸</span>
+                        <p className="mt-3 text-sm text-gray-500">Chưa có lần quét nào.</p>
+                        <p className="mt-1 text-xs text-gray-400">Chụp ảnh rác để bắt đầu!</p>
+                      </div>
+                    ) : (
+                      scanHistory.map((scan) => {
+                        const categoryMap: Record<string, { label: string; color: string }> = {
+                          recyclable: { label: 'Tái chế', color: 'bg-green-100 text-green-700' },
+                          organic: { label: 'Hữu cơ', color: 'bg-amber-100 text-amber-700' },
+                          general: { label: 'Thông thường', color: 'bg-gray-200 text-gray-600' },
+                          hazardous: { label: 'Nguy hại', color: 'bg-red-100 text-red-700' },
+                          electronic: { label: 'Điện tử', color: 'bg-blue-100 text-blue-700' },
+                          medical: { label: 'Y tế', color: 'bg-purple-100 text-purple-700' },
+                        };
+                        const cat = categoryMap[scan.category] || { label: scan.category, color: 'bg-gray-100 text-gray-600' };
+
+                        return (
+                          <div
+                            key={scan.id}
+                            className="flex items-start gap-3 rounded-2xl bg-[#F8FAF7] p-3"
+                          >
+                            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-gray-100">
+                              {scan.imageDataUrl ? (
+                                <img
+                                  src={scan.imageDataUrl}
+                                  alt={scan.wasteType}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-2xl">📷</div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-gray-800 line-clamp-1">
+                                {scan.wasteType}
+                              </p>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cat.color}`}>
+                                  {cat.label}
+                                </span>
+                                <span className="text-[10px] text-gray-400">
+                                  {scan.confidence}% chính xác
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-gray-400">
+                                {formatDate(scan.timestamp)}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <span className="text-xs font-bold text-green-700">+5 đ</span>
+                              <p className="mt-0.5 text-[10px] text-gray-400">
+                                {scan.co2SavedKg.toFixed(2)} kg CO₂
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
