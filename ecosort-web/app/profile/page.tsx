@@ -403,11 +403,11 @@ export default function ProfilePage() {
 
       {activeModal === 'intro' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300 mb-[60px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
@@ -458,11 +458,11 @@ export default function ProfilePage() {
 
       {activeModal === 'faq' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300 mb-[60px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
@@ -531,11 +531,11 @@ export default function ProfilePage() {
 
       {activeModal === 'privacy' && (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 pb-20"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50"
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300"
+            className="max-h-[calc(100dvh-80px)] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-white transition-transform duration-300 mb-[60px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="sticky top-0 border-b border-gray-100 bg-white px-6 pb-4 pt-6">
