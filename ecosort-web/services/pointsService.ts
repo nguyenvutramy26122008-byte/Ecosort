@@ -421,9 +421,11 @@ export async function getLeaderboard(period: LeaderboardPeriod = 'all', limitCou
   const field =
     period === 'week' ? 'weeklyPoints' : period === 'month' ? 'monthlyPoints' : 'totalPoints';
 
-  const usersRef = collection(db, 'users');
+  // Use collectionGroup('public') which has `allow read: if true` rule
+  // instead of collection('users') which restricts to owner/admin only
+  const publicRef = collectionGroup(db, 'public');
   const leaderboardQuery = query(
-    usersRef,
+    publicRef,
     orderBy(field, 'desc'),
     limit(limitCount)
   );
@@ -433,7 +435,7 @@ export async function getLeaderboard(period: LeaderboardPeriod = 'all', limitCou
     const data = docSnap.data();
 
     return {
-      uid: docSnap.id,
+      uid: String(data.uid || ''),
       displayName: (data.displayName as string) || 'Người dùng ẩn danh',
       photoURL: (data.photoURL as string) || '',
       totalPoints: (data.totalPoints as number) || 0,
