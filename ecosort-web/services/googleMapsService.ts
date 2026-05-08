@@ -41,9 +41,10 @@ export async function searchAddress(query: string): Promise<SearchResult[]> {
 
   try {
     await loadGoogleMaps();
-    const service = new google.maps.places.AutocompleteService();
+    const { AutocompleteService } = google.maps.places;
+    const service = new AutocompleteService();
     const predictions = await new Promise<google.maps.places.AutocompletePrediction[]>(
-      (resolve, reject) => {
+      (resolve) => {
         service.getPlacePredictions(
           {
             input: query,
@@ -61,7 +62,7 @@ export async function searchAddress(query: string): Promise<SearchResult[]> {
       }
     );
 
-    // Get details for each prediction to retrieve lat/lng
+    // Get details via Geocoder to retrieve lat/lng
     const detailsResults: SearchResult[] = [];
     const geocoder = new google.maps.Geocoder();
 
@@ -98,25 +99,17 @@ export async function searchAddress(query: string): Promise<SearchResult[]> {
   }
 }
 
-// ─── Nearby Places (thay thế Overpass API) ────────────────────
-
-const RECYCLE_TYPES = [
-  'recycling_center',         // trung tâm tái chế
-  'waste_management',         // quản lý chất thải  
-];
+// ─── Nearby Places (using new Place class API) ────────────────
 
 const WASTE_KEYWORDS_VI = [
   'thu mua phế liệu',
   'phế liệu',
   'tái chế',
-  'rác thải',
-  'thu gom rác',
   've chai',
   'đồng nát',
-  'scrap',
-  'recycle',
-  'waste',
-  'junk',
+  'thu gom rác',
+  'rác thải',
+  'recycle waste',
 ];
 
 export async function fetchNearbyPOIs(
@@ -126,88 +119,103 @@ export async function fetchNearbyPOIs(
 ): Promise<CollectionPoint[]> {
   try {
     await loadGoogleMaps();
-    
-    // Create a temporary invisible div for PlacesService
-    const tempDiv = document.createElement('div');
-    const service = new google.maps.places.PlacesService(tempDiv);
-    const location = new google.maps.LatLng(lat, lng);
 
+    const location = new google.maps.LatLng(lat, lng);
     const allResults: CollectionPoint[] = [];
     const seenIds = new Set<string>();
 
-    // --- Strategy 1: textSearch with Vietnamese keywords ---
-    for (const keyword of WASTE_KEYWORDS_VI) {
-      try {
-        const results = await new Promise<google.maps.places.PlaceResult[]>(
-          (resolve) => {
-            service.textSearch(
-              {
-                query: keyword,
+    // Use google.maps.places.Place.searchByText (New API)
+    // Fallback: if Place.searchByText not available, use Geocoder-based search
+    const hasNewPlaceAPI = typeof google.maps.places.Place?.searchByText === 'function';
+
+    if (hasNewPlaceAPI) {
+      // ── New Place API (March 2025+) ──
+      for (const keyword of WASTE_KEYWORDS_VI.slice(0, 5)) {
+        try {
+          const { places } = await google.maps.places.Place.searchByText({
+            textQuery: keyword,
+            locationBias: new google.maps.Circle({
+              center: { lat, lng },
+              radius: radiusMeters,
+            }),
+            fields: ['id', 'displayName', 'formattedAddress', 'location'],
+            maxResultCount: 10,
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any);
+
+          if (places) {
+            for (const place of places) {
+              const placeId = place.id;
+              if (!placeId || seenIds.has(placeId)) continue;
+              if (!place.location) continue;
+
+              // Filter by distance
+              const dist = google.maps.geometry.spherical.computeDistanceBetween(
                 location,
-                radius: radiusMeters,
-              },
-              (results, status) => {
-                if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-                  resolve(results);
-                } else {
-                  resolve([]);
-                }
-              }
-            );
+                place.location
+              );
+              if (dist > radiusMeters) continue;
+
+              seenIds.add(placeId);
+              allResults.push({
+                id: `gmap-${placeId}`,
+                name: place.displayName || 'Điểm thu gom',
+                address: place.formattedAddress || '',
+                lat: place.location.lat(),
+                lng: place.location.lng(),
+                type: classifyPOIType(place.displayName || '', keyword),
+              });
+            }
           }
-        );
-
-        for (const place of results) {
-          if (!place.place_id || seenIds.has(place.place_id)) continue;
-          if (!place.geometry?.location) continue;
-
-          // Filter by distance
-          const dist = google.maps.geometry.spherical.computeDistanceBetween(
-            location,
-            place.geometry.location
-          );
-          if (dist > radiusMeters) continue;
-
-          seenIds.add(place.place_id);
-          allResults.push(placeToCollectionPoint(place, keyword));
+        } catch {
+          // Skip failed search
         }
-      } catch {
-        // Skip failed search
       }
-    }
+    } else {
+      // ── Fallback: Use legacy PlacesService (for existing accounts) ──
+      const tempDiv = document.createElement('div');
+      const service = new google.maps.places.PlacesService(tempDiv);
 
-    // --- Strategy 2: nearbySearch with specific types ---
-    for (const placeType of RECYCLE_TYPES) {
-      try {
-        const results = await new Promise<google.maps.places.PlaceResult[]>(
-          (resolve) => {
-            service.nearbySearch(
-              {
-                location,
-                radius: radiusMeters,
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                type: placeType as any,
-              },
-              (results, status) => {
-                if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-                  resolve(results);
-                } else {
-                  resolve([]);
+      for (const keyword of WASTE_KEYWORDS_VI.slice(0, 5)) {
+        try {
+          const results = await new Promise<google.maps.places.PlaceResult[]>(
+            (resolve) => {
+              service.textSearch(
+                { query: keyword, location, radius: radiusMeters },
+                (results, status) => {
+                  if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+                    resolve(results);
+                  } else {
+                    resolve([]);
+                  }
                 }
-              }
+              );
+            }
+          );
+
+          for (const place of results) {
+            if (!place.place_id || seenIds.has(place.place_id)) continue;
+            if (!place.geometry?.location) continue;
+
+            const dist = google.maps.geometry.spherical.computeDistanceBetween(
+              location,
+              place.geometry.location
             );
+            if (dist > radiusMeters) continue;
+
+            seenIds.add(place.place_id);
+            allResults.push({
+              id: `gmap-${place.place_id}`,
+              name: place.name || 'Điểm thu gom',
+              address: place.vicinity || place.formatted_address || '',
+              lat: place.geometry.location.lat(),
+              lng: place.geometry.location.lng(),
+              type: classifyPOIType(place.name || '', keyword),
+            });
           }
-        );
-
-        for (const place of results) {
-          if (!place.place_id || seenIds.has(place.place_id)) continue;
-          if (!place.geometry?.location) continue;
-
-          seenIds.add(place.place_id);
-          allResults.push(placeToCollectionPoint(place, placeType));
+        } catch {
+          // Skip failed search
         }
-      } catch {
-        // Skip failed search
       }
     }
 
@@ -231,42 +239,27 @@ export async function fetchNearbyPOIs(
   }
 }
 
-function placeToCollectionPoint(
-  place: google.maps.places.PlaceResult,
-  source: string
-): CollectionPoint {
-  const name = place.name || 'Điểm thu gom';
+function classifyPOIType(name: string, source: string): CollectionPoint['type'] {
   const nameLower = name.toLowerCase();
   const sourceLower = source.toLowerCase();
 
-  // Determine type based on name + source context
-  let type: CollectionPoint['type'] = 'recycling';
   if (
     nameLower.includes('tập kết') ||
     nameLower.includes('bãi rác') ||
     nameLower.includes('xử lý') ||
-    nameLower.includes('waste_management') ||
     sourceLower === 'rác thải' ||
     sourceLower === 'waste'
   ) {
-    type = 'waste_station';
-  } else if (
+    return 'waste_station';
+  }
+  if (
     nameLower.includes('thu gom') ||
     nameLower.includes('cộng đồng') ||
     sourceLower === 'thu gom rác'
   ) {
-    type = 'collection';
+    return 'collection';
   }
-
-  return {
-    id: `gmap-${place.place_id}`,
-    name,
-    address: place.vicinity || place.formatted_address || '',
-    lat: place.geometry!.location!.lat(),
-    lng: place.geometry!.location!.lng(),
-    type,
-    phone: undefined, // phone requires a separate getDetails call
-  };
+  return 'recycling';
 }
 
 // ─── Directions ───────────────────────────────────────────────

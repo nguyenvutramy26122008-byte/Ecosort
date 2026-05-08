@@ -30,7 +30,7 @@ export default function GoogleMapView({
   const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
   const userMarkerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
   const userCircleRef = useRef<google.maps.Circle | null>(null);
-  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
+  const routePolylineRef = useRef<google.maps.Polyline | null>(null);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
   const isInitialized = useRef(false);
 
@@ -53,26 +53,10 @@ export default function GoogleMapView({
         streetViewControl: false,
         fullscreenControl: false,
         gestureHandling: 'greedy',
-        styles: [
-          {
-            featureType: 'poi',
-            elementType: 'labels',
-            stylers: [{ visibility: 'off' }],
-          },
-        ],
+        // Note: Do NOT set `styles` when using `mapId` — they conflict.
       });
 
       infoWindowRef.current = new google.maps.InfoWindow();
-
-      directionsRendererRef.current = new google.maps.DirectionsRenderer({
-        suppressMarkers: true,
-        polylineOptions: {
-          strokeColor: '#22C55E',
-          strokeWeight: 5,
-          strokeOpacity: 0.8,
-        },
-      });
-      directionsRendererRef.current.setMap(mapInstance.current);
     })();
 
     return () => {
@@ -207,14 +191,33 @@ export default function GoogleMapView({
     }
   }, [collectionPoints, clearMarkers, onPointSelect]);
 
-  // Directions route rendering
+  // Directions route rendering with Polyline (DirectionsRenderer is deprecated)
   useEffect(() => {
-    if (!directionsRendererRef.current) return;
+    if (!mapInstance.current) return;
 
-    if (directionsResult) {
-      directionsRendererRef.current.setDirections(directionsResult);
-    } else {
-      directionsRendererRef.current.setDirections({ routes: [] } as unknown as google.maps.DirectionsResult);
+    // Clear old route
+    if (routePolylineRef.current) {
+      routePolylineRef.current.setMap(null);
+      routePolylineRef.current = null;
+    }
+
+    if (directionsResult && directionsResult.routes.length > 0) {
+      const route = directionsResult.routes[0];
+      const path = route.overview_path;
+
+      routePolylineRef.current = new google.maps.Polyline({
+        path,
+        strokeColor: '#22C55E',
+        strokeWeight: 5,
+        strokeOpacity: 0.85,
+        geodesic: true,
+        map: mapInstance.current,
+      });
+
+      // Fit map to the route bounds
+      if (route.bounds) {
+        mapInstance.current.fitBounds(route.bounds, { top: 80, bottom: 80, left: 40, right: 40 });
+      }
     }
   }, [directionsResult]);
 
