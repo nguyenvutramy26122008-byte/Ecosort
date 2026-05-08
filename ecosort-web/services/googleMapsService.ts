@@ -32,71 +32,40 @@ export interface SearchResult {
   lng: number;
 }
 
-// ─── Autocomplete Search ─────────────────────────────────────
+// ─── Autocomplete Search (New API) ───────────────────────────
 
 export async function searchAddress(query: string): Promise<SearchResult[]> {
   if (!query || query.length < 2) return [];
 
   try {
     await loadGoogleMaps();
-    const service = new google.maps.places.AutocompleteService();
-    const predictions = await new Promise<google.maps.places.AutocompletePrediction[]>(
-      (resolve) => {
-        service.getPlacePredictions(
-          {
-            input: query,
-            componentRestrictions: { country: 'vn' },
-            types: ['establishment', 'geocode'],
-          },
-          (results, status) => {
-            if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-              resolve(results);
-            } else {
-              resolve([]);
-            }
-          }
-        );
-      }
-    );
 
-    // Geocode each prediction to get lat/lng
-    const detailsResults: SearchResult[] = [];
-    const geocoder = new google.maps.Geocoder();
+    // Use Place.searchByText for address search (New API)
+    const { places } = await google.maps.places.Place.searchByText({
+      textQuery: query,
+      fields: ['id', 'displayName', 'location'],
+      maxResultCount: 5,
+      region: 'vn',
+      language: 'vi',
+    });
 
-    for (const p of predictions.slice(0, 5)) {
-      try {
-        const result = await new Promise<google.maps.GeocoderResult | null>(
-          (resolve) => {
-            geocoder.geocode({ placeId: p.place_id }, (results, status) => {
-              if (status === google.maps.GeocoderStatus.OK && results?.[0]) {
-                resolve(results[0]);
-              } else {
-                resolve(null);
-              }
-            });
-          }
-        );
-        if (result) {
-          detailsResults.push({
-            id: p.place_id,
-            name: p.description,
-            lat: result.geometry.location.lat(),
-            lng: result.geometry.location.lng(),
-          });
-        }
-      } catch {
-        // Skip failed geocode
-      }
-    }
+    if (!places || places.length === 0) return [];
 
-    return detailsResults;
+    return places
+      .filter((p) => p.location)
+      .map((p) => ({
+        id: p.id || crypto.randomUUID(),
+        name: p.displayName || query,
+        lat: p.location!.lat(),
+        lng: p.location!.lng(),
+      }));
   } catch (err) {
     console.error('Google Places search error:', err);
     return [];
   }
 }
 
-// ─── Nearby Places (Legacy PlacesService) ─────────────────────
+// ─── Nearby Places (New Place API) ───────────────────────────
 
 const WASTE_KEYWORDS_VI = [
   'phế liệu',
@@ -118,50 +87,47 @@ export async function fetchNearbyPOIs(
     const allResults: CollectionPoint[] = [];
     const seenIds = new Set<string>();
 
-    // Need a DOM element for PlacesService (it's required)
-    const tempDiv = document.createElement('div');
-    const service = new google.maps.places.PlacesService(tempDiv);
-
+    // Use Place.searchByText (New API — required for accounts after March 2025)
     for (const keyword of WASTE_KEYWORDS_VI) {
       try {
-        const results = await new Promise<google.maps.places.PlaceResult[]>(
-          (resolve) => {
-            service.textSearch(
-              { query: keyword, location, radius: radiusMeters },
-              (results, status) => {
-                if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-                  resolve(results);
-                } else {
-                  resolve([]);
-                }
-              }
-            );
-          }
-        );
+        const { places } = await google.maps.places.Place.searchByText({
+          textQuery: keyword,
+          fields: ['id', 'displayName', 'formattedAddress', 'location'],
+          locationBias: {
+            center: { lat, lng },
+            radius: radiusMeters,
+          },
+          maxResultCount: 10,
+          language: 'vi',
+          region: 'vn',
+        });
 
-        for (const place of results) {
-          if (!place.place_id || seenIds.has(place.place_id)) continue;
-          if (!place.geometry?.location) continue;
+        if (!places) continue;
+
+        for (const place of places) {
+          const placeId = place.id;
+          if (!placeId || seenIds.has(placeId)) continue;
+          if (!place.location) continue;
 
           // Filter by actual distance
           const dist = google.maps.geometry.spherical.computeDistanceBetween(
             location,
-            place.geometry.location
+            place.location
           );
           if (dist > radiusMeters) continue;
 
-          seenIds.add(place.place_id);
+          seenIds.add(placeId);
           allResults.push({
-            id: `gmap-${place.place_id}`,
-            name: place.name || 'Điểm thu gom',
-            address: place.vicinity || place.formatted_address || '',
-            lat: place.geometry.location.lat(),
-            lng: place.geometry.location.lng(),
-            type: classifyPOIType(place.name || '', keyword),
+            id: `gmap-${placeId}`,
+            name: place.displayName || 'Điểm thu gom',
+            address: place.formattedAddress || '',
+            lat: place.location.lat(),
+            lng: place.location.lng(),
+            type: classifyPOIType(place.displayName || '', keyword),
           });
         }
-      } catch {
-        // Skip failed search
+      } catch (e) {
+        console.warn(`Place search failed for "${keyword}":`, e);
       }
     }
 
