@@ -93,10 +93,10 @@ export async function fetchNearbyPOIs(
         const { places } = await google.maps.places.Place.searchByText({
           textQuery: keyword,
           fields: ['id', 'displayName', 'formattedAddress', 'location'],
-          locationBias: {
+          locationBias: new google.maps.Circle({
             center: { lat, lng },
             radius: radiusMeters,
-          },
+          }),
           maxResultCount: 10,
           language: 'vi',
           region: 'vn',
