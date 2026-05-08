@@ -4,16 +4,10 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import TopBar from '@/components/layout/TopBar';
 import ViolationReportModal from '@/components/map/ViolationReportModal';
 import PointsToast from '@/components/ui/PointsToast';
-import {
-  searchAddress,
-  fetchNearbyPOIs,
-  getDirections,
-  SearchResult,
-  DirectionsResult,
-} from '@/services/googleMapsService';
+import { searchAddress, fetchNearbyPOIs, SearchResult } from '@/services/osmService';
 import dynamic from 'next/dynamic';
 
-const GoogleMapView = dynamic(() => import('@/components/map/GoogleMapView'), {
+const MapView = dynamic(() => import('@/components/map/MapView'), { 
   ssr: false,
   loading: () => (
     <div className="flex-1 flex items-center justify-center bg-gray-50">
@@ -22,7 +16,7 @@ const GoogleMapView = dynamic(() => import('@/components/map/GoogleMapView'), {
         <p className="text-sm text-gray-500">Đang tải bản đồ...</p>
       </div>
     </div>
-  ),
+  )
 });
 
 const DEFAULT_CENTER: [number, number] = [20.8449, 106.6881]; // Hải Phòng
@@ -47,7 +41,7 @@ export default function MapPage() {
   const [isLocating, setIsLocating] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
 
-  // Real POI data from Google Places
+  // Real POI data from Overpass
   const [realPOIs, setRealPOIs] = useState<CollectionPoint[]>([]);
   const [loadingPOIs, setLoadingPOIs] = useState(false);
 
@@ -57,12 +51,6 @@ export default function MapPage() {
   const [showSearch, setShowSearch] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Directions
-  const [directionsResult, setDirectionsResult] = useState<DirectionsResult | null>(null);
-  const [directionsTarget, setDirectionsTarget] = useState<CollectionPoint | null>(null);
-  const [loadingDirections, setLoadingDirections] = useState(false);
-  const [travelMode, setTravelMode] = useState<'DRIVING' | 'WALKING' | 'BICYCLING'>('DRIVING');
 
   const fetchPOIs = useCallback(async (center: [number, number]) => {
     setLoadingPOIs(true);
@@ -155,64 +143,19 @@ export default function MapPage() {
     fetchPOIs(loc);
   };
 
-  // Directions handler
-  const handleDirections = useCallback(
-    async (point: CollectionPoint) => {
-      const origin = userLocation || mapCenter;
-      setDirectionsTarget(point);
-      setLoadingDirections(true);
-
-      try {
-        const modeMap = {
-          DRIVING: google.maps.TravelMode.DRIVING,
-          WALKING: google.maps.TravelMode.WALKING,
-          BICYCLING: google.maps.TravelMode.BICYCLING,
-        };
-
-        const result = await getDirections(
-          { lat: origin[0], lng: origin[1] },
-          { lat: point.lat, lng: point.lng },
-          modeMap[travelMode]
-        );
-
-        setDirectionsResult(result);
-      } catch (err) {
-        console.error('Directions error:', err);
-        alert('Không thể tìm đường đi. Vui lòng thử lại.');
-      } finally {
-        setLoadingDirections(false);
-      }
-    },
-    [userLocation, mapCenter, travelMode]
-  );
-
-  const clearDirections = () => {
-    setDirectionsResult(null);
-    setDirectionsTarget(null);
-  };
-
   // Filter data
-  const filteredPoints =
-    activeFilter === 'all'
-      ? realPOIs
-      : activeFilter === 'recycling'
-      ? realPOIs.filter((p) => p.type === 'recycling' || p.type === 'collection')
-      : activeFilter === 'waste_station'
-      ? realPOIs.filter((p) => p.type === 'waste_station')
-      : [];
+  const filteredPoints = activeFilter === 'all' 
+    ? realPOIs 
+    : activeFilter === 'recycling'
+    ? realPOIs.filter(p => p.type === 'recycling' || p.type === 'collection')
+    : activeFilter === 'waste_station'
+    ? realPOIs.filter(p => p.type === 'waste_station')
+    : [];
 
   const FILTERS: { key: FilterType; label: string; count?: number }[] = [
     { key: 'all', label: '🗺️ Tất cả' },
-    {
-      key: 'recycling',
-      label: '♻️ Thu gom',
-      count: realPOIs.filter((p) => p.type === 'recycling' || p.type === 'collection').length,
-    },
-    {
-      key: 'waste_station',
-      label: '🏭 Tập kết',
-      count: realPOIs.filter((p) => p.type === 'waste_station').length,
-    },
+    { key: 'recycling', label: '♻️ Thu gom', count: realPOIs.filter(p => p.type === 'recycling' || p.type === 'collection').length },
+    { key: 'waste_station', label: '🏭 Tập kết', count: realPOIs.filter(p => p.type === 'waste_station').length },
   ];
 
   return (
@@ -221,10 +164,7 @@ export default function MapPage() {
       <PointsToast />
       <div className="flex-1 flex flex-col relative" style={{ height: 'calc(100vh - 56px - 60px)' }}>
         {/* Search bar */}
-        <div
-          className="absolute top-3 left-3 right-3 z-[1001]"
-          style={{ maxWidth: showSearch ? '100%' : '0', overflow: showSearch ? 'visible' : 'hidden' }}
-        >
+        <div className="absolute top-3 left-3 right-3 z-[1001]" style={{ maxWidth: showSearch ? '100%' : '0', overflow: showSearch ? 'visible' : 'hidden' }}>
           {showSearch && (
             <div className="relative">
               <div className="flex items-center bg-white rounded-xl shadow-lg">
@@ -233,17 +173,13 @@ export default function MapPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  placeholder="Tìm địa chỉ, điểm thu gom..."
+                  placeholder="Tìm địa chỉ, phường, quận..."
                   className="flex-1 px-3 py-2.5 bg-transparent focus:outline-none"
                   style={{ fontSize: '16px' }}
                   autoFocus
                 />
                 <button
-                  onClick={() => {
-                    setShowSearch(false);
-                    setSearchQuery('');
-                    setSearchResults([]);
-                  }}
+                  onClick={() => { setShowSearch(false); setSearchQuery(''); setSearchResults([]); }}
                   className="px-3 py-2.5 text-gray-400 hover:text-gray-600"
                 >
                   ✕
@@ -273,10 +209,10 @@ export default function MapPage() {
           )}
         </div>
 
-        {/* Filter chips */}
-        {!showSearch && !directionsResult && (
+        {/* Filter chips - 2x2 grid */}
+        {!showSearch && (
           <div className="absolute top-3 left-3 z-[1000] grid grid-cols-2 gap-1.5" style={{ maxWidth: '200px' }}>
-            {FILTERS.map((f) => (
+            {FILTERS.map(f => (
               <button
                 key={f.key}
                 onClick={() => setActiveFilter(f.key)}
@@ -305,17 +241,12 @@ export default function MapPage() {
             title="Tìm kiếm"
           >
             <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </button>
         )}
 
-        {/* Locate + Report buttons */}
+        {/* Locate + Report buttons — below search, top-right */}
         {!showSearch && (
           <div className="absolute top-[60px] right-3 flex flex-col gap-2 z-[1000]">
             <button
@@ -328,18 +259,8 @@ export default function MapPage() {
                 <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               )}
             </button>
@@ -350,136 +271,44 @@ export default function MapPage() {
               title="Báo cáo vi phạm"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
               </svg>
             </button>
           </div>
         )}
 
         {/* Map */}
-        <GoogleMapView
+        <MapView
           center={mapCenter}
           userLocation={userLocation}
           collectionPoints={filteredPoints}
-          directionsResult={directionsResult?.route || null}
-          onPointSelect={handleDirections}
         />
 
         {/* Loading indicator */}
         {loadingPOIs && (
           <div className="absolute top-14 left-1/2 -translate-x-1/2 z-[1000] bg-white/90 backdrop-blur px-4 py-2 rounded-full shadow text-xs text-gray-500 flex items-center gap-2">
             <div className="w-3 h-3 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-            Đang tải điểm thu gom...
+            {loadingPOIs ? 'Đang tải điểm thu gom...' : 'Đang tải...'}
           </div>
         )}
 
-        {/* Directions panel */}
-        {(directionsResult || loadingDirections) && (
-          <div className="absolute bottom-4 left-3 right-3 z-[1000] bg-white rounded-2xl shadow-xl p-4 animate-slide-up">
-            {loadingDirections ? (
-              <div className="flex items-center justify-center gap-2 py-2">
-                <div className="w-5 h-5 border-2 border-green-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-sm text-gray-500">Đang tìm đường...</span>
-              </div>
-            ) : directionsResult ? (
-              <>
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <p className="font-bold text-gray-800 text-sm">
-                      🧭 {directionsTarget?.name}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                      {directionsTarget?.address}
-                    </p>
-                  </div>
-                  <button
-                    onClick={clearDirections}
-                    className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200"
-                  >
-                    ✕
-                  </button>
-                </div>
 
-                <div className="flex items-center gap-4 mb-3">
-                  <div className="flex items-center gap-1.5 bg-green-50 px-3 py-1.5 rounded-full">
-                    <span className="text-green-600 text-sm">📏</span>
-                    <span className="text-sm font-semibold text-green-700">
-                      {directionsResult.distance}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-full">
-                    <span className="text-blue-600 text-sm">⏱️</span>
-                    <span className="text-sm font-semibold text-blue-700">
-                      {directionsResult.duration}
-                    </span>
-                  </div>
-                </div>
 
-                {/* Travel mode selector */}
-                <div className="flex gap-2">
-                  {(
-                    [
-                      { mode: 'DRIVING' as const, icon: '🚗', label: 'Lái xe' },
-                      { mode: 'WALKING' as const, icon: '🚶', label: 'Đi bộ' },
-                      { mode: 'BICYCLING' as const, icon: '🚲', label: 'Xe đạp' },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.mode}
-                      onClick={() => {
-                        setTravelMode(m.mode);
-                        if (directionsTarget) handleDirections(directionsTarget);
-                      }}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        travelMode === m.mode
-                          ? 'bg-green-500 text-white shadow-sm'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {m.icon} {m.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Open in Google Maps */}
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${directionsTarget?.lat},${directionsTarget?.lng}&travelmode=${travelMode.toLowerCase()}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block mt-3 w-full text-center py-2.5 bg-blue-500 text-white rounded-xl text-sm font-semibold hover:bg-blue-600 transition-colors"
-                >
-                  📱 Mở trong Google Maps
-                </a>
-              </>
-            ) : null}
+        {/* Legend */}
+        <div className="absolute bottom-4 left-3 z-[1000] bg-white/95 backdrop-blur rounded-xl shadow-md p-2 text-[10px] space-y-1">
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
+            <span className="text-gray-600">Điểm tái chế</span>
           </div>
-        )}
-
-        {/* Legend (hide when directions shown) */}
-        {!directionsResult && !loadingDirections && (
-          <div className="absolute bottom-4 left-3 z-[1000] bg-white/95 backdrop-blur rounded-xl shadow-md p-2 text-[10px] space-y-1">
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-green-500 inline-block"></span>
-              <span className="text-gray-600">Điểm tái chế</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
-              <span className="text-gray-600">Tập kết rác</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
-              <span className="text-gray-600">Thu gom cộng đồng</span>
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 pt-1 border-t border-gray-200">
-              <span className="text-[9px] text-gray-400">Powered by Google Maps</span>
-            </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+            <span className="text-gray-600">Tập kết rác</span>
           </div>
-        )}
+          <div className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-full bg-blue-500 inline-block"></span>
+            <span className="text-gray-600">Thu gom cộng đồng</span>
+          </div>
+        </div>
       </div>
 
       <ViolationReportModal
@@ -488,22 +317,6 @@ export default function MapPage() {
         lat={userLocation?.[0] || mapCenter[0]}
         lng={userLocation?.[1] || mapCenter[1]}
       />
-
-      <style jsx>{`
-        @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateY(0);
-            opacity: 1;
-          }
-        }
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
-        }
-      `}</style>
     </>
   );
 }
