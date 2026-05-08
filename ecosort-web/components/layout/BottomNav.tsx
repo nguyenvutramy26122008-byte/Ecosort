@@ -90,6 +90,7 @@ export default function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
               className={`flex h-[56px] min-w-0 flex-1 flex-col items-center justify-center rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 ${
