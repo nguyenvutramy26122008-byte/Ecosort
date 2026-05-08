@@ -27,8 +27,8 @@ export default function GoogleMapView({
 }: GoogleMapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
-  const userMarkerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
+  const markersRef = useRef<google.maps.Marker[]>([]);
+  const userMarkerRef = useRef<google.maps.Marker | null>(null);
   const userCircleRef = useRef<google.maps.Circle | null>(null);
   const routePolylineRef = useRef<google.maps.Polyline | null>(null);
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
@@ -41,26 +41,34 @@ export default function GoogleMapView({
 
     (async () => {
       await loadGoogleMaps();
-      await google.maps.importLibrary('marker');
 
       mapInstance.current = new google.maps.Map(mapRef.current!, {
         center: { lat: center[0], lng: center[1] },
         zoom: 14,
-        mapId: 'ecosort-map',
+        // No mapId — avoids ApiProjectMapError. Use regular Markers.
         disableDefaultUI: true,
-        zoomControl: false,
+        zoomControl: true,
+        zoomControlOptions: {
+          position: google.maps.ControlPosition.RIGHT_CENTER,
+        },
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
         gestureHandling: 'greedy',
-        // Note: Do NOT set `styles` when using `mapId` — they conflict.
+        styles: [
+          {
+            featureType: 'poi',
+            elementType: 'labels',
+            stylers: [{ visibility: 'off' }],
+          },
+        ],
       });
 
       infoWindowRef.current = new google.maps.InfoWindow();
     })();
 
     return () => {
-      markersRef.current.forEach((m) => (m.map = null));
+      markersRef.current.forEach((m) => m.setMap(null));
       markersRef.current = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,19 +87,17 @@ export default function GoogleMapView({
     const pos = { lat: userLocation[0], lng: userLocation[1] };
 
     if (!userMarkerRef.current) {
-      // Create user dot
-      const dot = document.createElement('div');
-      dot.innerHTML = `
-        <div style="position:relative;width:28px;height:28px;">
-          <div style="position:absolute;inset:0;background:#3B82F6;opacity:0.15;border-radius:50%;animation:ping 1.5s cubic-bezier(0,0,0.2,1) infinite;"></div>
-          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;background:#3B82F6;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(59,130,246,0.5);"></div>
-        </div>
-      `;
-
-      userMarkerRef.current = new google.maps.marker.AdvancedMarkerElement({
+      userMarkerRef.current = new google.maps.Marker({
         position: pos,
         map: mapInstance.current,
-        content: dot,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: '#3B82F6',
+          fillOpacity: 1,
+          strokeColor: '#fff',
+          strokeWeight: 3,
+        },
         zIndex: 999,
         title: 'Vị trí của bạn',
       });
@@ -108,14 +114,14 @@ export default function GoogleMapView({
         map: mapInstance.current,
       });
     } else {
-      userMarkerRef.current.position = pos;
+      userMarkerRef.current.setPosition(pos);
       userCircleRef.current?.setCenter(pos);
     }
   }, [userLocation]);
 
   // Clear old markers helper
   const clearMarkers = useCallback(() => {
-    markersRef.current.forEach((m) => (m.map = null));
+    markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
   }, []);
 
@@ -127,30 +133,20 @@ export default function GoogleMapView({
     for (const point of collectionPoints) {
       const config = POINT_TYPE_CONFIG[point.type] || POINT_TYPE_CONFIG.recycling;
 
-      // Custom marker element
-      const el = document.createElement('div');
-      el.style.cursor = 'pointer';
-      el.innerHTML = `
-        <div style="
-          display:flex;align-items:center;justify-content:center;
-          width:36px;height:36px;border-radius:50%;
-          background:${config.color};border:3px solid #fff;
-          box-shadow:0 2px 8px rgba(0,0,0,0.25);
-          font-size:16px;transition:transform 0.2s;
-        ">${config.glyph}</div>
-      `;
-      el.addEventListener('mouseenter', () => {
-        (el.firstElementChild as HTMLElement).style.transform = 'scale(1.2)';
-      });
-      el.addEventListener('mouseleave', () => {
-        (el.firstElementChild as HTMLElement).style.transform = 'scale(1)';
-      });
-
-      const marker = new google.maps.marker.AdvancedMarkerElement({
+      const marker = new google.maps.Marker({
         position: { lat: point.lat, lng: point.lng },
         map: mapInstance.current!,
-        content: el,
         title: point.name,
+        icon: {
+          url: `data:image/svg+xml,${encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="16" fill="${config.color}" stroke="white" stroke-width="3"/>
+              <text x="18" y="23" text-anchor="middle" font-size="16">${config.glyph}</text>
+            </svg>
+          `)}`,
+          scaledSize: new google.maps.Size(36, 36),
+          anchor: new google.maps.Point(18, 18),
+        },
       });
 
       marker.addListener('click', () => {
@@ -191,7 +187,7 @@ export default function GoogleMapView({
     }
   }, [collectionPoints, clearMarkers, onPointSelect]);
 
-  // Directions route rendering with Polyline (DirectionsRenderer is deprecated)
+  // Directions route rendering with Polyline
   useEffect(() => {
     if (!mapInstance.current) return;
 
@@ -222,13 +218,6 @@ export default function GoogleMapView({
   }, [directionsResult]);
 
   return (
-    <>
-      <style>{`
-        @keyframes ping {
-          75%, 100% { transform: scale(2.5); opacity: 0; }
-        }
-      `}</style>
-      <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
-    </>
+    <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
   );
 }
