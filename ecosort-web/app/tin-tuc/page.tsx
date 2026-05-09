@@ -341,9 +341,11 @@ export default function TinTucPage() {
               <div className="flex gap-3 mb-3 text-xs text-gray-500">
                 <span>💧 {weather.current.humidity}%</span>
                 <span>💨 {weather.current.wind_speed} m/s</span>
-                <span style={{ color: getUVLevel(weather.current.uvi).color }}>
-                  ☀️ UV {weather.current.uvi} ({getUVLevel(weather.current.uvi).label})
-                </span>
+                {weather.current.uvi > 0 && (
+                  <span style={{ color: getUVLevel(weather.current.uvi).color }}>
+                    ☀️ UV {weather.current.uvi} ({getUVLevel(weather.current.uvi).label})
+                  </span>
+                )}
               </div>
 
               {/* 5-day forecast */}
