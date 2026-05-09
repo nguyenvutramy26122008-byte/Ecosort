@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchRSSNews, type RSSArticle, type NewsCategory, NEWS_CATEGORIES } from '@/services/rssService';
 import { fetchAQIData, clearAQICache, type AQIData } from '@/services/aqiService';
+import { fetchWeatherData, clearWeatherCache, type WeatherData } from '@/services/weatherService';
 
 const INITIAL_VISIBLE_COUNT = 6;
 const LOAD_MORE_COUNT = 6;
@@ -10,6 +11,8 @@ const LOAD_MORE_COUNT = 6;
 export function useKnowledge() {
   const [articles, setArticles] = useState<RSSArticle[]>([]);
   const [aqi, setAqi] = useState<AQIData | null>(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [isLoadingWeather, setIsLoadingWeather] = useState(true);
   const [isLoadingRSS, setIsLoadingRSS] = useState(true);
   const [isLoadingAQI, setIsLoadingAQI] = useState(true);
   const [errorRSS, setErrorRSS] = useState<string | null>(null);
@@ -55,11 +58,25 @@ export function useKnowledge() {
     }
   }, []);
 
+  const loadWeather = useCallback(async () => {
+    setIsLoadingWeather(true);
+    try {
+      const result = await fetchWeatherData();
+      if (result) setWeather(result);
+    } catch (error) {
+      console.error('Failed to load weather:', error);
+    } finally {
+      setIsLoadingWeather(false);
+    }
+  }, []);
+
   const refresh = useCallback(() => {
     clearAQICache();
+    clearWeatherCache();
     loadRSS(true);
     loadAQI();
-  }, [loadRSS, loadAQI]);
+    loadWeather();
+  }, [loadRSS, loadAQI, loadWeather]);
 
   const loadMore = useCallback(() => {
     setVisibleCount((prev) => prev + LOAD_MORE_COUNT);
@@ -111,14 +128,17 @@ export function useKnowledge() {
     hasLoadedRef.current = true;
     loadRSS();
     loadAQI();
-  }, [loadRSS, loadAQI]);
+    loadWeather();
+  }, [loadRSS, loadAQI, loadWeather]);
 
   return {
     articles: visibleArticles,
     allArticles: articles,
     aqi,
+    weather,
     isLoadingRSS,
     isLoadingAQI,
+    isLoadingWeather,
     errorRSS,
     isOffline,
     refresh,

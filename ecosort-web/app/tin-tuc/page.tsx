@@ -232,12 +232,16 @@ function RSSGridCard({ article, onClick }: { article: RSSArticle; onClick: () =>
   );
 }
 
+import { getWeatherIcon, getUVLevel, getWeatherEcoTip } from '@/services/weatherService';
+
 export default function TinTucPage() {
   const {
     articles: rssArticles,
     aqi,
+    weather,
     isLoadingRSS,
     isLoadingAQI,
+    isLoadingWeather,
     errorRSS,
     isOffline,
     refresh,
@@ -304,7 +308,94 @@ export default function TinTucPage() {
             </div>
           ) : null}
 
-          {/* Green news */}
+          {/* Weather Widget */}
+          {isLoadingWeather ? (
+            <div className="bg-white rounded-xl p-4 mb-4 animate-pulse">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 bg-gray-200 rounded-full" />
+                <div className="h-5 bg-gray-200 rounded w-48" />
+              </div>
+              <div className="flex gap-2">
+                {[1,2,3,4,5].map(i => (
+                  <div key={i} className="flex-1 h-16 bg-gray-200 rounded-lg" />
+                ))}
+              </div>
+            </div>
+          ) : weather ? (
+            <div className="bg-white rounded-xl p-4 mb-4 shadow-sm">
+              {/* Current weather */}
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
+                  <span className="text-2xl">{getWeatherIcon(weather.current.icon)}</span>
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-2xl font-bold text-gray-800">{weather.current.temp}°C</span>
+                    <span className="text-sm text-gray-400">Cảm giác {weather.current.feels_like}°</span>
+                  </div>
+                  <p className="text-sm text-gray-500 capitalize">{weather.current.description}</p>
+                </div>
+              </div>
+
+              {/* Quick stats */}
+              <div className="flex gap-3 mb-3 text-xs text-gray-500">
+                <span>💧 {weather.current.humidity}%</span>
+                <span>💨 {weather.current.wind_speed} m/s</span>
+                <span style={{ color: getUVLevel(weather.current.uvi).color }}>
+                  ☀️ UV {weather.current.uvi} ({getUVLevel(weather.current.uvi).label})
+                </span>
+              </div>
+
+              {/* 5-day forecast */}
+              {weather.daily.length > 0 && (
+                <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+                  {weather.daily.map((day, i) => {
+                    const date = new Date(day.dt * 1000);
+                    const dayLabel = i === 0 ? 'Nay' : date.toLocaleDateString('vi-VN', { weekday: 'short' }).replace('Th ', 'T');
+                    return (
+                      <div key={day.dt} className="flex-1 min-w-[52px] bg-gray-50 rounded-lg p-1.5 text-center">
+                        <p className="text-[10px] font-medium text-gray-400">{dayLabel}</p>
+                        <p className="text-base my-0.5">{getWeatherIcon(day.icon)}</p>
+                        <p className="text-[11px] font-semibold text-gray-700">{day.temp_max}°</p>
+                        <p className="text-[10px] text-gray-400">{day.temp_min}°</p>
+                        {day.pop > 0 && (
+                          <p className="text-[9px] text-blue-500">🌧 {day.pop}%</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Eco tip */}
+              <div className="mt-3 px-3 py-2 bg-green-50 rounded-lg">
+                <p className="text-xs text-green-700">{getWeatherEcoTip(weather.current)}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Disaster Alerts Banner */}
+          {weather?.alerts && weather.alerts.length > 0 && (
+            <div className="mb-4 space-y-2">
+              {weather.alerts.map((alert, i) => (
+                <div
+                  key={i}
+                  className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2"
+                  role="alert"
+                >
+                  <span className="text-lg mt-0.5">🚨</span>
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-red-700">{alert.event}</p>
+                    <p className="text-xs text-red-600 mt-0.5 line-clamp-2">{alert.description}</p>
+                    <p className="text-xs text-red-400 mt-1">
+                      {new Date(alert.start * 1000).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })} →{' '}
+                      {new Date(alert.end * 1000).toLocaleString('vi-VN', { timeZone: VIETNAM_TIMEZONE })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <div>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-gray-800">Tin mới nhất</h3>
