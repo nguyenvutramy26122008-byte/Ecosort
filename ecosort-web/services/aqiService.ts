@@ -3,7 +3,7 @@ const CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
 export interface AQIData {
   aqi: number;
-  level: 'Tot' | 'Trung binh' | 'Kem' | 'Xau' | 'Rat xau' | 'Nguy hiem';
+  level: string;
   color: string;
   emoji: string;
   dominantPollutant: string;
@@ -19,21 +19,21 @@ interface AQIResponseData {
 }
 
 function getAQILevel(aqi: number): {
-  level: AQIData['level'];
+  level: string;
   color: string;
   emoji: string;
 } {
   if (aqi <= 50)
-    return { level: 'Tot', color: '#22C55E', emoji: '\uD83D\uDE0A' };
+    return { level: 'Tốt', color: '#22C55E', emoji: '\uD83D\uDE0A' };
   if (aqi <= 100)
-    return { level: 'Trung binh', color: '#FACC15', emoji: '\uD83D\uDE10' };
+    return { level: 'Trung bình', color: '#FACC15', emoji: '\uD83D\uDE10' };
   if (aqi <= 150)
-    return { level: 'Kem', color: '#F97316', emoji: '\uD83D\uDE37' };
+    return { level: 'Kém', color: '#F97316', emoji: '\uD83D\uDE37' };
   if (aqi <= 200)
-    return { level: 'Xau', color: '#EF4444', emoji: '\uD83D\uDE28' };
+    return { level: 'Xấu', color: '#EF4444', emoji: '\uD83D\uDE28' };
   if (aqi <= 300)
-    return { level: 'Rat xau', color: '#8B5CF6', emoji: '\uD83D\uDEA8' };
-  return { level: 'Nguy hiem', color: '#7F1D1D', emoji: '\u2620\uFE0F' };
+    return { level: 'Rất xấu', color: '#8B5CF6', emoji: '\uD83D\uDEA8' };
+  return { level: 'Nguy hiểm', color: '#7F1D1D', emoji: '\u2620\uFE0F' };
 }
 
 function getCachedData(): { data: AQIData; timestamp: number } | null {
