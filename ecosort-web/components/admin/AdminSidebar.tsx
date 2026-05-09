@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Users, AlertTriangle, Recycle, ChevronLeft, Trophy } from 'lucide-react';
+import { LayoutDashboard, Users, AlertTriangle, Recycle, ChevronLeft, Trophy, MapPin } from 'lucide-react';
 
 const menuItems = [
   { href: '/admin', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/admin/users', label: 'Người dùng', icon: Users },
   { href: '/admin/leaderboard', label: 'BXH Người dùng', icon: Trophy },
   { href: '/admin/violations', label: 'Vi phạm', icon: AlertTriangle },
+  { href: '/admin/alerts', label: 'Cảnh báo khu vực', icon: MapPin },
   { href: '/admin/scans', label: 'Lịch sử quét', icon: Recycle },
 ];
 

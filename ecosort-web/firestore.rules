@@ -97,10 +97,9 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
-    // Violations
+    // Violations — readable by ALL authenticated users (for community map)
     match /violations/{violationId} {
-      allow read: if request.auth != null
-                  && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow read: if request.auth != null;
       allow create: if request.auth != null
                     && request.auth.token.firebase.sign_in_provider != 'anonymous'
                     && request.resource.data.userId == request.auth.uid
@@ -116,6 +115,12 @@ service cloud.firestore {
                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']))
                     || isAdmin();
       allow delete: if isAdmin() || resource.data.userId == request.auth.uid;
+    }
+
+    // Alerts — admin-managed danger zones shown on community map
+    match /alerts/{alertId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if isAdmin();
     }
 
     // Scan stats
