@@ -32,20 +32,60 @@ interface RSSArticleServer {
 }
 
 const RSS_SOURCES: RSSSource[] = [
-  // === No filter needed (environment-focused) ===
-  { name: 'VnExpress', url: 'https://vnexpress.net/rss/khoa-hoc.rss', color: '#E03A3A', category: 'moi-truong' as NewsCategory, filterKeywords: [] },
+  // === No filter needed (dedicated environment sections) ===
   { name: 'Tuoi Tre', url: 'https://tuoitre.vn/rss/moi-truong.rss', color: '#E87722', category: 'moi-truong' as NewsCategory, filterKeywords: [] },
   { name: 'NN&MT', url: 'https://nongnghiepmoitruong.vn/feed', color: '#22C55E', category: 'moi-truong' as NewsCategory, filterKeywords: [] },
-  // === Filter needed (general topics) ===
+  // === Filter needed (general science/news — keep only environment topics) ===
+  {
+    name: 'VnExpress', url: 'https://vnexpress.net/rss/khoa-hoc.rss', color: '#E03A3A', category: 'moi-truong' as NewsCategory,
+    filterKeywords: [
+      'môi trường', 'biến đổi khí hậu', 'khí hậu', 'rác thải', 'rác', 'xả thải',
+      'ô nhiễm', 'chất thải', 'khí thải', 'nước thải', 'phát thải', 'carbon',
+      'khí nhà kính', 'tái chế', 'rác nhựa', 'bền vững', 'sinh thái',
+      'đa dạng sinh học', 'rừng', 'lũ lụt', 'hạn hán', 'bụi mịn', 'pm2.5',
+      'năng lượng tái tạo', 'đại dương', 'biển', 'băng tan', 'nóng lên toàn cầu',
+      'net zero', 'COP', 'kinh tế tuần hoàn',
+    ],
+  },
   {
     name: 'VnExpress', url: 'https://vnexpress.net/rss/thoi-su.rss', color: '#E03A3A', category: 'chuyen-doi-xanh' as NewsCategory,
-    filterKeywords: ['khoa hoc', 'moi truong', 'energy', 'nang luong', 'xanh', 'recycle', 'carbon', 'phat thai', 'ben vung', 'tuan hoan', 'sinh thai', 'COP', 'net zero', 'hydro', 'dien gio', 'dien mat troi'],
+    filterKeywords: [
+      'môi trường', 'biến đổi khí hậu', 'khí hậu', 'năng lượng tái tạo',
+      'điện gió', 'điện mặt trời', 'xanh', 'tái chế', 'carbon', 'phát thải',
+      'bền vững', 'kinh tế tuần hoàn', 'sinh thái', 'COP', 'net zero', 'hydro',
+      'rác thải', 'ô nhiễm', 'xả thải', 'chuyển đổi xanh', 'năng lượng sạch',
+      'xe điện', 'khí thải', 'rác nhựa', 'nước thải', 'chất thải',
+    ],
   },
-  { name: 'VnExpress', url: 'https://vnexpress.net/rss/so-hoa.rss', color: '#E03A3A', category: 'cong-nghe' as NewsCategory, filterKeywords: [] },
-  { name: 'Tuoi Tre', url: 'https://tuoitre.vn/rss/cong-nghe.rss', color: '#E87722', category: 'cong-nghe' as NewsCategory, filterKeywords: [] },
+  {
+    name: 'VnExpress', url: 'https://vnexpress.net/rss/so-hoa.rss', color: '#E03A3A', category: 'cong-nghe' as NewsCategory,
+    filterKeywords: [
+      'môi trường', 'xanh', 'bền vững', 'tái chế', 'năng lượng tái tạo',
+      'điện mặt trời', 'điện gió', 'xe điện', 'công nghệ xanh', 'clean tech',
+      'greentech', 'smart city', 'thành phố thông minh', 'nông nghiệp thông minh',
+      'AI môi trường', 'giám sát môi trường', 'IoT', 'drone', 'biến đổi khí hậu',
+      'ô nhiễm', 'rác thải',
+    ],
+  },
+  {
+    name: 'Tuoi Tre', url: 'https://tuoitre.vn/rss/cong-nghe.rss', color: '#E87722', category: 'cong-nghe' as NewsCategory,
+    filterKeywords: [
+      'môi trường', 'xanh', 'bền vững', 'tái chế', 'năng lượng tái tạo',
+      'điện mặt trời', 'điện gió', 'xe điện', 'công nghệ xanh', 'clean tech',
+      'greentech', 'smart city', 'thành phố thông minh', 'nông nghiệp thông minh',
+      'AI môi trường', 'giám sát môi trường', 'IoT', 'drone', 'biến đổi khí hậu',
+      'ô nhiễm', 'rác thải',
+    ],
+  },
   {
     name: 'VnExpress', url: 'https://vnexpress.net/rss/chinh-tri.rss', color: '#E03A3A', category: 'chinh-sach' as NewsCategory,
-    filterKeywords: ['moi truong', 'khi hau', 'nang luong', 'xanh', 'tai che', 'chinh sach', 'COP', 'luat', 'nghi dinh', 'quy dinh', 'bo tai nguyen', 'UBND', 'thanh pho', 'chuyen doi so', 'chuyen doi xanh', 'bien doi khi hau', 'net zero', 'carbon', 'ben vung'],
+    filterKeywords: [
+      'môi trường', 'khí hậu', 'biến đổi khí hậu', 'năng lượng', 'xanh',
+      'tái chế', 'chính sách', 'COP', 'luật', 'nghị định', 'quy định',
+      'bộ tài nguyên', 'UBND', 'chuyển đổi xanh', 'net zero', 'carbon',
+      'bền vững', 'rác thải', 'ô nhiễm', 'xả thải', 'phát thải',
+      'khí thải', 'nước thải', 'chất thải', 'rác nhựa', 'kinh tế tuần hoàn',
+    ],
   },
 ];
 

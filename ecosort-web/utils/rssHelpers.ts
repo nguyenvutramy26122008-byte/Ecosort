@@ -15,9 +15,24 @@ export function isRecentArticle(pubDate: string, now?: Date): boolean {
   }
 }
 
+// Strips Vietnamese diacritics (combining marks U+0300-U+036F + d-stroke) for fuzzy keyword matching
+function normalizeVietnamese(text: string): string {
+  return text
+    .normalize('NFD')
+    .split('')
+    .filter((c) => {
+      const code = c.charCodeAt(0);
+      return code < 0x0300 || code > 0x036f;
+    })
+    .join('')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
 export function isContentMatch(content: string, keywords: string[]): boolean {
-  const lower = content.toLowerCase();
-  return keywords.some((kw) => lower.includes(kw.toLowerCase()));
+  const normalized = normalizeVietnamese(content);
+  return keywords.some((kw) => normalized.includes(normalizeVietnamese(kw)));
 }
 
 export function trimDescription(text: string, maxLength = 150): string {
